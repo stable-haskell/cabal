@@ -110,7 +110,7 @@ import Network.URI
   )
 import Numeric (showHex)
 #ifdef __MHS__
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , doesFileExist
   , renameFile
@@ -158,7 +158,6 @@ import qualified Data.ByteString.Lazy.Char8 as LBS8
 import qualified Data.Char as Char
 import Distribution.Client.Errors
 import qualified Distribution.Compat.CharParsing as P
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 
 ------------------------------------------------------------------------------
 -- Downloading a URI, given an HttpTransport
@@ -270,7 +269,7 @@ downloadURI transport verbosity uri path = do
       then case sha256parsed of
         -- we know the hash, and target exists
         Right expected | targetExists -> do
-          contents <- readFileLBS path
+          contents <- LBS.readFile path
 #ifdef __MHS__
           let actual = unHashValue (hashValue contents)
 #else
@@ -323,7 +322,7 @@ downloadURI transport verbosity uri path = do
       case result of
         -- if we have hash, we don't care about etag.
         (200, _) | Just expected <- sha256 -> do
-          contents <- readFileLBS tmpFile
+          contents <- LBS.readFile tmpFile
 #ifdef __MHS__
           let actual = unHashValue (hashValue contents)
 #else
@@ -1159,7 +1158,7 @@ plainHttpTransport =
       return (convertRspCode (rspCode resp), rspErrorString resp)
 
     puthttpfile verbosity uri path auth headers = do
-      body <- readFileLBS path
+      body <- LBS8.readFile path
       let req =
             Request
               { rqURI = uri
@@ -1234,7 +1233,7 @@ statusParseFail verbosity uri r =
 
 generateMultipartBody :: FilePath -> IO (LBS.ByteString, String)
 generateMultipartBody path = do
-  content <- readFileLBS path
+  content <- LBS.readFile path
   boundary <- genBoundary
   let !body = formatBody content (LBS8.pack boundary)
   return (body, boundary)

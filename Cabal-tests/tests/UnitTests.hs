@@ -43,7 +43,7 @@ tests =
         (UnitTests.Distribution.Compat.Time.tests mtimeChange)
     , testGroup "Distribution.Compat.CopyFile"
         UnitTests.Distribution.Compat.CopyFile.tests
-    , testGroup "Distribution.Compat.Directory"
+    , testGroup "System.Directory"
         UnitTests.Distribution.Compat.Directory.tests
     , testGroup "Distribution.Compat.Graph"
         UnitTests.Distribution.Compat.Graph.tests

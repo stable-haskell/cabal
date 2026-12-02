@@ -37,7 +37,7 @@ import Distribution.Simple.Utils
   )
 
 import qualified Data.Set as Set
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath
 
 -- $concurrency

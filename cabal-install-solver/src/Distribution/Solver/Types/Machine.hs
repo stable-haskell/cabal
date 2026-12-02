@@ -15,7 +15,6 @@ module Distribution.Solver.Types.Machine
   , isCross
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Compat.Prelude
 import Prelude ()
 

@@ -272,7 +272,7 @@ import Control.Exception (AssertionFailed, assert, try)
 #endif
 import Data.Monoid (Any (..))
 import Distribution.Client.Types
-import Distribution.Compat.Directory
+import System.Directory
   ( doesFileExist
   , withCurrentDirectory
   )

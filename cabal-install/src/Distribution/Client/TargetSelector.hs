@@ -110,7 +110,7 @@ import Distribution.Client.Errors
 import Distribution.Client.Utils
   ( makeRelativeCanonical
   )
-import qualified Distribution.Compat.Directory as IO
+import qualified System.Directory as IO
   ( canonicalizePath
   , doesDirectoryExist
   , doesFileExist

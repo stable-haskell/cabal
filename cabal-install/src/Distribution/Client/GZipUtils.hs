@@ -28,7 +28,7 @@ import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString as StrictBS
 import qualified Data.ByteString.Lazy as BS
 import qualified Distribution.Compat.Process as Process
-import Distribution.Compat.Directory
+import System.Directory
   ( getTemporaryDirectory
   , removeFile
   )

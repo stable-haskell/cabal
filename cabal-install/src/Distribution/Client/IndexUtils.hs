@@ -139,12 +139,11 @@ import Distribution.Client.Utils
   ( byteStringToFilePath
   , tryReadAddSourcePackageDesc
   )
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS, readFileLBS)
 import Distribution.Compat.Time (getFileAge, getModTime)
 import Distribution.Utils.Generic (fstOf3)
 import Distribution.Utils.Structured (nominalStructure, structuredDecodeFileOrFail, structuredEncodeFile)
 #ifdef __MHS__
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist, listDirectory)
+import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
 #else
 import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
 #endif
@@ -922,7 +921,7 @@ withIndexEntries verbosity (RepoIndex _repoCtxt (RepoLocalNoIndex (LocalRepo nam
     case isTarGz file of
       Nothing
         | isPreferredVersions file -> do
-            contents <- readFileLBS (localDir </> file)
+            contents <- BS.readFile (localDir </> file)
             let versionPreferencesParsed = parsePreferredVersionsWarnings contents
             let (warnings, versionPreferences) = partitionEithers versionPreferencesParsed
             unless (null warnings) $ do
@@ -947,7 +946,7 @@ withIndexEntries verbosity (RepoIndex _repoCtxt (RepoLocalNoIndex (LocalRepo nam
       Just pkgId -> do
         let tarFile = localDir </> file
         -- check for the right named .cabal file in the compressed tarball
-        tarGz <- readFileLBS tarFile
+        tarGz <- BS.readFile tarFile
 #ifdef __MHS__
         let tar = maybeDecompress tarGz
 #else
@@ -1047,8 +1046,8 @@ withIndexEntries verbosity (RepoIndex _repoCtxt (RepoLocalNoIndex (LocalRepo nam
 {- FOURMOLU_ENABLE -}
 withIndexEntries verbosity index callback _ = do
   -- non-secure repositories
-  withBinaryFile (indexFile index) ReadMode $ \h -> do
-    bs <- maybeDecompress `fmap` hGetContentsLBS h
+  withFile (indexFile index) ReadMode $ \h -> do
+    bs <- maybeDecompress `fmap` BS.hGetContents h
     pkgsOrPrefs <- lazySequence $ parsePackageIndex verbosity bs
     callback $ map toCache (catMaybes pkgsOrPrefs)
   where
@@ -1514,7 +1513,7 @@ read00IndexCacheEntry = \line ->
       | otherwise = Nothing
 
     parseVer str vs =
-      case bssReadInt str of
+      case BSS.readInt str of
         Nothing -> Nothing
         Just (v, str') -> case BSS.uncons str' of
           Just ('.', str'') -> parseVer str'' (v : vs)
@@ -1522,7 +1521,7 @@ read00IndexCacheEntry = \line ->
           Nothing -> Just (mkVersion (reverse (v : vs)))
 
     parseBlockNo str =
-      case bssReadInt str of
+      case BSS.readInt str of
         Just (blockno, remainder)
           | BSS.null remainder -> Just (fromIntegral blockno)
         _ -> Nothing
@@ -1533,24 +1532,6 @@ read00IndexCacheEntry = \line ->
           | BSS.null remainder && Tar.isBuildTreeRefTypeCode typeCode ->
               Just (refTypeFromTypeCode typeCode)
         _ -> Nothing
-
-#ifdef __MHS__
-bssReadInt :: BSS.ByteString -> Maybe (Int, BSS.ByteString)
-bssReadInt bs =
-  case BSS.uncons bs of
-    Just ('-', bs') -> first negate <$> readUint bs'
-    Just ('+', bs') -> readUint bs'
-    _ -> readUint bs
-  where
-    readUint s =
-      let (digits, rest) = BSS.span isDigit s
-       in if BSS.null digits
-            then Nothing
-            else Just (foldl' (\acc c -> acc * 10 + (ord c - ord '0')) 0 (BSS.unpack digits), rest)
-#else
-bssReadInt :: BSS.ByteString -> Maybe (Int, BSS.ByteString)
-bssReadInt = BSS.readInt
-#endif
 
 -- legacy 00-index.cache format
 show00IndexCache :: Cache -> String

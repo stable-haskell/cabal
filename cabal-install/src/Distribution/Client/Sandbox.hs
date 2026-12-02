@@ -56,7 +56,7 @@ import Distribution.Utils.Path hiding
   , (</>)
   )
 
-import Distribution.Compat.Directory
+import System.Directory
   ( getCurrentDirectory
   )
 

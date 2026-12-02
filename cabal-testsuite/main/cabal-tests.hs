@@ -37,7 +37,7 @@ import System.IO
 import System.FilePath
 import System.Exit
 import Distribution.Compat.Process (readProcessWithExitCode, showCommandForUser)
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Pretty
 import Data.Maybe
 

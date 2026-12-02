@@ -131,7 +131,7 @@ import Data.Monoid (Ap (..))
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 
-import Distribution.Compat.Directory (doesFileExist, getModificationTime)
+import System.Directory (doesFileExist, getModificationTime)
 import qualified System.FilePath as FilePath
 
 

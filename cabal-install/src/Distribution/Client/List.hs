@@ -117,7 +117,7 @@ import Data.Maybe
 import qualified Data.Text as Text
 import Data.Tree as Tree
 #ifdef __MHS__
-import Distribution.Compat.Directory
+import System.Directory
   ( doesDirectoryExist
   )
 #else

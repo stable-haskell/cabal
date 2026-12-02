@@ -48,7 +48,7 @@ import Distribution.Utils.Path
 import Distribution.Verbosity (Verbosity ())
 import Distribution.Version (anyVersion)
 
-import Distribution.Compat.Directory (createDirectoryIfMissing, doesFileExist)
+import System.Directory (createDirectoryIfMissing, doesFileExist)
 
 -- -------------------------------------------------------------------------
 -- Haskell Program Coverage

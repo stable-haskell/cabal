@@ -129,7 +129,7 @@ import Language.Haskell.Extension
 
 -- Base
 import Data.List (unionBy, (\\))
-import Distribution.Compat.Directory (removePathForcibly)
+import System.Directory (removePathForcibly)
 import System.Environment (getArgs, getProgName)
 import System.IO (hPutStr, hPutStrLn)
 

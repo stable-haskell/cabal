@@ -81,7 +81,7 @@ import Distribution.Utils.Generic (isAbsoluteOnAnyPlatform)
 
 import qualified Distribution.Compat.CharParsing as P
 
-import qualified Distribution.Compat.Directory as Directory
+import qualified System.Directory as Directory
 import qualified System.FilePath as FilePath
 
 import Data.Kind

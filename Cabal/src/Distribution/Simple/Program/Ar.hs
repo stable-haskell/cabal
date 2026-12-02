@@ -60,7 +60,7 @@ import Distribution.Verbosity
   , verbosityLevel
   )
 
-import Distribution.Compat.Directory (doesFileExist, renameFile)
+import System.Directory (doesFileExist, renameFile)
 import System.FilePath (splitFileName)
 {- FOURMOLU_DISABLE -}
 import System.IO

@@ -129,7 +129,7 @@ import Distribution.Client.Version
   ( cabalInstallVersion
   )
 import qualified Distribution.Compat.CharParsing as P
-import Distribution.Compat.Directory
+import System.Directory
   ( XdgDirectory (XdgCache, XdgConfig, XdgState)
   , createDirectoryIfMissing
   , doesDirectoryExist

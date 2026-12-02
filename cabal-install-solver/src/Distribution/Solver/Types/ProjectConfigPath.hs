@@ -34,7 +34,7 @@ import qualified Data.Traversable as T
 import Data.Coerce (coerce)
 import Data.List.NonEmpty ((<|))
 import Network.URI (parseURI, parseAbsoluteURI)
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath hiding (splitPath)
 import qualified System.FilePath as FP (splitPath)
 import qualified System.FilePath.Posix as Posix

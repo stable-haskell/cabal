@@ -6,6 +6,7 @@ module Distribution.Simple.GHC.Build.Link where
 import Distribution.Compat.Prelude
 import Prelude ()
 
+import Control.Monad
 import Control.Monad.IO.Class
 import qualified Data.ByteString.Lazy.Char8 as BS
 import qualified Data.Set as Set
@@ -51,7 +52,7 @@ import Distribution.Utils.Path
 import Distribution.Verbosity
 import Distribution.Version
 
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , doesDirectoryExist
   , renameFile

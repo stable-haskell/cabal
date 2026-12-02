@@ -83,7 +83,7 @@ import Network.URI
   ( URI (uriPath)
   )
 #ifdef __MHS__
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , doesFileExist
   , getTemporaryDirectory

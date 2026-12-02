@@ -42,7 +42,7 @@ import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy as LBS
 import Data.Char (digitToInt)
 
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , findExecutable
   )

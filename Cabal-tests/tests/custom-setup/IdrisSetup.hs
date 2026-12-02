@@ -71,7 +71,7 @@ import Distribution.Utils.Path
 import System.Environment
 import System.Exit
 import System.FilePath ((</>), splitDirectories,isAbsolute)
-import Distribution.Compat.Directory
+import System.Directory
 import qualified System.FilePath.Posix as Px
 import Distribution.Compat.Process
 

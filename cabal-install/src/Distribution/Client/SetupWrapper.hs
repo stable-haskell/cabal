@@ -171,7 +171,7 @@ import Distribution.Client.SetupHooks.CallHooksExe
 import Control.Concurrent.STM (TVar, readTVarIO)
 import qualified Data.ByteString.Lazy as BS
 import qualified Data.Map.Lazy as Map
-import Distribution.Compat.Directory (doesFileExist)
+import System.Directory (doesFileExist)
 import System.FilePath ((<.>), (</>))
 import Data.Functor ((<&>))
 import System.IO (Handle, hPutStr)
@@ -186,7 +186,7 @@ import Distribution.Simple.Utils
          ( withTempDirectory )
 
 import Control.Exception   ( bracket )
-import Distribution.Compat.Directory    ( doesDirectoryExist )
+import System.Directory    ( doesDirectoryExist )
 import System.FilePath     ( equalFilePath, takeDirectory, takeFileName )
 import qualified System.Win32 as Win32
 #endif

@@ -75,7 +75,7 @@ import qualified Data.Set as Set
 import Control.Concurrent (threadDelay)
 import Control.Exception hiding (assert)
 import Control.Monad
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Compat.Process (callProcess)
 import System.Environment (setEnv)
 import System.FilePath

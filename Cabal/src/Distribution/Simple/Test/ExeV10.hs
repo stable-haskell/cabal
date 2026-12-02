@@ -40,15 +40,12 @@ import Distribution.Verbosity
 import Distribution.Utils.Path
 
 import qualified Data.ByteString.Lazy as LBS
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , doesFileExist
   , removePathForcibly
   )
 import Distribution.Simple.LocalBuildInfo (interpretSymbolicPathLBI, packageRoot)
-#ifdef __MHS__
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
-#endif
 #ifndef __MHS__
 import Distribution.Compat.Process (createPipe)
 #else
@@ -127,8 +124,8 @@ runTest verbHandles pkg_descr lbi clbi hpcMarkupInfo flags suite = do
           Process.captureProcess
             ((Process.proc exe exeArgs) {Process.env = Just shellEnv', Process.cwd = workDir})
             Process.NoInput
-        outLog <- readFileLBS (Process.capturedOutPath captured)
-        errLog <- readFileLBS (Process.capturedErrPath captured)
+        outLog <- LBS.readFile (Process.capturedOutPath captured)
+        errLog <- LBS.readFile (Process.capturedErrPath captured)
         let logText = outLog <> errLog
         _ <- evaluate (force logText)
         Process.capturedRelease captured

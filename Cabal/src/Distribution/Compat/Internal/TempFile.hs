@@ -37,7 +37,7 @@ atomicModifyIORef'_ ref f =
 #endif
 
 #ifdef __MHS__
-import Distribution.Compat.Directory
+import System.Directory
   ( createFileExclusively
   , createPrivateDirectory
   , removeFile

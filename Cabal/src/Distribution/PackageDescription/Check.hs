@@ -49,7 +49,6 @@ import Data.List (group)
 import qualified Data.List as L
 import Data.Text (Text)
 import Distribution.CabalSpecVersion
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 import Distribution.Compat.Lens
 import Distribution.Compiler
 import Distribution.FieldGrammar.Parsec (freeTextIgnoreDotlineVers)
@@ -80,10 +79,10 @@ import Distribution.Version
 import System.FilePath (splitExtension, takeFileName)
 
 import qualified Data.ByteString.Lazy as BS
-import qualified Distribution.Compat.Directory as System
+import qualified System.Directory as System
 import qualified Distribution.SPDX as SPDX
 
-import qualified Distribution.Compat.Directory (listDirectory)
+import qualified System.Directory (listDirectory)
 import qualified System.FilePath.Windows as FilePath.Windows (isValid)
 
 import qualified Data.Set as Set
@@ -95,7 +94,7 @@ import qualified Distribution.Compat.Lens as L
 import qualified Distribution.Types.BuildInfo.Lens as L
 import qualified Distribution.Types.GenericPackageDescription.Lens as L
 
-import Data.Foldable (mapM_)
+import Control.Monad
 
 -- $setup
 -- >>> import Control.Arrow ((&&&))
@@ -179,14 +178,14 @@ checkPackageFilesGPD verbosity gpd root =
       CheckPackageContentOps
         { doesFileExist = System.doesFileExist . relative
         , doesDirectoryExist = System.doesDirectoryExist . relative
-        , listDirectory = Distribution.Compat.Directory.listDirectory . relative
-        , getFileContents = readFileLBS . relative
+        , listDirectory = System.Directory.listDirectory . relative
+        , getFileContents = BS.readFile . relative
         }
 
     checkPreIO =
       CheckPreDistributionOps
         { runDirFileGlobM = \fp g -> runDirFileGlob verbosity (Just . specVersion $ packageDescription gpd) (root </> fp) g
-        , listDirectoryM = Distribution.Compat.Directory.listDirectory . relative
+        , listDirectoryM = System.Directory.listDirectory . relative
         }
 
     relative :: FilePath -> FilePath

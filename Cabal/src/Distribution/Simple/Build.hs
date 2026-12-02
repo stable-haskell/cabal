@@ -122,6 +122,7 @@ import Distribution.Version (thisVersion)
 
 import Distribution.Compat.Graph (IsNode (..))
 
+import Control.Monad
 import qualified Data.ByteString.Lazy as LBS
 import qualified Data.Map as Map
 import qualified Data.Text as Text

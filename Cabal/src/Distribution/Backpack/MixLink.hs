@@ -19,7 +19,7 @@ import Distribution.Pretty
 import Distribution.Types.ComponentId
 import qualified Distribution.Utils.UnionFind as UnionFind
 
-import Control.Monad hiding (mapM, sequence)
+import Control.Monad
 import qualified Data.Foldable as F
 import qualified Data.Map as Map
 import Text.PrettyPrint

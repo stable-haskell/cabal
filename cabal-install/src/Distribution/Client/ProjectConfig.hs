@@ -91,10 +91,6 @@ import Distribution.Simple.Utils
 import Text.PrettyPrint (cat, colon, comma, empty, hsep, nest, quotes, render, text, vcat)
 import Prelude ()
 
-#ifdef __MHS__
-instance Ord (Proxy a) where
-  compare _ _ = EQ
-#endif
 
 import Distribution.Client.Glob
   ( isTrivialRootedGlob
@@ -239,7 +235,7 @@ import qualified Data.Set as Set
 import qualified Data.Text as Text
 import qualified Data.Text.Encoding as Text
 
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
   , doesFileExist
@@ -249,7 +245,6 @@ import Distribution.Compat.Directory
   , listDirectory
   , pathIsSymbolicLink
   )
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS)
 import Network.URI
   ( URI (..)
   , URIAuth (..)
@@ -638,7 +633,7 @@ findProjectRoot verbosity mprojectDir mprojectFile = do
 
 probeProjectRoot :: Maybe FilePath -> IO (Either BadProjectRoot ProjectRoot)
 probeProjectRoot mprojectFile = do
-  startdir <- Distribution.Compat.Directory.getCurrentDirectory
+  startdir <- System.Directory.getCurrentDirectory
   homedir <- getHomeDirectory
   probe startdir homedir
   where
@@ -1802,7 +1797,7 @@ instance Exception CabalFileSearchFailure
 extractTarballPackageCabalFile :: FilePath -> IO (FilePath, BS.ByteString)
 extractTarballPackageCabalFile tarballFile =
   withBinaryFile tarballFile ReadMode $ \hnd -> do
-    content <- hGetContentsLBS hnd
+    content <- LBS.hGetContents hnd
     case extractTarballPackageCabalFilePure tarballFile content of
       Left (Left e) -> throwIO e
       Left (Right e) -> throwIO e

@@ -11,7 +11,7 @@ module Test.Cabal.Run
 import Distribution.Simple.Program.Run
 
 import Control.Concurrent.Async
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Compat.Process
 import System.Exit
 import System.FilePath

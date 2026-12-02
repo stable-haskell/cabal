@@ -27,7 +27,7 @@ import Prelude ()
 
 import qualified Data.ByteString as BS
 import Data.List (groupBy)
-import Distribution.Compat.Directory (doesFileExist)
+import System.Directory (doesFileExist)
 import Distribution.Fields.ParseResult
 import Distribution.PackageDescription
 import Distribution.PackageDescription.Parsec

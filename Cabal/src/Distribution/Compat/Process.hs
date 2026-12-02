@@ -60,7 +60,7 @@ module Distribution.Compat.Process
 
 import Data.Char (isAlphaNum)
 import Data.Maybe (catMaybes)
-import Distribution.Compat.Directory (getTemporaryDirectory, removeFile)
+import System.Directory (getTemporaryDirectory, removeFile)
 import Distribution.Compat.Internal.MhsProcess
   ( MhsChild
   , MhsRedirect (..)

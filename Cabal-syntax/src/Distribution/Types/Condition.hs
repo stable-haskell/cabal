@@ -8,7 +8,6 @@ module Distribution.Types.Condition
   , simplifyCondition
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Compat.Prelude
 import Prelude ()
 

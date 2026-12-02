@@ -71,7 +71,7 @@ import Distribution.Types.DependencySatisfaction
   )
 import Distribution.Types.UnqualComponentName
 
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , createFileLink
   , getSymbolicLinkTarget

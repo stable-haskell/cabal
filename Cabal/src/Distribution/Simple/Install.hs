@@ -71,7 +71,7 @@ import qualified Distribution.Simple.GHC as GHC
 import Distribution.Simple.Setup.Common
 import qualified Distribution.Simple.UHC as UHC
 
-import Distribution.Compat.Directory
+import System.Directory
   ( doesDirectoryExist
   , doesFileExist
   )

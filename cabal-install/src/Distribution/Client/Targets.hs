@@ -40,7 +40,6 @@ module Distribution.Client.Targets
   , userToPackageConstraint
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Client.Compat.Prelude
 import Prelude ()
 
@@ -104,11 +103,10 @@ import qualified Data.Map as Map
 import Distribution.Client.Errors
 import qualified Distribution.Client.GZipUtils as GZipUtils
 import qualified Distribution.Compat.CharParsing as P
-import Distribution.Compat.Directory
+import System.Directory
   ( doesDirectoryExist
   , doesFileExist
   )
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 import Distribution.Solver.Types.Machine (Machine (..))
 import Distribution.Utils.Path (makeSymbolicPath)
 import Network.URI
@@ -437,7 +435,7 @@ readPackageTarget verbosity = traverse modifyLocation
         . Tar.foldEntries (\e es -> if isCabalFile e then Tar.Next e es else es) Tar.Done Tar.Fail
         . Tar.read
         . GZipUtils.maybeDecompress
-        =<< readFileLBS tarballFile
+        =<< BS.readFile tarballFile
       where
         formatErr msg = "Error reading " ++ tarballOriginalLoc ++ ": " ++ msg
 

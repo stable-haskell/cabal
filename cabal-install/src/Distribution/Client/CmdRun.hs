@@ -162,7 +162,7 @@ import System.Environment
   ( lookupEnv
   )
 #endif
-import Distribution.Compat.Directory
+import System.Directory
   ( doesFileExist
   )
 

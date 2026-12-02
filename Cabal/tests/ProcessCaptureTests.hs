@@ -23,7 +23,7 @@
 -- * T7 failing output handle surfaces an error (no silent success)
 module Main where
 
-import Distribution.Compat.Directory (getTemporaryDirectory, removeFile)
+import System.Directory (getTemporaryDirectory, removeFile)
 import Distribution.Compat.Process qualified as Process
 
 import Control.Exception (SomeException, evaluate, try)

@@ -20,7 +20,7 @@ import Distribution.Client.Compat.Prelude
 import Prelude ()
 
 import Data.List (maximumBy)
-import Distribution.Compat.Directory (createDirectoryIfMissing, renameFile)
+import System.Directory (createDirectoryIfMissing, renameFile)
 import Distribution.InstalledPackageInfo as InstalledPackageInfo
   ( InstalledPackageInfo (exposed)
   )

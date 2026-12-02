@@ -26,7 +26,7 @@ import Control.Exception
 import Control.Monad.State (StateT, execStateT, liftIO)
 import qualified Control.Monad.State as State
 
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath
 import System.IO
 import System.Random

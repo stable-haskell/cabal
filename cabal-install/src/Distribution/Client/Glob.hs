@@ -24,7 +24,7 @@ import Distribution.Simple.Glob.Internal
   , GlobPieces
   )
 
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath
 
 --------------------------------------------------------------------------------

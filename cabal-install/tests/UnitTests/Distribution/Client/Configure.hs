@@ -9,7 +9,7 @@ import Distribution.Client.NixStyleOptions
 import Distribution.Client.ProjectConfig.Types
 import Distribution.Client.ProjectFlags
 import Distribution.Client.Setup
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Simple
 import Distribution.Simple.Flag
 import Distribution.Simple.Utils (removeFileForcibly)

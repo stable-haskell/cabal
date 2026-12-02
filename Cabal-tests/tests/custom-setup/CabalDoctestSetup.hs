@@ -181,7 +181,7 @@ import Distribution.Types.LibraryName
        (libraryNameString)
 #endif
 
-import Distribution.Compat.Directory
+import System.Directory
        (makeAbsolute)
 
 findFile' :: Verbosity -> [FilePath] -> FilePath -> IO FilePath

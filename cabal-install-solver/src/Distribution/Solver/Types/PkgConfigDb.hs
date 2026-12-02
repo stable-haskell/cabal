@@ -21,6 +21,7 @@ import Distribution.Solver.Compat.Prelude
 import Prelude ()
 
 import           Control.Exception        (handle)
+import           Control.Monad            (mapM)
 import           Data.ByteString          (ByteString)
 import qualified Data.ByteString.Lazy     as LBS
 import qualified Data.Map                 as M

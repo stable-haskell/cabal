@@ -14,7 +14,7 @@ import Distribution.Utils.Path
   , makeSymbolicPath
   )
 
-import Distribution.Compat.Directory
+import System.Directory
 import System.Environment (getExecutablePath)
 import System.FilePath
 

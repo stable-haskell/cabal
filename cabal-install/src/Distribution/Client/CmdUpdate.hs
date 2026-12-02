@@ -73,7 +73,7 @@ import Distribution.Verbosity
   , normal
   )
 #ifdef __MHS__
-import Distribution.Compat.Directory
+import System.Directory
   ( setModificationTime
   )
 #else
@@ -88,7 +88,6 @@ import qualified Text.PrettyPrint as Disp
 
 import Data.Time (getCurrentTime)
 import Distribution.Client.GZipUtils (maybeDecompress)
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 import Distribution.Simple.Command
   ( CommandUI (..)
   , usageAlternatives
@@ -245,7 +244,7 @@ updateRepo verbosity repoCtxt (repo, indexState) = do
             =<< getCurrentTime
         FileDownloaded indexPath -> do
           writeFileAtomic (dropExtension indexPath) . maybeDecompress
-            =<< readFileLBS indexPath
+            =<< BS.readFile indexPath
           updateRepoIndexCache verbosity (RepoIndex repoCtxt repo)
 {- FOURMOLU_DISABLE -}
     RepoSecure{} ->

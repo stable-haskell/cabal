@@ -227,7 +227,7 @@ import Data.Ord
   )
 import qualified Data.Set as S
 import Distribution.Client.Errors
-import Distribution.Compat.Directory
+import System.Directory
   ( copyFile
   , createDirectoryIfMissing
   , doesDirectoryExist

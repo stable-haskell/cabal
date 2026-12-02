@@ -214,7 +214,6 @@ module Distribution.Simple.Utils
 
 import Distribution.Compat.Async (waitCatch, withAsyncNF)
 import Distribution.Compat.CopyFile
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 import Distribution.Compat.Internal.TempFile
 import Distribution.Compat.Lens (Lens', over)
 import Distribution.Compat.Prelude
@@ -268,7 +267,7 @@ hTryLock _ _ = pure True
 hUnlock :: Handle -> IO ()
 hUnlock _ = pure ()
 #endif
-import Distribution.Compat.Directory
+import System.Directory
   ( Permissions (executable)
   , createDirectory
   , doesDirectoryExist
@@ -306,9 +305,7 @@ import System.IO
   , hGetContents
   , hPutStr
   , hPutStrLn
-#ifndef __MHS__
   , hSetBinaryMode
-#endif
   , hSetBuffering
   , openFile
   , stderr
@@ -316,11 +313,6 @@ import System.IO
   , stdout
   )
 {- FOURMOLU_ENABLE -}
-#ifdef __MHS__
--- MicroHs System.IO has no binary/text mode distinction.
-hSetBinaryMode :: Handle -> Bool -> IO ()
-hSetBinaryMode _ _ = pure ()
-#endif
 import qualified Distribution.Compat.Process as Process
 import System.IO.Error
 import System.IO.Unsafe
@@ -1269,7 +1261,7 @@ rawSystemStdInOut verbosity path args mcwd menv input iomode = withFrozenCallSta
               else " with error message:\n" ++ errors
       return (out, errors, exitcode)
     IODataModeBinary -> do
-      out <- readFileLBS (Process.capturedOutPath captured)
+      out <- BS.readFile (Process.capturedOutPath captured)
       errors <- readFile (Process.capturedErrPath captured)
       BS.length out `seq` length errors `seq` return ()
       Process.capturedRelease captured
@@ -2126,7 +2118,7 @@ rewriteFileEx verbosity path =
 rewriteFileLBS :: Verbosity -> FilePath -> BS.ByteString -> IO ()
 rewriteFileLBS verbosity path newContent =
   flip catchIO mightNotExist $ do
-    existingContent <- annotateIO verbosity $ readFileLBS path
+    existingContent <- annotateIO verbosity $ BS.readFile path
     _ <- evaluate (BS.length existingContent)
     unless (existingContent == newContent) $
       annotateIO verbosity $

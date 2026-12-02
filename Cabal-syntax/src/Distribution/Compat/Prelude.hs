@@ -70,44 +70,37 @@ module Distribution.Compat.Prelude
     -- * Data.List.NonEmpty
   , NonEmpty ((:|))
   , nonEmpty
+#ifndef __MHS__
   , foldl1
   , foldr1
+#endif
   , head
   , tail
   , last
   , init
 
     -- * Data.Foldable
-  -- NOTE: only the class methods are re-exported here (as plain
-  -- functions), never the class itself. MicroHs merges a re-exported
-  -- class method with a same-named local definition ('foldr1'
-  -- and 'foldl1' below) into an ambiguous export. Modules needing
-  -- the class (instances, deriving) import it directly. 'fold' is
-  -- deliberately not re-exported: several modules define a local
-  -- 'fold' ('Distribution.Utils.Progress', 'VersionRange', 'Graph'),
-  -- and every use of 'Data.Foldable.fold' imports it directly.
+#ifdef __MHS__
+  , Foldable (..)
+#else
+  , Foldable
   , foldMap
-  , foldMap'
   , foldr
-  , foldr'
-  , foldl
-  , foldl'
-  , toList
   , null
   , length
-  , elem
-  , maximum
-  , minimum
-  , sum
-  , product
+  , foldl'
+  , toList
+#endif
   , find
-  , for_
   , traverse_
+  , for_
   , any
   , all
 
     -- * Data.Traversable
-  , Traversable (..)
+  , Traversable
+  , traverse
+  , sequenceA
   , for
 
     -- * Data.Function
@@ -198,21 +191,6 @@ module Distribution.Compat.Prelude
 {- FOURMOLU_DISABLE -}
 import Prelude                       as BasePrelude hiding
     ( mapM, mapM_, sequence, any, all, head, tail, last, init
-    -- 'foldr' is also imported from 'Data.Foldable' below; hiding
-    -- Prelude's copy keeps the export list unambiguous. (Under GHC both
-    -- names denote the same entity, so this changes nothing there.)
-    , foldr
-    -- Same for the other list functions that 'Data.Foldable'
-    -- re-exports generically below (all identical to Prelude's
-    -- since the Foldable-Traversable Proposal).
-    , foldl
-    , length
-    , null
-    , elem
-    , maximum
-    , minimum
-    , product
-    , sum
     -- partial functions
     , read
     , foldr1, foldl1
@@ -222,35 +200,28 @@ import Prelude                       as BasePrelude hiding
     , Foldable(..)
     )
 {- FOURMOLU_ENABLE -}
+#ifdef __MHS__
+import Data.Foldable (Foldable (..), all, any, find, for_, traverse_)
+import Data.Traversable (Traversable (..), for)
+#else
+import Data.Foldable as BasePrelude (elem, foldl, maximum, minimum, product, sum)
+
 -- AMP
 import Data.Foldable
-  ( -- NOTE: only the class methods are re-exported here (as plain
-    -- functions), never the class itself. MicroHs merges a re-exported
-    -- class method with a same-named local definition ('foldr1'
-    -- and 'foldl1' below) into an ambiguous export. Modules needing
-    -- the class (instances, deriving) import it directly.
-
-    all
+  ( Foldable (foldMap, foldr, toList)
+  , all
   , any
-  , elem
   , find
-  , foldMap
-  , foldMap'
-  , foldl
   , foldl'
-  , foldr
-  , foldr'
   , for_
   , length
-  , maximum
-  , minimum
   , null
-  , product
-  , sum
-  , toList
   , traverse_
   )
-import Data.Traversable (Traversable (..), for)
+import Data.Traversable (Traversable (sequenceA, traverse), for)
+
+import qualified Data.Foldable1
+#endif
 
 -- Extra exports
 import Control.Applicative (Alternative (..), Const (..))
@@ -299,16 +270,19 @@ import Distribution.Compat.MhsInstances ()
 (<<>>) :: Disp.Doc -> Disp.Doc -> Disp.Doc
 (<<>>) = (Disp.<>)
 
+#ifdef __MHS__
+default Foldable ([])
+default Traversable ([])
+default IsString (String)
+#else
 {-# INLINE foldr1 #-}
 foldr1 :: (a -> a -> a) -> NonEmpty a -> a
-foldr1 f (x :| xs) = go x xs
-  where
-    go y [] = y
-    go y (z : zs) = f y (go z zs)
+foldr1 = Data.Foldable1.foldr1
 
 {-# INLINE foldl1 #-}
 foldl1 :: (a -> a -> a) -> NonEmpty a -> a
-foldl1 f (x :| xs) = foldl f x xs
+foldl1 = Data.Foldable1.foldl1
+#endif
 
 -------------------------------------------------------------------------------
 -- Trace

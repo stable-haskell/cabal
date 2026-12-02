@@ -104,7 +104,7 @@ import Distribution.Simple.Utils
 import Distribution.Utils.Path
 
 import Data.List (stripPrefix)
-import qualified Distribution.Compat.Directory as Directory
+import qualified System.Directory as Directory
   ( canonicalizePath
   , doesDirectoryExist
   )

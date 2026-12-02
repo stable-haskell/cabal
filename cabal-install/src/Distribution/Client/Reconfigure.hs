@@ -5,7 +5,7 @@ module Distribution.Client.Reconfigure (Check (..), reconfigure) where
 import Distribution.Client.Compat.Prelude
 
 import Data.Monoid (Any (..))
-import Distribution.Compat.Directory (doesFileExist)
+import System.Directory (doesFileExist)
 
 import Distribution.Simple.Configure (localBuildInfoFile)
 import Distribution.Simple.Setup (Flag, flagToMaybe, toFlag)

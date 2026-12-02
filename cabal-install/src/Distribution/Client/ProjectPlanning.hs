@@ -256,9 +256,10 @@ import qualified Distribution.Solver.Types.ComponentDeps as CD
 import qualified Distribution.Compat.Graph as Graph
 
 import Control.Exception (assert)
+import Control.Monad (mapM_, sequence)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.State as State (State, execState, runState, state)
-import Data.Foldable (fold, mapM_)
+import Data.Foldable (fold)
 import Data.Functor ((<&>))
 import Data.List (deleteBy, groupBy)
 import qualified Data.List.NonEmpty as NE
@@ -267,7 +268,7 @@ import qualified Data.Set as Set
 import qualified Data.Text as Text
 import Data.Traversable (mapAccumM)
 import Distribution.Client.Errors
-import Distribution.Compat.Directory (getCurrentDirectory)
+import System.Directory (getCurrentDirectory)
 import Distribution.Solver.Types.ProjectConfigPath
 import GHC.Stack (HasCallStack)
 import System.FilePath

@@ -90,7 +90,7 @@ import qualified Data.Char as Char
 import qualified Data.List as List
 import qualified Data.Map as Map
 import qualified Data.Text as Text
-import Distribution.Compat.Directory
+import System.Directory
   ( doesDirectoryExist
   , doesFileExist
   , removePathForcibly

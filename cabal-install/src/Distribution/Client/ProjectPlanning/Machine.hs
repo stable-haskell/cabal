@@ -18,7 +18,6 @@ module Distribution.Client.ProjectPlanning.Machine
   , toolMachine
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Client.Compat.Prelude
 import Prelude ()
 

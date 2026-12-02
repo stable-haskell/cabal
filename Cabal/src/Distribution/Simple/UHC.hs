@@ -48,7 +48,7 @@ import Language.Haskell.Extension
 
 import qualified Data.Map as Map (empty)
 import qualified Data.Text as Text
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath (pathSeparator)
 
 -- -----------------------------------------------------------------------------

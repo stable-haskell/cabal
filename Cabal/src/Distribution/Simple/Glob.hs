@@ -60,8 +60,9 @@ import Distribution.Verbosity
   , silent
   )
 
+import Control.Monad (mapM)
 import Data.List (stripPrefix)
-import Distribution.Compat.Directory
+import System.Directory
 import System.FilePath hiding ((<.>), (</>))
 
 -------------------------------------------------------------------------------

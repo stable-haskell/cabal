@@ -72,8 +72,7 @@ module Distribution.Simple.Configure
   , platformDefines
   ) where
 
-import Control.Monad hiding (forM_, mapM, mapM_, sequence, sequence_)
-import Data.Foldable (mapM_)
+import Control.Monad
 import Distribution.Compat.Prelude
 import Prelude ()
 
@@ -149,7 +148,7 @@ import Data.List
 import qualified Data.List.NonEmpty as NEL
 import qualified Data.Map as Map
 import qualified Data.Text as Text
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , createDirectoryIfMissing
   , doesFileExist

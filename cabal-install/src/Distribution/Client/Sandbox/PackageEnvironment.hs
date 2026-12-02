@@ -34,7 +34,7 @@ import Distribution.Client.Setup
   ( ConfigExFlags (..)
   )
 import Distribution.Client.Targets (userConstraintPackageName)
-import Distribution.Compat.Directory (doesFileExist)
+import System.Directory (doesFileExist)
 import Distribution.Deprecated.ParseUtils
   ( FieldDescr (..)
   , ParseResult (..)

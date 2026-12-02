@@ -21,7 +21,7 @@ import qualified Data.Text as T
 import qualified Data.Text.Lazy as T (toStrict)
 import qualified Data.Text.Lazy.Encoding as T (decodeUtf8)
 import Data.Version (Version, parseVersion)
-import Distribution.Compat.Directory (getCurrentDirectory)
+import System.Directory (getCurrentDirectory)
 import GHC.Conc (getNumCapabilities)
 import Options.Applicative
   ( FlagFields

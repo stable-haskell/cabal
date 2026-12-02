@@ -60,7 +60,7 @@ import Control.Monad (msum)
 import Data.List (groupBy, stripPrefix)
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as Map
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath as FilePath
   ( dropExtension
   , hasTrailingPathSeparator

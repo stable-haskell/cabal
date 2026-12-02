@@ -19,7 +19,6 @@ module Distribution.Types.CondTree
   , ignoreConditions
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Compat.Prelude
 import Prelude ()
 

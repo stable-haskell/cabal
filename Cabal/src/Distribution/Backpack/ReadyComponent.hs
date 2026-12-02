@@ -39,7 +39,7 @@ import Distribution.ModuleName
 import Distribution.Package
 import Distribution.Simple.Utils
 
-import Control.Monad hiding (mapM, sequence)
+import Control.Monad
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Text.PrettyPrint

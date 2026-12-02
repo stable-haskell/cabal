@@ -60,6 +60,7 @@ import qualified Data.IntMap as IntMap
 import qualified Data.Map as Map
 import Data.STRef
 import qualified Data.Set as Set
+import Data.Traversable
 import Text.PrettyPrint
 #ifdef __MHS__
 import Distribution.Utils.LogProgress (hang)

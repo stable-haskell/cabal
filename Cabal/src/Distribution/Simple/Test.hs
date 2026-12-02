@@ -39,7 +39,7 @@ import Distribution.Types.UnqualComponentName
 import Distribution.Utils.Path
 import Distribution.Verbosity
 
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , listDirectory
   )

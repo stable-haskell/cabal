@@ -64,7 +64,7 @@ import Distribution.Version
 
 import qualified Data.Map as Map
 import Data.Time (UTCTime, getCurrentTime, toGregorian, utctDay)
-import Distribution.Compat.Directory (doesFileExist)
+import System.Directory (doesFileExist)
 import System.IO (IOMode (WriteMode), hPutStrLn, withFile)
 
 -- | Create a source distribution.

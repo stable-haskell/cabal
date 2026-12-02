@@ -87,7 +87,7 @@ import Data.Bool (bool)
 import Data.Either (lefts, rights)
 #endif
 import qualified Data.Text as T
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath (isAbsolute, joinPath, normalise, splitDirectories)
 import System.IO (hClose, hPutStrLn, hSetEncoding, utf8)
 

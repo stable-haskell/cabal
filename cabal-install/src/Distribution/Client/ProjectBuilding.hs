@@ -93,7 +93,7 @@ import Control.Concurrent.STM (TVar, newTVarIO)
 import Control.Exception (handle, try)
 import Data.Either (isLeft)
 import qualified Distribution.Client.IndexUtils as IndexUtils
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist, renameDirectory)
+import System.Directory (doesDirectoryExist, doesFileExist, renameDirectory)
 import Distribution.Simple.PackageIndex (InstalledPackageIndex)
 import System.FilePath (makeRelative, normalise, takeDirectory, takeFileName, (<.>), (</>))
 #ifdef __MHS__

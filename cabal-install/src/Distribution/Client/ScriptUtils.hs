@@ -203,7 +203,7 @@ import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Distribution.Client.Errors
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , doesFileExist
   , getTemporaryDirectory

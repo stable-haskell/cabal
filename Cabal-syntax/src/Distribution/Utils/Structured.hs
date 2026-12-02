@@ -94,7 +94,6 @@ import qualified Data.Text as T
 import qualified Data.Text.Lazy as LT
 import qualified Data.Time as Time
 import qualified Distribution.Compat.Binary as Binary
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 
 #ifdef MIN_VERSION_aeson
 import qualified Data.Aeson as Aeson
@@ -303,7 +302,7 @@ structuredDecodeOrFailIO bs =
 
 -- | Lazily reconstruct a value previously written to a file.
 structuredDecodeFileOrFail :: (Binary.Binary a, Structured a) => FilePath -> IO (Either String a)
-structuredDecodeFileOrFail f = structuredDecodeOrFailIO =<< readFileLBS f
+structuredDecodeFileOrFail f = structuredDecodeOrFailIO =<< LBS.readFile f
 
 -------------------------------------------------------------------------------
 -- Helper data

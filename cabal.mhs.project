@@ -8,7 +8,6 @@
 --   fallback ('Distribution.Client.List') rather than regex-posix, and
 --   the corresponding error carries a plain 'String'
 --   ('Distribution.Client.Errors');
--- * 'Distribution.Compat.Directory' stands in for "System.Directory";
 -- * opening a browser prints the URL instead of using open-browser;
 -- * password prompts use @stty@ through the compatibility shim instead
 --   of the echo package;

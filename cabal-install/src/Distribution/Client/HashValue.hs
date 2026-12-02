@@ -22,7 +22,6 @@ import qualified Data.ByteString.Base16 as Base16
 #endif
 import qualified Data.ByteString.Char8 as BSChar8
 import qualified Data.ByteString.Lazy.Char8 as LBS
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS)
 
 #ifndef __MHS__
 import qualified Hackage.Security.Client as Sec
@@ -90,7 +89,7 @@ showHashValue (HashValue digest) = BSChar8.unpack (Base16.encode digest)
 -- | Hash the content of a file. Uses SHA256.
 readFileHashValue :: FilePath -> IO HashValue
 readFileHashValue tarball =
-  withBinaryFile tarball ReadMode (evaluate . hashValue <=< hGetContentsLBS)
+  withBinaryFile tarball ReadMode (evaluate . hashValue <=< LBS.hGetContents)
 
 #ifdef __MHS__
 -- | Convert a base16-encoded hash string from TUF metadata into a

@@ -69,7 +69,7 @@ import Distribution.Verbosity
 import Distribution.Version
 
 import qualified Data.Text as T
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath
   ( normalise
   , replaceExtension

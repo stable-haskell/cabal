@@ -89,7 +89,6 @@ instance Show MD5 where
 #endif
 
 -- Cabal
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS)
 import Distribution.Compat.Prelude
 import Distribution.Simple.SetupHooks.Internal
 import Distribution.Simple.SetupHooks.Rule
@@ -363,7 +362,7 @@ runHookHandle
   -- ^ The hook to run
   -> HooksM ()
 runHookHandle (hRead, hWrite) hookName hook = do
-  inputsData <- liftIO $ hGetContentsLBS hRead
+  inputsData <- liftIO $ LBS.hGetContents hRead
   let mb_inputs = Binary.decodeOrFail inputsData
   case mb_inputs of
     Left (_, offset, err) ->

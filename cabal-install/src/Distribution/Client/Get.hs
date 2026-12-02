@@ -71,11 +71,11 @@ import Distribution.PackageDescription.PrettyPrint
 import Distribution.Solver.Types.Machine (always)
 import Distribution.Solver.Types.SourcePackage
 
-import Data.Foldable (mapM_)
+import Control.Monad (mapM_)
 import qualified Data.Map as Map
 import qualified Data.Text as Text
 import Distribution.Client.Errors
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , doesDirectoryExist
   , doesFileExist

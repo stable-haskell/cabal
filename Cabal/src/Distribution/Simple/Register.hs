@@ -60,7 +60,7 @@ import qualified Distribution.Simple.PackageIndex as Index
 import qualified Distribution.Simple.UHC as UHC
 
 import Distribution.Backpack.DescribeUnitId
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Compat.Graph (IsNode (nodeKey))
 import Distribution.InstalledPackageInfo (InstalledPackageInfo)
 import qualified Distribution.InstalledPackageInfo as IPI

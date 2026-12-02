@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -77,13 +76,14 @@ import Control.Concurrent
 import Control.Exception
   ( throw
   )
-import Data.Foldable (forM_)
+import Control.Monad
+  ( forM
+  , forM_
+  , mapM
+  )
 import qualified Data.Set as Set
-import Data.Traversable (forM)
-#ifndef __MHS__
 import qualified GHC.IO.Exception as GHC
-#endif
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
   , doesFileExist
@@ -93,15 +93,10 @@ import Distribution.Compat.Directory
 import System.FilePath
   ( (</>)
   )
-{- FOURMOLU_DISABLE -}
 import System.IO.Error
-  (
-#ifndef __MHS__
-    ioeGetErrorType,
-#endif
-    isPermissionError
+  ( ioeGetErrorType
+  , isPermissionError
   )
-{- FOURMOLU_ENABLE -}
 import qualified Distribution.Compat.Process as Process
 
 data CleanFlags = CleanFlags
@@ -157,7 +152,6 @@ cleanOptions showOrParseArgs =
       falseArg
   ]
 
-{- FOURMOLU_DISABLE -}
 cleanAction :: (ProjectFlags, CleanFlags) -> [String] -> GlobalFlags -> IO ()
 cleanAction (ProjectFlags{..}, CleanFlags{..}) extraArgs _ = do
   let verbosity = mkVerbosity defaultVerbosityHandles $ fromFlagOrDefault normal cleanVerbosity
@@ -205,11 +199,7 @@ cleanAction (ProjectFlags{..}, CleanFlags{..}) extraArgs _ = do
               -- Permission error is usually when some files are (temporarily) locked.
               -- Unsatisfied constraints (directory is non empty) error happens
               -- when some files inside the directory were not removed (perhaps because they are locked).
-#ifdef __MHS__
-              if isPermissionError e
-#else
               if isPermissionError e || ioeGetErrorType e == GHC.UnsatisfiedConstraints
-#endif
                 then threadDelay 1000 >> removePathForcibly distRoot
                 else throw e
           )
@@ -232,7 +222,6 @@ cleanAction (ProjectFlags{..}, CleanFlags{..}) extraArgs _ = do
     when (not exists || script `Set.member` toClean) $ do
       info verbosity ("Deleting cache (" ++ cache ++ ") for script (" ++ script ++ ")")
       removePathForcibly cache
-{- FOURMOLU_ENABLE -}
 
 removeEnvFiles :: FilePath -> IO ()
 removeEnvFiles dir =

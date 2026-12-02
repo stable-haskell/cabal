@@ -27,7 +27,7 @@ import Distribution.Client.Compat.Prelude hiding (Parsec, empty, many, putStrLn,
 import Distribution.Utils.Generic (isInfixOf, safeLast)
 import Prelude ()
 
-import Data.Traversable (forM)
+import Control.Monad (forM)
 
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as M

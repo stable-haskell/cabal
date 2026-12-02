@@ -24,7 +24,7 @@ import qualified Data.ByteString as BS
 #else
 import qualified Data.ByteString.Lazy as BSL
 #endif
-import Distribution.Compat.Directory
+import System.Directory
   ( doesFileExist
   )
 import System.IO
@@ -42,7 +42,7 @@ import Data.Bits
          ( (.|.) )
 import System.IO.Error
          ( ioeSetLocation, isAlreadyExistsError, tryIOError )
-import Distribution.Compat.Directory
+import System.Directory
          ( renameFile, removeFile )
 import System.FilePath
          ( takeDirectory, (</>) )
@@ -67,7 +67,7 @@ import Control.Exception
          ( bracketOnError )
 import System.IO.Error
          ( ioeSetLocation )
-import Distribution.Compat.Directory
+import System.Directory
   ( addFileMode
   , renameFile
   , removeFile
@@ -81,7 +81,7 @@ import System.IO
 
 #else /* else mingw32_HOST_OS */
 
-import Distribution.Compat.Directory
+import System.Directory
   ( copyFileWithMetadata )
 
 #endif /* mingw32_HOST_OS */

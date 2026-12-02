@@ -122,7 +122,7 @@ import GHC.Clock (getMonotonicTime)
 #ifdef __MHS__
 import System.CPUTime (getCPUTime)
 #endif
-import Distribution.Compat.Directory (canonicalizePath, createDirectoryIfMissing)
+import System.Directory (canonicalizePath, createDirectoryIfMissing)
 import System.FilePath (takeDirectory, (<.>), (</>))
 import System.IO (Handle, IOMode (AppendMode), withFile)
 #ifdef __MHS__

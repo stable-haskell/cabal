@@ -33,6 +33,7 @@ library
     , containers
     , Cabal ^>= 3.19
     , Cabal-syntax ^>= 3.19
+    , directory
     , filepath
     , optparse-applicative
     , time

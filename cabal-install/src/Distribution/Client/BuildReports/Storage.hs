@@ -66,7 +66,7 @@ import qualified Data.List as L
 import Data.List.NonEmpty
   ( groupBy
   )
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   )
 import System.FilePath

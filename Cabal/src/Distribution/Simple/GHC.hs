@@ -135,7 +135,7 @@ import System.Posix (createSymbolicLink)
 #endif /* mingw32_HOST_OS */
 
 {- FOURMOLU_DISABLE -}
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , createDirectoryIfMissing
   , doesDirectoryExist

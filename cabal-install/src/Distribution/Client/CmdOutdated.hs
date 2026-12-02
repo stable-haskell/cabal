@@ -57,13 +57,13 @@ import Distribution.Version
 
 import qualified Data.Set as S
 import Distribution.Client.NixStyleOptions
-import Distribution.Compat.Directory
+import System.Directory
   ( getCurrentDirectory
   )
 
 import Distribution.Client.ProjectOrchestration
 
-import Control.Monad hiding (forM_, mapM, mapM_, sequence, sequence_)
+import Control.Monad
 import Distribution.Client.ScriptUtils
 import Distribution.Package
 import Distribution.ReadE

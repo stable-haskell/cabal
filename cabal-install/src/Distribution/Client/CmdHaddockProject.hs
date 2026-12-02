@@ -6,6 +6,7 @@ module Distribution.Client.CmdHaddockProject
   , haddockProjectAction
   ) where
 
+import Control.Monad (mapM)
 import Distribution.Client.Compat.Prelude hiding (get)
 import Prelude ()
 
@@ -121,7 +122,7 @@ import Distribution.Verbosity as Verbosity
   )
 
 import Distribution.Client.Errors
-import Distribution.Compat.Directory (doesDirectoryExist, doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath (normalise, takeDirectory, (</>))
 
 haddockProjectAction :: HaddockProjectFlags -> [String] -> GlobalFlags -> IO ()

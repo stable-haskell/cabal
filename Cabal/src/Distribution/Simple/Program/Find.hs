@@ -42,7 +42,7 @@ import Distribution.Simple.Utils
 import Distribution.System
 import Distribution.Verbosity
 
-import Distribution.Compat.Directory
+import System.Directory
   ( findExecutable
   )
 import System.FilePath as FilePath

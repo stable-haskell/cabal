@@ -43,7 +43,7 @@ import Distribution.Verbosity
   ( Verbosity
   )
 
-import Distribution.Compat.Directory
+import System.Directory
   ( renameFile
   )
 

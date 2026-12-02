@@ -31,7 +31,7 @@ import Distribution.Client.Compat.Prelude hiding (empty, (<>))
 import qualified Distribution.Client.Compat.Prelude as Prelude ((<>))
 import Distribution.Client.HttpUtils
 import Distribution.Client.ProjectConfig.Types
-import Distribution.Compat.Directory (createDirectoryIfMissing)
+import System.Directory (createDirectoryIfMissing)
 import Distribution.Compat.Lens (view)
 import Distribution.PackageDescription (ConfVar (..))
 import Distribution.Simple.Utils (debug, noticeDoc, ordNub)

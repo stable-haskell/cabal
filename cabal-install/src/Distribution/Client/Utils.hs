@@ -96,13 +96,13 @@ import Distribution.Utils.Path
   )
 import Distribution.Version
 
-import Distribution.Compat.Directory
+import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
   , doesFileExist
   , listDirectory
   )
-import qualified Distribution.Compat.Directory as Directory
+import qualified System.Directory as Directory
 import System.FilePath
 import System.IO
   ( Handle
@@ -141,7 +141,7 @@ import GHC.IO.Encoding.Failure
   , recoverEncode
   )
 #endif
-import qualified Distribution.Compat.Directory as Dir
+import qualified System.Directory as Dir
 import qualified System.IO.Error as IOError
 
 -- | Generic merging utility. For sorted input lists this is a full outer join.

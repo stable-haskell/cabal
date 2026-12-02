@@ -136,12 +136,11 @@ import Distribution.Verbosity
   )
 
 import qualified Data.ByteString.Lazy.Char8 as BSL
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , getCurrentDirectory
   , makeAbsolute
   )
-import Distribution.Compat.Internal.LazyByteString (readFileLBS)
 import System.FilePath
   ( makeRelative
   , normalise
@@ -357,7 +356,7 @@ packageToSdist verbosity projectRootDir format outputFile pkg = do
     Left tgz -> do
       case format of
         TarGzArchive -> do
-          writeLBS =<< readFileLBS tgz
+          writeLBS =<< BSL.readFile tgz
         _ -> dieWithException verbosity $ CannotConvertTarballPackage (show format)
     Right dir -> do
       case format of

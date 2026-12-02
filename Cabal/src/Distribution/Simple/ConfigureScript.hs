@@ -35,7 +35,7 @@ import Distribution.Utils.Path
 import Distribution.Verbosity
 
 -- Base
-import Distribution.Compat.Directory (createDirectoryIfMissing, doesFileExist, makeAbsolute)
+import System.Directory (createDirectoryIfMissing, doesFileExist, makeAbsolute)
 import qualified System.FilePath as FilePath
 #ifdef mingw32_HOST_OS
 import System.FilePath    (normalise, splitDrive)

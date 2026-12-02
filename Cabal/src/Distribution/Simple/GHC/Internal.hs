@@ -55,7 +55,7 @@ import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 import Distribution.Backpack
-import Distribution.Compat.Directory (listDirectory)
+import System.Directory (listDirectory)
 import Distribution.Compat.Stack
 import Distribution.Lex
 import qualified Distribution.ModuleName as ModuleName

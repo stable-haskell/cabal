@@ -100,7 +100,6 @@ module Distribution.Simple.Compiler
   , showProfDetailLevel
   ) where
 
-import Data.Foldable (Foldable)
 import Distribution.Compat.CharParsing
 import Distribution.Compat.Prelude
 import Distribution.Parsec
@@ -122,7 +121,7 @@ import Language.Haskell.Extension
 import Data.Bool (bool)
 import Data.Char (isAscii)
 import qualified Data.Map as Map
-import Distribution.Compat.Directory (canonicalizePath)
+import System.Directory (canonicalizePath)
 
 data Compiler = Compiler
   { compilerId :: CompilerId

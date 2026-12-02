@@ -61,7 +61,7 @@ import Distribution.Simple.Flag
 import Distribution.Simple.InstallDirs.Internal
 import Distribution.System
 
-import Distribution.Compat.Directory (getAppUserDataDirectory)
+import System.Directory (getAppUserDataDirectory)
 import System.FilePath
   ( dropDrive
   , isPathSeparator

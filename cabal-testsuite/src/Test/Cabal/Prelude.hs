@@ -99,7 +99,7 @@ import Data.ByteString.Lazy qualified as BSL
 import Data.Char qualified as Char
 import Data.List (isPrefixOf, stripPrefix)
 import Data.Maybe (fromMaybe, isJust, mapMaybe)
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Compat.Process
 import Network.Wait (waitTcpVerbose)
 import System.Environment

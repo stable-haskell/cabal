@@ -39,7 +39,7 @@ import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
 import qualified Data.Set as Set
 #ifdef __MHS__
-import Distribution.Compat.Directory (canonicalizePath)
+import System.Directory (canonicalizePath)
 #else
 import System.Directory (canonicalizePath)
 #endif

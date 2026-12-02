@@ -27,7 +27,7 @@ import Statistics.Test.MannWhitneyU ( PositionTest(..), TestResult(..)
                                     , mannWhitneyUCriticalValue
                                     , mannWhitneyUtest)
 import Statistics.Types (PValue, mkPValue)
-import Distribution.Compat.Directory (getTemporaryDirectory, createDirectoryIfMissing)
+import System.Directory (getTemporaryDirectory, createDirectoryIfMissing)
 import System.Environment (getEnvironment)
 import System.Exit (ExitCode(..), exitWith, exitFailure)
 import System.FilePath ((</>))

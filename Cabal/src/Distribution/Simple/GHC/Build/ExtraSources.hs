@@ -5,7 +5,7 @@
 module Distribution.Simple.GHC.Build.ExtraSources where
 
 import Control.Monad
-import Data.Foldable (traverse_)
+import Data.Foldable
 import Distribution.Simple.Flag
 import qualified Distribution.Simple.GHC.Internal as Internal
 import Distribution.Simple.Program

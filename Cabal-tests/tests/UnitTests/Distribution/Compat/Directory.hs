@@ -5,7 +5,7 @@ import System.FilePath ((</>), isAbsolute)
 import System.IO.Error (isAlreadyExistsError)
 import System.Info (os)
 
-import Distribution.Compat.Directory
+import System.Directory
 import Distribution.Simple.Utils (withTempDirectory)
 
 import Test.Tasty

@@ -11,7 +11,7 @@ import Prelude ()
 
 import qualified Data.Map as Map
 
-import Data.Foldable (mapM_)
+import Control.Monad (mapM_)
 
 import Distribution.Client.Errors
 

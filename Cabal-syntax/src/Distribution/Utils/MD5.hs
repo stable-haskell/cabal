@@ -35,7 +35,7 @@ import qualified Data.ByteString.Unsafe as BS
 #ifdef __MHS__
 import Control.Exception (bracket)
 import Data.Word (Word8, Word64)
-import Distribution.Compat.Directory (getTemporaryDirectory, removeFile)
+import System.Directory (getTemporaryDirectory, removeFile)
 import Foreign.Marshal.Array (allocaArray)
 import Foreign.Ptr (Ptr)
 import Foreign.Storable (peekElemOff, poke)

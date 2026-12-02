@@ -82,10 +82,8 @@ library
     Distribution.Compat.Binary
     Distribution.Compat.CharParsing
     Distribution.Compat.DList
-    Distribution.Compat.Directory
     Distribution.Compat.Exception
     Distribution.Compat.Graph
-    Distribution.Compat.Internal.LazyByteString
     Distribution.Compat.Lens
     Distribution.Compat.NonEmptySet
     Distribution.Compat.Parsing

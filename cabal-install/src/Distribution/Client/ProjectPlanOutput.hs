@@ -36,7 +36,6 @@ import qualified Distribution.Solver.Types.ComponentDeps as ComponentDeps
 import qualified Distribution.Compat.Binary as Binary
 import Distribution.Compat.Graph (Graph, Node)
 import qualified Distribution.Compat.Graph as Graph
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS)
 import Distribution.InstalledPackageInfo (InstalledPackageInfo)
 import Distribution.Package
 import qualified Distribution.PackageDescription as PD
@@ -796,7 +795,7 @@ readPackagesUpToDateCacheFile DistDirLayout{distProjectCacheFile} =
       withBinaryFile
         (distProjectCacheFile "up-to-date")
         ReadMode
-        (Binary.decodeOrFailIO <=< hGetContentsLBS)
+        (Binary.decodeOrFailIO <=< BS.hGetContents)
   where
     handleDecodeFailure = fmap (fromRight Set.empty)
 

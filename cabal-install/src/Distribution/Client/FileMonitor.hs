@@ -33,6 +33,7 @@ import qualified Data.ByteString.Lazy as BS
 import qualified Data.Map.Strict as Map
 
 import Control.Exception
+import Control.Monad
 import Control.Monad.Except
   ( ExceptT
   , runExceptT
@@ -51,8 +52,7 @@ import Distribution.Simple.FileMonitor.Types
 import Distribution.Simple.Utils (handleDoesNotExist, writeFileAtomic)
 import Distribution.Utils.Structured (Tag (..), structuredEncode)
 
-import Distribution.Compat.Directory
-import Distribution.Compat.Internal.LazyByteString (hGetContentsLBS)
+import System.Directory
 import System.FilePath
 import System.IO
 
@@ -438,7 +438,7 @@ withCacheFile
   -> IO r
 withCacheFile (FileMonitor{fileMonitorCacheFile}) k =
   withBinaryFile fileMonitorCacheFile ReadMode $ \hnd -> do
-    contents <- structuredDecodeTriple <$> hGetContentsLBS hnd
+    contents <- structuredDecodeTriple <$> BS.hGetContents hnd
     k contents
 
 -- | Helper for writing the cache file.

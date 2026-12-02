@@ -40,7 +40,7 @@ import Control.Exception as Exception
   )
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as Map
-import Distribution.Compat.Directory
+import System.Directory
   ( createDirectoryIfMissing
   , doesDirectoryExist
   , doesFileExist
