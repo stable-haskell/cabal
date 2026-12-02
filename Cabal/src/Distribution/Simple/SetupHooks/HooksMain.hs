@@ -123,14 +123,7 @@ data HooksVersion = HooksVersion
   , hooksABIHash :: !MD5
   }
   deriving stock (Eq, Ord, Show, Generic)
-#ifndef __MHS__
   deriving anyclass (Binary)
-#else
-
-instance Binary HooksVersion where
-  put (HooksVersion v c h) = put v >> binaryPutMD5 c >> binaryPutMD5 h
-  get = HooksVersion <$> get <*> binaryGetMD5 <*> binaryGetMD5
-#endif
 
 -- | The version of the Hooks API built into this version of the Cabal library.
 --

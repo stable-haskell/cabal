@@ -59,6 +59,7 @@ import Data.Monoid (Last (..))
 import Data.Proxy (Proxy (..))
 import qualified Data.Semigroup as Semigroup
 import Data.Word
+import GHC.Fingerprint (Fingerprint (..))
 import GHC.Generics (Generic (from, to), K1 (..), M1 (..), Rep, U1 (..), V1, (:*:) (..), (:+:) (..))
 
 import qualified Data.ByteString as BS
@@ -407,6 +408,10 @@ instance Binary a => Binary (Semigroup.Min a) where
 instance Binary a => Binary (Semigroup.Max a) where
   put = put . Semigroup.getMax
   get = Semigroup.Max <$> get
+
+instance Binary Fingerprint where
+  put (Fingerprint a b) = put a <> put b
+  get = Fingerprint <$> get <*> get
 
 -- | 'Set's are an 'Int' size prefix followed by the ascending elements.
 -- Matches GHC's @binary@ ('Set.size', 'Set.toAscList',
