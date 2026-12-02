@@ -51,11 +51,18 @@ build_toolchain() {
     # 1. Build and install stage-0 mhs, cpphs, mcabal, runtime, and base from upstream C sources
     make -C "$MHS_SRC_DIR" MCABAL="$MHS_PREFIX" install
 
-    # 2. Self-compile the MicroHs compiler (src/*/*.hs) into C using stage-0 bin/mhs
+    # 2. Self-compile the MicroHs compiler (src/*/*.hs) into C using stage-0 bin/mhs.
+    # Stage-0 bin/mhs (built from upstream C) does not yet support TypeFamilies in
+    # our patched lib/GHC/Generics.hs, so shadow only GHC.Generics with the upstream
+    # base commit while keeping -ilib for patched lib/System/Directory.hs etc.
     echo "=== [toolchain] Self-compiling MicroHs.Main ==="
     (
       cd "$MHS_SRC_DIR"
-      MHSDIR=. ./bin/mhs -z -a -a"$MHS_PREFIX/mhs-$MHS_VERSION" -i -imhs -isrc -ilib/libmhs MicroHs.Main -ogenerated/mhs-patched.c
+      stage0_shim="$MHS_WORK_DIR/stage0-shim"
+      rm -rf "$stage0_shim"
+      mkdir -p "$stage0_shim/GHC"
+      git show b8f17c8b:lib/GHC/Generics.hs > "$stage0_shim/GHC/Generics.hs"
+      MHSDIR=. ./bin/mhs -z -i -imhs -isrc -i"$stage0_shim" -ilib -ilib/libmhs MicroHs.Main -ogenerated/mhs-patched.c
       cc -Wall -O3 -DHEAP_CELLS=350000000 -DSTACK_SIZE=32000000 \
         -Isrc/runtime -Isrc/runtime/unix \
         src/runtime/main.c src/runtime/eval.c generated/mhs-patched.c \

@@ -118,11 +118,11 @@ import Data.List
 import Data.Map qualified as Map
 import Data.Maybe
 import Data.Monoid (mempty)
-import System.Directory
 import Distribution.Compat.Process hiding (env)
 import Distribution.Simple.Utils hiding (info)
 import GHC.Stack
 import Options.Applicative
+import System.Directory
 import System.Exit
 import System.FilePath
 import System.IO
