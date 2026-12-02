@@ -181,7 +181,7 @@ data BuildingWhat
     BuildHaddock HaddockFlags
   | -- | Build steps for Hscolour.
     BuildHscolour HscolourFlags
-  deriving (Generic, Show)
+  deriving (Generic, Read, Show)
 
 buildingWhatCommonFlags :: BuildingWhat -> CommonSetupFlags
 buildingWhatCommonFlags = \case

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Client.Types.PackageSpecifier
   ( PackageSpecifier (..)
   , pkgSpecifierTarget
@@ -25,9 +26,13 @@ data PackageSpecifier pkg
     NamedPackage PackageName [PackageProperty]
   | -- | A fully specified source package.
     SpecificSourcePackage pkg
-  deriving (Eq, Show, Functor, Generic)
+  deriving (Eq, Read, Show, Functor, Generic)
 
+#ifdef __MHS__
+instance (Binary pkg, Show pkg, Read pkg) => Binary (PackageSpecifier pkg)
+#else
 instance Binary pkg => Binary (PackageSpecifier pkg)
+#endif
 instance Structured pkg => Structured (PackageSpecifier pkg)
 
 pkgSpecifierTarget :: Package pkg => PackageSpecifier pkg -> PackageName

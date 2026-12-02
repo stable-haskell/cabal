@@ -136,7 +136,11 @@ instance Monoid dir => Monoid (InstallDirs dir) where
   mappend = (<>)
 #endif
 
+#ifdef __MHS__
+instance (Binary dir, Show dir, Read dir) => Binary (InstallDirs dir)
+#else
 instance Binary dir => Binary (InstallDirs dir)
+#endif
 instance NFData dir => NFData (InstallDirs dir)
 instance Structured dir => Structured (InstallDirs dir)
 
@@ -374,7 +378,7 @@ data CopyDest
     --   adjust the paths to be relative to the provided package
     --   database when copying / installing.
     CopyToDb FilePath
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 -- TODO: are these paths absolute or relative? Relative to what?
 

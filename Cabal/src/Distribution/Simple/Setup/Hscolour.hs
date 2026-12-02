@@ -58,7 +58,7 @@ data HscolourFlags = HscolourFlags
   , hscolourBenchmarks :: Flag Bool
   , hscolourForeignLibs :: Flag Bool
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically HscolourFlags
 
 #ifndef __MHS__

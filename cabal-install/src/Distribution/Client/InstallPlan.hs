@@ -177,7 +177,7 @@ data GenericPlanPackage ipkg srcpkg
   | -- | An installed package that is also available as a source package meaning
     -- that it could be re-installed if required.
     Installed srcpkg
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 -- | @ipkg@ and @srcpkg@ are the two node types of a single graph: both are
 -- 'IsNode's sharing a common key type @k@.
@@ -191,7 +191,21 @@ instance IsGraph k ipkg srcpkg => IsNode k (GenericPlanPackage ipkg srcpkg) wher
   nodeNeighbors (Configured spkg) = nodeNeighbors spkg
   nodeNeighbors (Installed spkg) = nodeNeighbors spkg
 
+#ifdef __MHS__
+instance (Binary ipkg, Binary srcpkg) => Binary (GenericPlanPackage ipkg srcpkg) where
+  put (PreExisting a) = put (0 :: Int) >> put a
+  put (Configured a) = put (1 :: Int) >> put a
+  put (Installed a) = put (2 :: Int) >> put a
+  get = do
+    tag <- get
+    case (tag :: Int) of
+      0 -> PreExisting <$> get
+      1 -> Configured <$> get
+      2 -> Installed <$> get
+      _ -> fail "Binary GenericPlanPackage: invalid tag"
+#else
 instance (Binary ipkg, Binary srcpkg) => Binary (GenericPlanPackage ipkg srcpkg)
+#endif
 instance (Structured ipkg, Structured srcpkg) => Structured (GenericPlanPackage ipkg srcpkg)
 
 instance

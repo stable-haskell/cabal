@@ -11,7 +11,7 @@ import Network.URI (URI (..), URIAuth (..))
 import Prelude (error, return)
 #ifdef __MHS__
 import Control.DeepSeq (NFData (..))
-import Prelude (Ord (..), (<>), seq)
+import Prelude (Ord (..), Read (..), (<>), seq)
 #endif
 
 -------------------------------------------------------------------------------
@@ -34,6 +34,9 @@ instance NFData URIAuth where
 
 instance NFData URI where
   rnf (URI a b c d e) = rnf a `seq` rnf b `seq` rnf c `seq` rnf d `seq` rnf e
+
+deriving instance Read URIAuth
+deriving instance Read URI
 #endif
 
 -- note, network-uri-2.6.0.3+ provide a Generic instance but earlier

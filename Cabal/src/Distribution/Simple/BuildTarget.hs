@@ -121,7 +121,7 @@ data BuildTarget
     BuildTargetModule ComponentName ModuleName
   | -- | A specific file within a specific component.
     BuildTargetFile ComponentName FilePath
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Show, Read, Generic)
 
 -- | @since 3.18
 deriving instance Ord BuildTarget

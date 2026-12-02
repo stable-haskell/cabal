@@ -228,11 +228,11 @@ data FileOrDir deriving (Data)
 {- FOURMOLU_DISABLE -}
 newtype SymbolicPathX (allowAbsolute :: Type) (from :: Type) (to :: Type)
   = SymbolicPath FilePath
-  deriving (Generic, Show, Read, Eq, Ord
-#ifndef __MHS__
-    , Data
+#ifdef __MHS__
+  deriving stock (Generic, Show, Read, Eq, Ord)
+#else
+  deriving (Generic, Show, Read, Eq, Ord, Data)
 #endif
-    )
 {- FOURMOLU_ENABLE -}
 
 #ifdef __MHS__
@@ -376,7 +376,11 @@ interpretSymbolicPathAbsolute (AbsolutePath p) sym = interpretSymbolicPath (Just
 
 -- | Change what a symbolic path is pointing to.
 coerceSymbolicPath :: SymbolicPathX allowAbsolute from to1 -> SymbolicPathX allowAbsolute from to2
+#ifdef __MHS__
+coerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
+#else
 coerceSymbolicPath = coerce
+#endif
 
 -- | Does the second argument point to a sub-directory of the first one?
 -- If so, return the relative portion of the path, relative to the first argument.
@@ -398,7 +402,11 @@ relativePathMaybe base fp =
 --
 -- Avoid using this in new code.
 unsafeCoerceSymbolicPath :: SymbolicPathX allowAbsolute from1 to1 -> SymbolicPathX allowAbsolute from2 to2
+#ifdef __MHS__
+unsafeCoerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
+#else
 unsafeCoerceSymbolicPath = coerce
+#endif
 
 -- | Weakening: convert a relative symbolic path to a symbolic path,
 -- \"forgetting\" that it is relative.

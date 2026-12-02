@@ -397,7 +397,11 @@ data PackageDBX fp
     SpecificPackageDB fp
   deriving (Eq, Generic, Ord, Show, Read, Functor, Foldable, Traversable)
 
+#ifdef __MHS__
+instance (Binary fp, Show fp, Read fp) => Binary (PackageDBX fp)
+#else
 instance Binary fp => Binary (PackageDBX fp)
+#endif
 instance NFData fp => NFData (PackageDBX fp)
 instance Structured fp => Structured (PackageDBX fp)
 

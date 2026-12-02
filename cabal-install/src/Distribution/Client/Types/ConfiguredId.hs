@@ -48,7 +48,7 @@ data ConfiguredId = ConfiguredId
   , confCompName :: Maybe ComponentName
   , confInstId :: ComponentId
   }
-  deriving (Eq, Ord, Generic)
+  deriving (Eq, Ord, Generic, Read)
 
 annotatedIdToConfiguredId :: AnnotatedId ComponentId -> ConfiguredId
 annotatedIdToConfiguredId aid =

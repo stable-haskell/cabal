@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Bootstrap cabal-install (exe:cabal) using MicroHs (mhs 0.16.12.0).
+# Bootstrap cabal-install (exe:cabal) using MicroHs (mhs 0.17.3.0).
 #
 # Usage:
 #   bootstrap/mhs/build-cabal-mhs.sh [toolchain|build|test|all]
 #
 # Environment variables:
 #   MHS_PREFIX     Installation directory for MicroHs + packages (default: $HOME/.mcabal)
-#   MHS_SRC_DIR    Checkout directory for augustss/MicroHs (default: _build/mhs-src)
+#   MHS_SRC_DIR    Checkout directory for stable-haskell/MicroHs (default: _build/mhs-src)
 #   MHS_CACHE_DIR  Directory for staged .mhscache checkpoints (default: _build/mhs-cache)
 #   ARTIFACT_DIR   Output directory for the linked cabal binary (default: _build/artifacts)
 
@@ -15,8 +15,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-MHS_COMMIT="9e1cd08"
-MHS_VERSION="0.16.12.0"
+MHS_COMMIT="31ff4048"
+MHS_VERSION="0.17.3.0"
 MHS_PREFIX="${MHS_PREFIX:-$HOME/.mcabal}"
 MHS_SRC_DIR="${MHS_SRC_DIR:-$REPO_ROOT/_build/mhs-src}"
 MHS_CACHE_DIR="${MHS_CACHE_DIR:-$REPO_ROOT/_build/mhs-cache}"
@@ -36,21 +36,23 @@ build_toolchain() {
     echo "=== [toolchain] Reusing cached MicroHs $MHS_VERSION toolchain in $MHS_PREFIX ==="
     "$MHS_BIN" --version
   else
-    echo "=== [toolchain] Building patched MicroHs $MHS_VERSION ($MHS_COMMIT) ==="
+    echo "=== [toolchain] Building MicroHs $MHS_VERSION ($MHS_COMMIT) ==="
     rm -rf "$MHS_SRC_DIR"
     mkdir -p "$(dirname "$MHS_SRC_DIR")"
-    git clone https://github.com/augustss/MicroHs.git "$MHS_SRC_DIR"
+    git clone https://github.com/stable-haskell/MicroHs.git "$MHS_SRC_DIR"
     git -C "$MHS_SRC_DIR" checkout "$MHS_COMMIT"
-    git -C "$MHS_SRC_DIR" apply "$REPO_ROOT/bootstrap/mhs/microhs-full.patch"
+    # NOTE: stable-haskell/MicroHs already includes all former microhs-full.patch
+    # fixes (derRead nullary, solveMany EUVar, uncompressed saveCache,
+    # dsApplicativeDo, System.IO.Internal), so no patch is applied here.
 
     # 1. Build and install stage-0 mhs, cpphs, mcabal, runtime, and base from upstream C sources
     make -C "$MHS_SRC_DIR" MCABAL="$MHS_PREFIX" install
 
-    # 2. Self-compile the patched MicroHs compiler (src/*/*.hs) into C using stage-0 bin/mhs
-    echo "=== [toolchain] Self-compiling patched MicroHs.Main ==="
+    # 2. Self-compile the MicroHs compiler (src/*/*.hs) into C using stage-0 bin/mhs
+    echo "=== [toolchain] Self-compiling MicroHs.Main ==="
     (
       cd "$MHS_SRC_DIR"
-      ./bin/mhs -z -i -imhs -isrc -ilib MicroHs.Main -ogenerated/mhs-patched.c
+      ./bin/mhs -z -i -imhs -isrc -ilib -ilib/libmhs MicroHs.Main -ogenerated/mhs-patched.c
       cc -Wall -O3 -DHEAP_CELLS=350000000 -DSTACK_SIZE=32000000 \
         -Isrc/runtime -Isrc/runtime/unix \
         src/runtime/main.c src/runtime/eval.c generated/mhs-patched.c \
@@ -58,7 +60,7 @@ build_toolchain() {
     )
     "$MHS_BIN" --version
 
-    # 3. Rebuild base-0.16.12.0.pkg uncompressed with patched mhs
+    # 3. Rebuild base-0.17.3.0.pkg uncompressed with self-compiled mhs
     echo "=== [toolchain] Building uncompressed base-$MHS_VERSION.pkg ==="
     (
       cd "$MHS_SRC_DIR/lib"

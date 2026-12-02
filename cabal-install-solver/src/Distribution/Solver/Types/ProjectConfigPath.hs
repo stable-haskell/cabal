@@ -58,7 +58,7 @@ import Distribution.System (OS(Windows), buildOS)
 -- List elements are relative to each other but once canonicalized, elements are
 -- relative to the directory of the project root.
 newtype ProjectConfigPath = ProjectConfigPath (NonEmpty FilePath)
-    deriving (Eq, Generic)
+    deriving (Eq, Generic, Read)
 
 instance Pretty ProjectConfigPath where pretty = docProjectConfigPath
 instance Show ProjectConfigPath where show = prettyShow

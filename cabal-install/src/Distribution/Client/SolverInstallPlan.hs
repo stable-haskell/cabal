@@ -86,7 +86,7 @@ data SolverInstallPlan = SolverInstallPlan
   { planIndex :: !SolverPlanIndex
   , planIndepGoals :: !IndependentGoals
   }
-  deriving (Generic)
+  deriving (Generic, Show, Read)
 
 instance Binary SolverInstallPlan
 instance Structured SolverInstallPlan

@@ -62,7 +62,7 @@ foreign import ccall "mhs_sha256.h cabal_sha256" c_SHA256 :: Ptr CUChar -> CSize
 -- package ids.
 
 newtype HashValue = HashValue BS.ByteString
-  deriving (Eq, Generic, Show)
+  deriving (Eq, Generic, Read, Show)
 
 -- Cannot do any sensible validation here. Although we use SHA256
 -- for stuff we hash ourselves, we can also get hashes from TUF

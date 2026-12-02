@@ -15,7 +15,7 @@ data WriteGhcEnvironmentFilesPolicy
   = AlwaysWriteGhcEnvironmentFiles
   | NeverWriteGhcEnvironmentFiles
   | WriteGhcEnvironmentFilesOnlyForGhc844AndNewer
-  deriving (Eq, Enum, Bounded, Generic, Show)
+  deriving (Eq, Enum, Bounded, Generic, Read, Show)
 
 instance Binary WriteGhcEnvironmentFilesPolicy
 instance NFData WriteGhcEnvironmentFilesPolicy

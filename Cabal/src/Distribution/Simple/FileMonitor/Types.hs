@@ -52,7 +52,7 @@ data RootedGlob
       -- ^ what the glob is relative to
       Glob
       -- ^ the glob
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary RootedGlob
 instance Structured RootedGlob
@@ -62,7 +62,7 @@ data FilePathRoot
   | -- | e.g. @"/"@, @"c:\"@ or result of 'takeDrive'
     FilePathRoot FilePath
   | FilePathHomeDir
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary FilePathRoot
 instance Structured FilePathRoot
@@ -86,20 +86,20 @@ data MonitorFilePath
       , monitorKindDir :: !MonitorKindDir
       , monitorPathGlob :: !RootedGlob
       }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 data MonitorKindFile
   = FileExists
   | FileModTime
   | FileHashed
   | FileNotExists
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 data MonitorKindDir
   = DirExists
   | DirModTime
   | DirNotExists
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary MonitorFilePath
 instance Binary MonitorKindFile

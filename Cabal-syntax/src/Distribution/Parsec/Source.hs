@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Parsec.Source
   ( PSource (..)
   , CabalFileSource (..)
@@ -14,7 +15,7 @@ import Prelude ()
 data PSource src
   = PKnownSource src
   | PUnknownSource
-  deriving (Ord, Show, Generic, Functor)
+  deriving (Ord, Read, Show, Generic, Functor)
 
 newtype CabalFileSource
   = PCabalFile (FilePath, BS.ByteString)
@@ -38,5 +39,9 @@ instance Eq src => Eq (PSource src) where
   PUnknownSource == PUnknownSource = True
   _ == _ = False
 
+#ifdef __MHS__
+instance (Binary src, Show src, Read src) => Binary (PSource src)
+#else
 instance Binary src => Binary (PSource src)
+#endif
 instance NFData src => NFData (PSource src)

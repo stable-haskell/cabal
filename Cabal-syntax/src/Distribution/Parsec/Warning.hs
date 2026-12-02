@@ -62,14 +62,14 @@ data PWarnType
     PWTInconsistentIndentation
   | -- | Experimental feature
     PWTExperimental
-  deriving (Eq, Ord, Show, Enum, Bounded, Generic)
+  deriving (Eq, Ord, Read, Show, Enum, Bounded, Generic)
 
 instance Binary PWarnType
 instance NFData PWarnType
 
 -- | Parser warning.
 data PWarning = PWarning {pwarningType :: !PWarnType, pwarningPosition :: !Position, pwarningMessage :: !String}
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 data PWarningWithSource src = PWarningWithSource {pwarningSource :: !(PSource src), pwarning :: !PWarning}
   deriving (Eq, Ord, Show, Generic, Functor)

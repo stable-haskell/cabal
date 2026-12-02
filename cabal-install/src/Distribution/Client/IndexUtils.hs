@@ -605,7 +605,7 @@ data PackageEntry
 
 -- | A build tree reference is either a link or a snapshot.
 data BuildTreeRefType = SnapshotRef | LinkRef
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary BuildTreeRefType
 instance Structured BuildTreeRefType
@@ -1367,7 +1367,7 @@ data Cache = Cache
   -- 'cacheEntries'
   , cacheEntries :: [IndexCacheEntry]
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
 
 instance NFData Cache where
   rnf = rnf . cacheEntries
@@ -1376,7 +1376,7 @@ instance NFData Cache where
 newtype NoIndexCache = NoIndexCache
   { noIndexCacheEntries :: [NoIndexCacheEntry]
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
 
 instance NFData NoIndexCache where
   rnf = rnf . noIndexCacheEntries
@@ -1390,12 +1390,12 @@ data IndexCacheEntry
   | CachePreference Dependency !BlockNo !Timestamp
   | CacheBuildTreeRef !BuildTreeRefType !BlockNo
   -- NB: CacheBuildTreeRef is irrelevant for 01-index & v2-build
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 data NoIndexCacheEntry
   = CacheGPD GenericPackageDescription !BSS.ByteString
   | NoIndexCachePreference [Dependency]
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance NFData IndexCacheEntry where
   rnf (CachePackageId pkgid _ _) = rnf pkgid

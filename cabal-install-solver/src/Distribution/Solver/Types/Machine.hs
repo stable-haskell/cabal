@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DeriveTraversable #-}
 
@@ -81,9 +82,13 @@ data PerMachine a = PerMachine
   { onHost :: a
   , onBuild :: Maybe a
   }
-  deriving (Eq, Show, Functor, Foldable, Traversable, Generic)
+  deriving (Eq, Read, Show, Functor, Foldable, Traversable, Generic)
 
+#ifdef __MHS__
+instance (Binary a, Show a, Read a) => Binary (PerMachine a)
+#else
 instance Binary a => Binary (PerMachine a)
+#endif
 instance Structured a => Structured (PerMachine a)
 instance NFData a => NFData (PerMachine a)
 

@@ -61,7 +61,7 @@ import qualified Text.PrettyPrint as Disp
 -- ------------------------------------------------------------
 
 data TestShowDetails = Never | Failures | Always | Streaming | Direct
-  deriving (Eq, Ord, Enum, Bounded, Generic, Show)
+  deriving (Eq, Ord, Enum, Bounded, Generic, Read, Show)
 
 instance Binary TestShowDetails
 instance NFData TestShowDetails
@@ -102,7 +102,7 @@ data TestFlags = TestFlags
   , -- TODO: think about if/how options are passed to test exes
     testOptions :: [PathTemplate]
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically TestFlags
 
 #ifndef __MHS__

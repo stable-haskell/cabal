@@ -1,4 +1,5 @@
 {-# LANGUAGE ApplicativeDo #-}
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -37,7 +38,12 @@ data SourceRepositoryPackage f = SourceRepositoryPackage
 deriving instance Eq (f FilePath) => Eq (SourceRepositoryPackage f)
 deriving instance Ord (f FilePath) => Ord (SourceRepositoryPackage f)
 deriving instance Show (f FilePath) => Show (SourceRepositoryPackage f)
+deriving instance Read (f FilePath) => Read (SourceRepositoryPackage f)
+#ifdef __MHS__
+instance (Binary (f FilePath), Show (f FilePath), Read (f FilePath)) => Binary (SourceRepositoryPackage f)
+#else
 instance Binary (f FilePath) => Binary (SourceRepositoryPackage f)
+#endif
 instance (Typeable f, Structured (f FilePath)) => Structured (SourceRepositoryPackage f)
 
 instance (Typeable f, NFData (f FilePath)) => NFData (SourceRepositoryPackage f)
@@ -106,14 +112,14 @@ sourceRepositoryPackageGrammar
      , c (NonEmpty' NoCommaFSep Token Text)
      )
   => g SourceRepoList SourceRepoList
-sourceRepositoryPackageGrammar = do
-  srpType <- uniqueField "type" srpTypeLens
-  srpLocation <- uniqueFieldAla "location" Token srpLocationLens
-  srpTag <- optionalFieldAla "tag" Token srpTagLens
-  srpBranch <- optionalFieldAla "branch" Token srpBranchLens
-  srpSubdir <- monoidalFieldAla "subdir" (alaList' NoCommaFSep FilePathNT) srpSubdirLens -- note: NoCommaFSep is somewhat important for roundtrip, as "." is there...
-  srpCommand <- fmap (maybe [] toList) pcc
-  pure SourceRepositoryPackage{..}
+sourceRepositoryPackageGrammar =
+  SourceRepositoryPackage
+    <$> uniqueField "type" srpTypeLens
+    <*> uniqueFieldAla "location" Token srpLocationLens
+    <*> optionalFieldAla "tag" Token srpTagLens
+    <*> optionalFieldAla "branch" Token srpBranchLens
+    <*> monoidalFieldAla "subdir" (alaList' NoCommaFSep FilePathNT) srpSubdirLens -- note: NoCommaFSep is somewhat important for roundtrip, as "." is there...
+    <*> fmap (maybe [] toList) pcc
   where
     pcc = optionalFieldAla "post-checkout-command" (alaNonEmpty' NoCommaFSep Token) srpCommandLensNE
 {-# SPECIALIZE sourceRepositoryPackageGrammar :: ParsecFieldGrammar' SourceRepoList #-}

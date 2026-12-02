@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 -- |
 -- Module      :  Distribution.Solver.Types.PackageIndex
 -- Copyright   :  (c) David Himmelstrup 2005,
@@ -89,7 +90,11 @@ instance Package pkg => Monoid (PackageIndex pkg) where
   mconcat [] = mempty
   mconcat xs = Prelude.foldr1 (<>) xs
 
+#ifdef __MHS__
+instance (Binary pkg, Show pkg, Read pkg) => Binary (PackageIndex pkg)
+#else
 instance Binary pkg => Binary (PackageIndex pkg)
+#endif
 
 invariant :: Package pkg => PackageIndex pkg -> Bool
 invariant (PackageIndex m) = all (uncurry goodBucket) (Map.toList m)

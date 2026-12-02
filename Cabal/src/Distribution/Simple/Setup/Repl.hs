@@ -60,7 +60,7 @@ data ReplOptions = ReplOptions
   , replOptionsFlagOutput :: Flag FilePath
   , replWithRepl :: Flag FilePath
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup) via Generically ReplOptions
 
 #ifndef __MHS__
@@ -102,7 +102,7 @@ data ReplFlags = ReplFlags
   , replReload :: Flag Bool
   , replReplOptions :: ReplOptions
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ReplFlags
 
 instance Binary ReplFlags

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Solver.Types.OptionalStanza (
     -- * OptionalStanza
     OptionalStanza(..),
@@ -36,7 +37,7 @@ import Distribution.Utils.Structured (nominalStructure)
 data OptionalStanza
     = TestStanzas
     | BenchStanzas
-  deriving (Eq, Ord, Enum, Bounded, Show, Generic)
+  deriving (Eq, Ord, Enum, Bounded, Read, Show, Generic)
 
 -- | String representation of an OptionalStanza.
 showStanza :: OptionalStanza -> String
@@ -64,7 +65,7 @@ instance Structured OptionalStanza
 -------------------------------------------------------------------------------
 
 newtype OptionalStanzaSet = OptionalStanzaSet Word
-  deriving (Eq, Ord, Show)
+  deriving (Eq, Ord, Read, Show)
 
 instance Binary OptionalStanzaSet where
     put (OptionalStanzaSet w) = put w
@@ -115,9 +116,13 @@ instance Monoid OptionalStanzaSet where
 
 -- | Note: this is total map.
 data OptionalStanzaMap a = OptionalStanzaMap a a
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
+#ifdef __MHS__
+instance (Binary a, Show a, Read a) => Binary (OptionalStanzaMap a)
+#else
 instance Binary a => Binary (OptionalStanzaMap a)
+#endif
 instance Structured a => Structured (OptionalStanzaMap a)
 
 optStanzaTabulate :: (OptionalStanza -> a) -> OptionalStanzaMap a

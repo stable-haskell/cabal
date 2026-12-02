@@ -16,7 +16,7 @@ data ConfVar
   | Arch Arch
   | PackageFlag FlagName
   | Impl CompilerFlavor VersionRange
-  deriving (Eq, Show, Data, Generic)
+  deriving (Eq, Read, Show, Data, Generic)
 
 instance Binary ConfVar
 instance Structured ConfVar

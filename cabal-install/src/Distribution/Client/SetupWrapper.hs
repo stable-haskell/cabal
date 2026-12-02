@@ -176,6 +176,9 @@ import Data.Functor ((<&>))
 import System.IO (Handle, hPutStr)
 import Distribution.Compat.Process (StdStream (..))
 import qualified Distribution.Compat.Process as Process
+#ifdef __MHS__
+import System.Environment (getExecutablePath)
+#endif
 
 #ifdef mingw32_HOST_OS
 import Distribution.Simple.Utils
@@ -250,6 +253,10 @@ data SetupMethod flags result where
     LibraryMethod :: InLibraryArgs LocalBuildInfo flags result -> SetupMethod flags result
   -- | run Cabal commands through a custom \"Setup\" executable
     ExternalMethod :: FilePath -> SetupMethod flags result
+#ifdef __MHS__
+  -- | invoke cabal itself via @act-as-setup --build-type=Simple|Configure@
+    SelfExecMethod :: SetupMethod flags result
+#endif
 
 -- | The in-library method for the given arguments, if they permit one.
 --
@@ -482,9 +489,14 @@ chooseSetupMethod
   -> IO (Version, SetupMethod flags result, SetupScriptOptions)
 chooseSetupMethod verbosity options pkg buildType' mbLibraryMethod =
 #ifdef __MHS__
-  -- MHS cannot use the in-library setup method, so always use the
-  -- external setup method ('chooseSetupMethod' below always selects it).
-  externalMethod
+  -- MHS cannot use the in-library setup method. For Simple and Configure
+  -- packages, invoke cabal itself via @act-as-setup@ so no Cabal library
+  -- is needed in the target compiler's package DB.
+  if buildType' `elem` [Simple, Configure]
+    then do
+      debug verbosity $ "Using self-exec act-as-setup method with build-type " ++ show buildType'
+      return (cabalVersion, SelfExecMethod, options)
+    else externalMethod
 #else
   case mbLibraryMethod of
     Nothing -> externalMethod
@@ -535,6 +547,17 @@ chooseSetupMethod verbosity options pkg buildType' mbLibraryMethod =
 
 runSetupMethod :: WithCallStack (SetupMethod flags () -> SetupRunner flags ())
 runSetupMethod (ExternalMethod path) = externalSetupMethod path
+#ifdef __MHS__
+runSetupMethod SelfExecMethod = \verbosity options bt args setupArgs -> do
+  self <- getExecutablePath
+  externalSetupMethod
+    self
+    verbosity
+    options
+    bt
+    ("act-as-setup" : ("--build-type=" ++ prettyShow bt) : "--" : args)
+    setupArgs
+#endif
 runSetupMethod (LibraryMethod _) =
   error "internal error: runSetupMethod called for the in-library setup method"
 -- | Run a configured 'Setup' with specific arguments.
@@ -638,6 +661,32 @@ setupWrapper verbosity options mpkg cmd getCommonFlags getFlags getExtraArgs wra
     verbHandles = verbosityHandles verbosity
     extraArgs = getExtraArgs version
   case setupMethod setup of
+#ifdef __MHS__
+    SelfExecMethod -> do
+      let extSetup = Setup
+            { setupMethod = SelfExecMethod
+            , setupScriptOptions = setupScriptOptions setup
+            , setupVersion = setupVersion setup
+            , setupBuildType = setupBuildType setup
+            , setupPackage = setupPackage setup
+            }
+      runSetupCommand verbosity extSetup
+        cmd getCommonFlags flags extraArgs NotInLibrary
+      return $ case wrapperArgs of
+       NotInLibrary -> ()
+       InLibraryArgs libArgs ->
+         case libArgs of
+           InLibraryConfigureArgs {} -> Nothing
+           InLibraryPostConfigureArgs sPhase _ ->
+             case sPhase of
+               SBuildPhase    -> []
+               SHaddockPhase  -> []
+               SReplPhase     -> []
+               SCopyPhase     -> ()
+               SRegisterPhase -> ()
+               STestPhase     -> ()
+               SBenchPhase    -> ()
+#endif
     ExternalMethod path -> do
       let extSetup = Setup
             { setupMethod = ExternalMethod path

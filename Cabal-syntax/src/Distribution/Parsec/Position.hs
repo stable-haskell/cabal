@@ -16,7 +16,7 @@ data Position
   = Position
       {-# UNPACK #-} !Int -- row
       {-# UNPACK #-} !Int -- column
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 instance Binary Position
 instance NFData Position

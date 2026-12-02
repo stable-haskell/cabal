@@ -2350,7 +2350,7 @@ data InstallFlags = InstallFlags
   , installOfflineMode :: Flag Bool
   , installBuildTimings :: Flag Bool
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically InstallFlags
 
 instance Binary InstallFlags

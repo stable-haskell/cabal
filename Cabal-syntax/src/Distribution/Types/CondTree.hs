@@ -57,7 +57,7 @@ data CondTree v a = CondNode
   { condTreeData :: a
   , condTreeComponents :: [CondBranch v a]
   }
-  deriving (Show, Eq, Generic, Functor, Foldable, Traversable
+  deriving (Read, Show, Eq, Generic, Functor, Foldable, Traversable
 #ifndef __MHS__
     , Data
 #endif
@@ -70,7 +70,11 @@ data CondTree v a = CondNode
 deriving instance (Data v, Data a) => Data (CondTree v a)
 #endif
 
+#ifdef __MHS__
+instance (Binary v, Binary a, Show v, Read v, Show a, Read a) => Binary (CondTree v a)
+#else
 instance (Binary v, Binary a) => Binary (CondTree v a)
+#endif
 instance (Structured v, Structured a) => Structured (CondTree v a)
 instance (NFData v, NFData a) => NFData (CondTree v a)
 
@@ -89,7 +93,7 @@ data CondBranch v a = CondBranch
   , condBranchIfTrue :: CondTree v a
   , condBranchIfFalse :: Maybe (CondTree v a)
   }
-  deriving (Show, Eq, Generic, Functor, Traversable, Foldable
+  deriving (Read, Show, Eq, Generic, Functor, Traversable, Foldable
 #ifndef __MHS__
     , Data
 #endif
@@ -100,7 +104,11 @@ data CondBranch v a = CondBranch
 deriving instance (Data v, Data a) => Data (CondBranch v a)
 #endif
 
+#ifdef __MHS__
+instance (Binary v, Binary a, Show v, Read v, Show a, Read a) => Binary (CondBranch v a)
+#else
 instance (Binary v, Binary a) => Binary (CondBranch v a)
+#endif
 instance (Structured v, Structured a) => Structured (CondBranch v a)
 instance (NFData v, NFData a) => NFData (CondBranch v a)
 

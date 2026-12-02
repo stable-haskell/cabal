@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Types.TargetInfo
   ( TargetInfo (..)
   ) where
@@ -27,7 +28,13 @@ data TargetInfo = TargetInfo
   }
   deriving (Generic, Show)
 
+#ifdef __MHS__
+instance Binary TargetInfo where
+  put (TargetInfo clbi comp) = put (clbi, comp)
+  get = TargetInfo <$> get <*> get
+#else
 instance Binary TargetInfo
+#endif
 instance Structured TargetInfo
 
 instance IsNode UnitId TargetInfo where

@@ -52,7 +52,7 @@ data ClientInstallFlags = ClientInstallFlags
   , cinstInstallMethod :: Flag InstallMethod
   , cinstInstalldir :: Flag FilePath
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ClientInstallFlags
 
 instance Binary ClientInstallFlags

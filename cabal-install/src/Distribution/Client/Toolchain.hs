@@ -24,7 +24,7 @@ data Toolchain = Toolchain
   , toolchainPlatform :: Platform
   , toolchainProgramDb :: ProgramDb
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
 
 instance Binary Toolchain
 instance Structured Toolchain

@@ -44,7 +44,7 @@ import qualified Text.PrettyPrint as Disp
 -- dependency of a non-cross build, where the host toolchain is the only one;
 -- a cross build never constructs it, because there tool scopes sit at 'Build'.
 data GoalScope = GoalScope Machine Namespace Qualifier
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 instance Binary GoalScope
 instance Structured GoalScope
@@ -59,7 +59,7 @@ data Namespace =
 
     -- | A namespace for a specific build target
   | Independent PackageName
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 instance Binary Namespace
 instance Structured Namespace
@@ -106,7 +106,7 @@ data Qualifier =
     -- tracked only @pn2@, that would require us to pick only one
     -- version of an executable over the entire install plan.)
   | QualExe PackageName PackageName
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 instance Binary Qualifier
 instance Structured Qualifier

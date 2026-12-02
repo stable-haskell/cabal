@@ -21,7 +21,7 @@ data Condition c
   | CNot (Condition c)
   | COr (Condition c) (Condition c)
   | CAnd (Condition c) (Condition c)
-  deriving (Show, Eq, Generic
+  deriving (Read, Show, Eq, Generic
 #ifndef __MHS__
     , Data
 #endif
@@ -108,7 +108,11 @@ instance MonadPlus Condition where
   mzero = mempty
   mplus = (<>)
 
+#ifdef __MHS__
+instance (Binary c, Show c, Read c) => Binary (Condition c)
+#else
 instance Binary c => Binary (Condition c)
+#endif
 instance Structured c => Structured (Condition c)
 instance NFData c => NFData (Condition c)
 

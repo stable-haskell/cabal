@@ -1287,6 +1287,45 @@ buildInfoExecutableDiff bi = emptyExecutable{buildInfo = bi}
 deriving newtype instance Binary ComponentDiff
 deriving newtype instance Structured ComponentDiff
 
+#ifdef __MHS__
+instance Binary PreConfPackageInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfPackageInputs
+instance Binary PreConfPackageOutputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfPackageOutputs
+
+instance Binary PostConfPackageInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PostConfPackageInputs
+
+instance Binary PreConfComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfComponentInputs
+instance Binary PreConfComponentOutputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfComponentOutputs
+
+instance Binary PreBuildComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreBuildComponentInputs
+
+instance Binary PostBuildComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PostBuildComponentInputs
+
+instance Binary InstallComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured InstallComponentInputs
+#else
 instance Binary PreConfPackageInputs
 instance Structured PreConfPackageInputs
 instance Binary PreConfPackageOutputs
@@ -1308,5 +1347,6 @@ instance Structured PostBuildComponentInputs
 
 instance Binary InstallComponentInputs
 instance Structured InstallComponentInputs
+#endif
 
 --------------------------------------------------------------------------------

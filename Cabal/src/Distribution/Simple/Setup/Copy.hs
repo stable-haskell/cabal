@@ -59,7 +59,7 @@ data CopyFlags = CopyFlags
   { copyCommonFlags :: !CommonSetupFlags
   , copyDest :: Flag CopyDest
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically CopyFlags
 
 #ifndef __MHS__

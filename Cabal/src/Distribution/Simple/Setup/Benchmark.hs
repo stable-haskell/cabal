@@ -56,7 +56,7 @@ data BenchmarkFlags = BenchmarkFlags
   { benchmarkCommonFlags :: !CommonSetupFlags
   , benchmarkOptions :: [PathTemplate]
   }
-  deriving (Show, Generic)
+  deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically BenchmarkFlags
 
 #ifndef __MHS__

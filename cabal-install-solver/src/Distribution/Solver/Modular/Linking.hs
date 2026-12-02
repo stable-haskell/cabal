@@ -68,7 +68,7 @@ data ValidateState = VS {
     , vsSaved    :: Map QPN (FlaggedDeps QPN)
     }
 
-type Validate = Reader ValidateState
+type Validate a = Reader ValidateState a
 
 -- | Validate linked packages
 --

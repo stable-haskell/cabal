@@ -1,3 +1,4 @@
+{-# LANGUAGE DefaultSignatures #-}
 -- | Byte-identical reimplementation of @Data.Binary@ from
 -- @binary-0.8.9.3@ for MicroHs: the 'Binary' class, its base instances
 -- and the top-level encode\/decode helpers.
@@ -18,12 +19,20 @@
 --   raw UTF-8 bytes.
 --
 -- Deliberate deviations from GHC's @binary@: the generic-derivation
--- support ('GBinaryGet', 'GBinaryPut' and the @DefaultSignatures@
--- defaults) is absent because MicroHs does not implement
--- @DefaultSignatures@; 'Float'\/'Double' instances are absent because
--- MicroHs @base@ does not export @encodeFloat@\/@decodeFloat@.
--- 'runGet', 'runGetOrFail' and 'ByteOffset' are additionally re-exported
--- here for convenience (GHC's @Data.Binary@ does not re-export them).
+-- support ('GBinaryGet', 'GBinaryPut') is absent because MicroHs does
+-- not implement @GHC.Generics@ ('GHC.Generics.from'\/'to' throw
+-- @"MicroHs does not implement Generic yet"@ at runtime).  Instead the
+-- 'Binary' methods have 'Show'\/'Read'-based 'DefaultSignatures'
+-- defaults ('showPut'\/'readGet'), so the many empty
+-- @instance Binary T@ declarations throughout @Cabal-syntax@, @Cabal@
+-- and @cabal-install@ keep working under MicroHs without per-type
+-- boilerplate.  The encoding is self-consistent (MicroHs writes and
+-- reads its own @setup-config@ and 'FileMonitor' caches) but is NOT
+-- byte-compatible with GHC's @binary@ generic encoding.
+-- 'Float'\/'Double' instances are absent because MicroHs @base@ does
+-- not export @encodeFloat@\/@decodeFloat@.  'runGet', 'runGetOrFail'
+-- and 'ByteOffset' are additionally re-exported here for convenience
+-- (GHC's @Data.Binary@ does not re-export them).
 module Data.Binary
   ( Binary (..)
   , Get
@@ -33,6 +42,8 @@ module Data.Binary
   , runGetOrFail
   , putWord8
   , getWord8
+  , showPut
+  , readGet
   , encode
   , decode
   , decodeOrFail
@@ -60,15 +71,42 @@ import Data.Binary.Put
 
 -- | The 'Binary' class provides 'put' and 'get', methods to encode and
 -- decode a Haskell value to a lazy 'ByteString'.
+--
+-- Under MicroHs the methods have 'Show'\/'Read'-based defaults
+-- ('showPut'\/'readGet'): empty @instance Binary T@ declarations keep
+-- compiling and round-trip as long as @T@ has 'Show' and 'Read'
+-- instances.  Polymorphic instances whose context lacks 'Show'\/'Read'
+-- constraints additionally name the element type under @__MHS__@
+-- (e.g. @instance (Binary c, Show c, Read c) => Binary (Condition c)@
+-- in @Distribution.Types.Condition@) so the defaults resolve.
 class Binary t where
   -- | Encode a value in the 'Put' monad.
   put :: t -> Put
+  default put :: Show t => t -> Put
+  put = showPut
   -- | Decode a value in the 'Get' monad.
   get :: Get t
+  default get :: Read t => Get t
+  get = readGet
   -- | Encode a list of values.  The default may be overridden for
   -- efficiency but must keep the same encoding format.
   putList :: [t] -> Put
   putList xs = put (length xs) <> mapM_ put xs
+
+-- | Encode a value via its 'Show' instance, as a length-prefixed 'String'.
+-- Used as the 'DefaultSignatures' fallback for 'put' under MicroHs.
+showPut :: Show a => a -> Put
+showPut x = put (show x :: String)
+
+-- | Decode a value via its 'Read' instance, requiring the whole
+-- 'String' to be consumed.  Used as the 'DefaultSignatures' fallback
+-- for 'get' under MicroHs.
+readGet :: Read a => Get a
+readGet = do
+  (s :: String) <- get
+  case [x | (x, "") <- reads s] of
+    [x] -> return x
+    _ -> fail "Data.Binary.readGet: could not parse Show-encoded value"
 
 -- | Encode a list of values with an 'Int' length prefix, without
 -- blowing the stack.

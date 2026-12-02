@@ -34,7 +34,7 @@ import qualified Text.PrettyPrint as Disp
 --
 data SolverId = PreExistingId { solverMachine :: Machine, solverSrcId :: PackageId, solverInstId :: UnitId }
               | PlannedId     { solverMachine :: Machine, solverSrcId :: PackageId, solverQualifier :: Maybe GoalScope }
-  deriving (Eq, Ord, Generic)
+  deriving (Eq, Ord, Generic, Read)
 
 instance Binary SolverId
 instance Structured SolverId

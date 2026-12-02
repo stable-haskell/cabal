@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 -- |
 -- Module      :  Distribution.Compiler
 -- Copyright   :  Isaac Jones 2003-2004
@@ -144,7 +145,11 @@ data PerCompilerFlavor v = PerCompilerFlavor v v
     , Traversable
     )
 
+#ifdef __MHS__
+instance (Binary a, Show a, Read a) => Binary (PerCompilerFlavor a)
+#else
 instance Binary a => Binary (PerCompilerFlavor a)
+#endif
 instance Structured a => Structured (PerCompilerFlavor a)
 instance NFData a => NFData (PerCompilerFlavor a)
 

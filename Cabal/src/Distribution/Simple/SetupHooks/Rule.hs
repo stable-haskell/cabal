@@ -188,7 +188,7 @@ data RuleId = RuleId
   { ruleNameSpace :: !RulesNameSpace
   , ruleName :: !ShortText
   }
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 data RulesNameSpace = RulesNameSpace
@@ -196,7 +196,7 @@ data RulesNameSpace = RulesNameSpace
   , rulesModuleName :: !ModuleName
   , rulesSrcLoc :: !(Int, Int)
   }
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 -- | Internal function: create a 'RulesNameSpace' from a 'StaticPtrInfo'.
@@ -524,7 +524,21 @@ data Dependency
     -- use 'RuleDependency' instead.
     FileDependency !Location
   deriving stock (Show, Eq, Ord, Generic)
+#ifndef __MHS__
   deriving anyclass (Binary, Structured)
+#else
+  deriving anyclass (Structured)
+
+instance Binary Dependency where
+  put (RuleDependency r) = put (0 :: Int) >> put r
+  put (FileDependency l) = put (1 :: Int) >> put l
+  get = do
+    tag <- get :: Binary.Get Int
+    case tag of
+      0 -> RuleDependency <$> get
+      1 -> FileDependency <$> get
+      _ -> fail "Binary Dependency: invalid tag"
+#endif
 
 -- | A reference to an output of another rule.
 data RuleOutput = RuleOutput
@@ -533,7 +547,7 @@ data RuleOutput = RuleOutput
   , outputIndex :: !Word
   -- ^ which particular output of that rule?
   }
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 ---------
@@ -965,7 +979,7 @@ data NoCmd (scope :: Scope) arg res = CmdOmitted
 #else
 data NoCmd scope arg res = CmdOmitted
 #endif
-  deriving stock (Generic, Eq, Ord, Show)
+  deriving stock (Generic, Eq, Ord, Show, Read)
   deriving anyclass (Binary)
 {- FOURMOLU_ENABLE -}
 

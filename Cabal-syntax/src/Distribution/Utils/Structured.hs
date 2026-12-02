@@ -232,9 +232,13 @@ class Typeable a => Structured a where
   structure :: Proxy a -> Structure
 #ifdef __MHS__
   -- MicroHs has no GHC.Generics metadata ('Datatype' etc.), so the
-  -- generic default below is unavailable; instances without an explicit
-  -- method throw if called at runtime.
-  structure = error "Distribution.Utils.Structured.structure: generic structures are not supported under MicroHs"
+  -- generic default below is unavailable.  Fall back to a nominal
+  -- structure (a 'TypeRep'-based hash): empty instances keep working,
+  -- and 'FileMonitor'\/structured caches stay self-consistent because
+  -- the writer and the reader are the same MicroHs-built binary.
+  -- (The hashes are NOT stable across compilers: do not share cache
+  -- files between MicroHs-built and GHC-built cabal.)
+  structure = nominalStructure
 #else
   default structure :: GStructured (Rep a) => Proxy a -> Structure
   structure = genericStructure

@@ -23,7 +23,7 @@ data InstSolverPackage = InstSolverPackage {
       instSolverPkgLibDeps :: ComponentDeps [SolverId],
       instSolverPkgExeDeps :: ComponentDeps [SolverId]
     }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary InstSolverPackage
 instance Structured InstSolverPackage

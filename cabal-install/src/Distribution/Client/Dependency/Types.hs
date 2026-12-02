@@ -13,11 +13,11 @@ import qualified Distribution.Compat.CharParsing as P
 
 -- | All the solvers that can be selected.
 data PreSolver = AlwaysModular
-  deriving (Eq, Ord, Show, Bounded, Enum, Generic)
+  deriving (Eq, Ord, Read, Show, Bounded, Enum, Generic)
 
 -- | All the solvers that can be used.
 data Solver = Modular
-  deriving (Eq, Ord, Show, Bounded, Enum, Generic)
+  deriving (Eq, Ord, Read, Show, Bounded, Enum, Generic)
 
 instance Binary PreSolver
 instance Binary Solver

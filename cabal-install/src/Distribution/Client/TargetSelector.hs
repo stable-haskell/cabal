@@ -232,17 +232,17 @@ data TargetSelector
       PackageName
       (Either UnqualComponentName ComponentName)
       SubComponentTarget
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Show, Read, Generic)
 
 -- | Does this 'TargetPackage' selector arise from syntax referring to a
 -- package in the current directory (e.g. @tests@ or no giving no explicit
 -- target at all) or does it come from syntax referring to a package name
 -- or location.
 data TargetImplicitCwd = TargetImplicitCwd | TargetExplicitNamed
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Show, Read, Generic)
 
 data ComponentKind = LibKind | FLibKind | ExeKind | TestKind | BenchKind
-  deriving (Eq, Ord, Enum, Show)
+  deriving (Eq, Ord, Enum, Show, Read)
 
 type ComponentKindFilter = ComponentKind
 
@@ -256,7 +256,7 @@ data SubComponentTarget
   | -- | A specific file within a component. Note that this does not carry the
     -- file extension.
     FileTarget FilePath
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Show, Read, Generic)
 
 instance Binary SubComponentTarget
 instance Structured SubComponentTarget

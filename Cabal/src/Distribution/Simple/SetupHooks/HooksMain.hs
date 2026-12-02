@@ -82,7 +82,7 @@ import Distribution.Utils.Structured
   , structureHash
   )
 #ifdef __MHS__
-import Distribution.Utils.MD5 (showMD5)
+import Distribution.Utils.MD5 (binaryGetMD5, binaryPutMD5, showMD5)
 
 instance Show MD5 where
   show = showMD5
@@ -129,7 +129,14 @@ data HooksVersion = HooksVersion
   , hooksABIHash :: !MD5
   }
   deriving stock (Eq, Ord, Show, Generic)
+#ifndef __MHS__
   deriving anyclass (Binary)
+#else
+
+instance Binary HooksVersion where
+  put (HooksVersion v c h) = put v >> binaryPutMD5 c >> binaryPutMD5 h
+  get = HooksVersion <$> get <*> binaryGetMD5 <*> binaryGetMD5
+#endif
 
 -- | The version of the Hooks API built into this version of the Cabal library.
 --
@@ -154,7 +161,11 @@ data CabalABI = CabalABI
   }
   deriving stock (Generic)
 
+#ifdef __MHS__
+instance Structured CabalABI
+#else
 deriving anyclass instance Structured CabalABI
+#endif
 
 -- | Tracks the parts of the Hooks API relevant to its binary interface.
 data HooksABI = HooksABI
@@ -293,6 +304,10 @@ hooksExeVerbosity = mkVerbosity defaultVerbosityHandles Verbosity.normal
 -- The hook reads binary-encoded data from the input handle, runs the
 -- requested hook, and writes the binary-encoded result to the output handle.
 hooksMain :: SetupHooks -> IO ()
+#ifdef __MHS__
+hooksMain _ =
+  error "Distribution.Simple.SetupHooks.HooksMain: build-type 'Hooks' is not supported in this MHS build of Cabal."
+#else
 hooksMain setupHooks = runHooksM $ do
   ((hRead, hWrite), hookName) <- getHooksMainArgs
   case lookup hookName allHookHandlers of
@@ -422,3 +437,4 @@ hookHandlers =
      in HookHandler hookName $ \h (SetupHooks{installHooks = InstallHooks{..}}) ->
           runHookHandle h hookName $ maybe noHook (liftIO .) installComponentHook
   ]
+#endif

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Client.Types.Repo
   ( -- * Remote repository
     RemoteRepo (..)
@@ -70,9 +71,15 @@ data RemoteRepo = RemoteRepo
   -- This field is not currently stored in the config file, but is filled
   -- in automagically for known repos.
   }
-  deriving (Show, Eq, Ord, Generic)
+  deriving (Read, Show, Eq, Ord, Generic)
 
+#ifdef __MHS__
+instance Binary RemoteRepo where
+  put (RemoteRepo a b c d e f) = put a >> put b >> put c >> put d >> put e >> put f
+  get = RemoteRepo <$> get <*> get <*> get <*> get <*> get <*> get
+#else
 instance Binary RemoteRepo
+#endif
 instance NFData RemoteRepo
 instance Structured RemoteRepo
 
@@ -131,7 +138,7 @@ data LocalRepo = LocalRepo
   , localRepoPath :: FilePath
   , localRepoSharedCache :: Bool
   }
-  deriving (Show, Eq, Ord, Generic)
+  deriving (Read, Show, Eq, Ord, Generic)
 
 instance Binary LocalRepo
 instance NFData LocalRepo
@@ -200,9 +207,23 @@ data Repo
       { repoRemote :: RemoteRepo
       , repoLocalDir :: FilePath
       }
-  deriving (Show, Eq, Ord, Generic)
+  deriving (Read, Show, Eq, Ord, Generic)
 
+#ifdef __MHS__
+instance Binary Repo where
+  put (RepoLocalNoIndex a b) = put (0 :: Int) >> put (a, b)
+  put (RepoRemote a b) = put (1 :: Int) >> put (a, b)
+  put (RepoSecure a b) = put (2 :: Int) >> put (a, b)
+  get = do
+    tag <- get
+    case (tag :: Int) of
+      0 -> uncurry RepoLocalNoIndex <$> get
+      1 -> uncurry RepoRemote <$> get
+      2 -> uncurry RepoSecure <$> get
+      _ -> fail "Binary Repo: invalid tag"
+#else
 instance Binary Repo
+#endif
 instance NFData Repo
 instance Structured Repo
 

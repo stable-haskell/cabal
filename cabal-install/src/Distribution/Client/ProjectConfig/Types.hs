@@ -162,7 +162,7 @@ data ProjectConfig = ProjectConfig
   -- cannot tell apart. It sits between the local-package and the named
   -- layer: @package *@ < local packages < @package <machine>:*@ < @package name@.
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfig
 
 -- | That part of the project configuration that only affects /how/ we build
@@ -192,7 +192,7 @@ data ProjectConfigBuildOnly = ProjectConfigBuildOnly
   , projectConfigClientInstallFlags :: ClientInstallFlags
   , projectConfigBuildTimings :: Flag Bool
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfigBuildOnly
 
 -- | Project configuration that is shared between all packages in the project.
@@ -269,7 +269,7 @@ data ProjectConfigShared = ProjectConfigShared
   -- projectConfigOverrideReinstall :: Flag Bool,
   -- projectConfigUpgradeDeps       :: Flag Bool
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfigShared
 
 data ProjectFileParser
@@ -277,7 +277,7 @@ data ProjectFileParser
   | ParsecParser
   | FallbackParser
   | CompareParser
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance NFData ProjectFileParser
 
@@ -298,7 +298,7 @@ data ProjectConfigProvenance
   | -- | The path the project configuration was explicitly read from.
     -- | The configuration was explicitly read from the specified 'ProjectConfigPath'.
     Explicit ProjectConfigPath
-  deriving (Eq, Ord, Show, Generic)
+  deriving (Eq, Ord, Read, Show, Generic)
 
 -- | Project configuration that is specific to each package, that is where we
 -- can in principle have different values for different packages in the same
@@ -379,7 +379,7 @@ data PackageConfig = PackageConfig
   , -- Benchmark options
     packageConfigBenchmarkOptions :: [PathTemplate]
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically PackageConfig
 
 instance Binary ProjectConfig
@@ -412,7 +412,7 @@ instance NFData PackageConfig
 -- | Newtype wrapper for 'Map' that provides a 'Monoid' instance that takes
 -- the last value rather than the first value for overlapping keys.
 newtype MapLast k v = MapLast {getMapLast :: Map k v}
-  deriving (Eq, Show, Functor, Generic, Binary)
+  deriving (Eq, Read, Show, Functor, Generic, Binary)
 
 instance (Structured k, Structured v) => Structured (MapLast k v)
 
@@ -429,7 +429,7 @@ instance Ord k => Semigroup (MapLast k v) where
 -- | Newtype wrapper for 'Map' that provides a 'Semigroup' instance that
 -- combines values of overlapping keys with `(<>)` rather than taking the first.
 newtype MapMappend k v = MapMappend {getMapMappend :: Map k v}
-  deriving (Eq, Show, Functor, Generic, Binary)
+  deriving (Eq, Read, Show, Functor, Generic, Binary)
 
 instance (Structured k, Structured v) => Structured (MapMappend k v)
 
@@ -487,7 +487,7 @@ data SolverSettings = SolverSettings
   -- solverSettingOverrideReinstall :: Bool,
   -- solverSettingUpgradeDeps       :: Bool
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 instance Binary SolverSettings
 instance NFData SolverSettings

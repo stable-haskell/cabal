@@ -1585,10 +1585,16 @@ actAsSetupAction actAsSetupFlags args _globalFlags =
    in case bt of
         Simple -> Simple.defaultMainArgs args
         Configure ->
+#ifdef __MHS__
+          -- MicroHs does not support build-type Hooks (SetupHooks);
+          -- run the legacy autoconf hooks instead.
+          Simple.defaultMainWithHooksArgs Simple.autoconfUserHooks args
+#else
           Simple.defaultMainWithSetupHooksArgs
             Simple.autoconfSetupHooks
             defaultVerbosityHandles
             args
+#endif
         Make -> unsupportedBuildType
         Hooks -> unsupportedBuildType
         Custom -> unsupportedBuildType

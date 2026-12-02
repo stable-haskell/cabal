@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 module Distribution.Client.Types.ConfiguredPackage
   ( ConfiguredPackage (..)
   ) where
@@ -43,7 +44,7 @@ data ConfiguredPackage loc = ConfiguredPackage
   -- in the 'PackageDescription' that you'd get by
   -- applying the flag assignment and optional stanzas.
   }
-  deriving (Eq, Show, Generic)
+  deriving (Eq, Read, Show, Generic)
 
 -- | 'HasConfiguredId' indicates data types which have a 'ConfiguredId'.
 -- This type class is mostly used to conveniently finesse between
@@ -64,7 +65,13 @@ instance IsNode UnitId (ConfiguredPackage loc) where
   -- NB: have to deduplicate, otherwise the planner gets confused
   nodeNeighbors = ordNub . fold . depends
 
+#ifdef __MHS__
+instance (Binary loc, Show loc, Read loc) => Binary (ConfiguredPackage loc) where
+  put (ConfiguredPackage a b c d e) = put a >> put b >> put c >> put d >> put e
+  get = ConfiguredPackage <$> get <*> get <*> get <*> get <*> get
+#else
 instance Binary loc => Binary (ConfiguredPackage loc)
+#endif
 
 instance Package (ConfiguredPackage loc) where
   packageId cpkg = packageId (confPkgSource cpkg)
