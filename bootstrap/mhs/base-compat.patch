@@ -1,0 +1,234 @@
+diff --git a/Data/ByteString.hs b/Data/ByteString.hs
+index 7796093..59af89d 100644
+--- a/Data/ByteString.hs
++++ b/Data/ByteString.hs
+@@ -176,6 +176,8 @@ import Foreign.Ptr (Ptr, castPtr)
+ import Foreign.Storable (pokeByteOff)
+ import System.IO.Base(Handle, IOMode(..), hClose, openBinaryFile, stdin, stdout)
+ import qualified System.IO.Base as P
++import System.IO.Error (ioError, userError)
++import Data.Int.Int64 (Int64)
+ import System.IO.Internal(BFILE, withHandleRd, withHandleWr)
+ import qualified Text.Read.Lex as L
+ import Text.Read
+@@ -590,7 +592,19 @@ hGetNonBlocking :: Handle -> Int -> IO ByteString
+ hGetNonBlocking h i = bsUnimp "hGetNonBlocking"
+ 
+ hGetSome :: Handle -> Int -> IO ByteString
+-hGetSome h i = bsUnimp "hGetSome"
++hGetSome _ 0 = return empty
++hGetSome h n
++  | n < 0 = ioError (userError "Data.ByteString.hGetSome: negative size")
++  | otherwise = withHandleRd h $ \bfile -> do
++      size <- c_filesizeb bfile
++      -- fread waits for the requested size on a pipe. A one-byte read
++      -- returns as soon as a byte is available when the size is unknown.
++      let count = if size > 0 then n else 1
++      fp <- mallocForeignPtrBytes count
++      bytesRead <- withForeignPtr fp $ \buf -> c_readb buf count bfile
++      return $! primFPtr2BS fp bytesRead
++
++foreign import ccall "filesizeb" c_filesizeb :: Ptr BFILE -> IO Int64
+ 
+ hGetContents :: Handle -> IO ByteString
+ hGetContents h =
+diff --git a/System/Directory.hs b/System/Directory.hs
+index 5d12e0b..d3ce7a7 100644
+--- a/System/Directory.hs
++++ b/System/Directory.hs
+@@ -1,9 +1,9 @@
+ module System.Directory(
+     createDirectory
+   , createDirectoryIfMissing
+---  , removeDirectory
+---  , removeDirectoryRecursive
+---  , removePathForcibly
++  , removeDirectory
++  , removeDirectoryRecursive
++  , removePathForcibly
+ --  , renameDirectory
+   , listDirectory
+   , getDirectoryContents
+@@ -12,11 +12,11 @@ module System.Directory(
+   , withCurrentDirectory
+ 
+   , getHomeDirectory
+---  , XdgDirectory(..)
+---  , getXdgDirectory
++  , XdgDirectory(..)
++  , getXdgDirectory
+ --  , XdgDirectoryList(..)
+ --  , getXdgDirectoryList
+---  , getAppUserDataDirectory
++  , getAppUserDataDirectory
+ --  , getUserDocumentsDirectory
+   , getTemporaryDirectory
+ 
+@@ -29,15 +29,15 @@ module System.Directory(
+ --  , copyFileWithMetadata
+   , getFileSize
+ 
+---  , canonicalizePath
+---  , makeAbsolute
+---  , makeRelativeToCurrentDirectory
++  , canonicalizePath
++  , makeAbsolute
++  , makeRelativeToCurrentDirectory
+ 
+---  , doesPathExist
++  , doesPathExist
+   , doesFileExist
+   , doesDirectoryExist
+ 
+---  , findExecutable
++  , findExecutable
+ --  , findExecutables
+ --  , findExecutablesInDirectories
+ --  , findFile
+@@ -73,15 +73,18 @@ module System.Directory(
+ import qualified Prelude(); import MiniPrelude
+ import Data.Int.Int64
+ import Control.Exception(bracket)
+-import Control.Monad(when)
++import Control.Monad(when, unless)
+ import Data.Bits
+ import Data.Integer
+ import Foreign.C.Error
+ import Foreign.C.String
++import Foreign.C.Types (CInt(..), CSize(..))
++import Data.List (intercalate, stripPrefix)
+ import Foreign.Marshal.Alloc
+ import Foreign.Ptr
++import Mhs.Builtin
+ import System.IO
+-import System.IO.Error(catchIOError, ioError)
++import System.IO.Error (catchIOError, ioError, mkIOError, isDoesNotExistError, IOErrorType(InappropriateType))
+ import System.Environment
+ 
+ data DIR
+@@ -301,3 +304,125 @@ copyPermissions src dst = getPermissions src >>= setPermissions dst
+ 
+ getFileSize :: FilePath -> IO Integer
+ getFileSize fp = toInteger <$> withCAString fp (throwErrnoIfMinus1 "getFileSize" . c_getFileSize)
++
++data XdgDirectory = XdgData | XdgConfig | XdgCache | XdgState
++  deriving (Eq, Ord, Read, Show, Bounded, Enum)
++
++getXdgDirectory :: XdgDirectory -> FilePath -> IO FilePath
++getXdgDirectory kind relative = do
++  let (variable, fallback) = case kind of
++        XdgData -> ("XDG_DATA_HOME", ".local/share")
++        XdgConfig -> ("XDG_CONFIG_HOME", ".config")
++        XdgCache -> ("XDG_CACHE_HOME", ".cache")
++        XdgState -> ("XDG_STATE_HOME", ".local/state")
++  path <- lookupEnv variable
++  directory <- case path of
++    Just p | isAbsolute p -> return p
++    _ -> (`joinPath` fallback) <$> getHomeDirectory
++  return (joinPath directory relative)
++
++getAppUserDataDirectory :: FilePath -> IO FilePath
++getAppUserDataDirectory app = (`joinPath` ('.' : app)) <$> getHomeDirectory
++
++joinPath :: FilePath -> FilePath -> FilePath
++joinPath "" path = path
++joinPath base "" = base
++joinPath base path
++  | isAbsolute path = path
++  | isPathSeparator (last base) = base ++ path
++  | otherwise = base ++ "/" ++ path
++
++isAbsolute :: FilePath -> Bool
++isAbsolute (c : _) = isPathSeparator c
++isAbsolute [] = False
++
++pathComponents :: FilePath -> [FilePath]
++pathComponents path = case break isPathSeparator (dropWhile isPathSeparator path) of
++  ("", _) -> []
++  (part, rest) -> part : pathComponents rest
++
++makeAbsolute :: FilePath -> IO FilePath
++makeAbsolute path = do
++  absolute <- if isAbsolute path then pure path else (`joinPath` path) <$> getCurrentDirectory
++  return ('/' : intercalate "/" (filter (/= ".") (pathComponents absolute)))
++
++makeRelativeToCurrentDirectory :: FilePath -> IO FilePath
++makeRelativeToCurrentDirectory path
++  | not (isAbsolute path) = pure path
++  | otherwise = do
++      current <- pathComponents <$> getCurrentDirectory
++      return $ case stripPrefix current (pathComponents path) of
++        Just [] -> "."
++        Just parts -> intercalate "/" parts
++        Nothing -> path
++
++foreign import ccall "realpath" c_realpath :: CString -> CString -> IO CString
++foreign import ccall "access" c_access :: CString -> CInt -> IO CInt
++foreign import ccall "rmdir" c_rmdir :: CString -> IO CInt
++foreign import ccall "unlink" c_unlink :: CString -> IO CInt
++foreign import ccall "readlink" c_readlink :: CString -> CString -> CSize -> IO Int
++
++canonicalizePath :: FilePath -> IO FilePath
++canonicalizePath path = makeAbsolute path >>= resolve
++  where
++    resolve path' =
++      (withCAString path' $ \cp ->
++        bracket (throwErrnoIfNull "canonicalizePath" (c_realpath cp nullPtr))
++          free peekCAString) `catchIOError` \err ->
++            if isDoesNotExistError err && path' /= "/"
++              then do
++                let parent = parentDirectory path'
++                    leaf = reverse (takeWhile (not . isPathSeparator) (reverse path'))
++                base <- resolve (if null parent then "/" else parent)
++                return (if leaf == ".." then parentOf base else joinPath base leaf)
++              else ioError err
++    parentOf p = case parentDirectory p of
++      "" -> "/"
++      dir -> dir
++
++doesPathExist :: FilePath -> IO Bool
++doesPathExist path = withCAString path $ \cp -> (== 0) <$> c_access cp 0
++
++findExecutable :: String -> IO (Maybe FilePath)
++findExecutable name
++  | any isPathSeparator name = search [name]
++  | otherwise = do
++      paths <- maybe "/usr/bin:/bin" id <$> lookupEnv "PATH"
++      search (map (`joinPath` name) (splitSearchPath paths))
++  where
++    search [] = return Nothing
++    search (path : rest) = do
++      permitted <- withCAString path $ \cp -> (== 0) <$> c_access cp 1
++      directory <- doesDirectoryExist path
++      if permitted && not directory then return (Just path) else search rest
++    splitSearchPath paths = case break (== ':') paths of
++      (p, ':' : rest) -> p : splitSearchPath rest
++      (p, _) -> [p]
++
++isSymbolicLink :: FilePath -> IO Bool
++isSymbolicLink path = allocaBytes 1 $ \byte ->
++  withCAString path $ \cp -> (> 0) <$> c_readlink cp byte 1
++
++removeDirectoryRecursive :: FilePath -> IO ()
++removeDirectoryRecursive path = do
++  link <- isSymbolicLink path
++  when link $
++    ioError (mkIOError InappropriateType "removeDirectoryRecursive" Nothing (Just path))
++  names <- listDirectory path
++  mapM_ (removeTree . joinPath path) names
++  removeDirectory path
++
++removeDirectory :: FilePath -> IO ()
++removeDirectory path = throwErrnoIfMinus1_ "removeDirectory" (withCAString path c_rmdir)
++
++removeTree :: FilePath -> IO ()
++removeTree path = do
++  link <- isSymbolicLink path
++  directory <- if link then pure False else doesDirectoryExist path
++  if directory
++    then removeDirectoryRecursive path
++    else throwErrnoIfMinus1_ "removeTree" (withCAString path c_unlink)
++
++removePathForcibly :: FilePath -> IO ()
++removePathForcibly path = removeTree path `catchIOError` \err ->
++  unless (isDoesNotExistError err) (ioError err)

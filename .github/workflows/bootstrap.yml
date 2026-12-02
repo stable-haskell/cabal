@@ -95,7 +95,7 @@ jobs:
         id: cache-mhs-toolchain
         with:
           path: ~/.mcabal
-          key: mhs-toolchain-${{ steps.get-osver.outputs.osver }}-0.17.3.0-${{ hashFiles('bootstrap/mhs/build-cabal-mhs.sh', 'mhs-compat-shims/**') }}
+          key: mhs-toolchain-${{ steps.get-osver.outputs.osver }}-0.17.3.0-${{ hashFiles('bootstrap/mhs/build-cabal-mhs.sh', 'bootstrap/mhs/*.patch', 'mhs-compat-shims/**') }}
           restore-keys: |
             mhs-toolchain-${{ steps.get-osver.outputs.osver }}-0.17.3.0-
 

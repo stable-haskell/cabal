@@ -34,8 +34,28 @@ TOOLCHAIN_STAMP="$MHS_PKG_DIR/.cabal-mhs-toolchain-${MHS_COMMIT}.stamp"
 
 export PATH="$MHS_PREFIX/bin:/usr/bin:/bin:$HOME/.mcabal/bin:$PATH"
 
+# Content hash of this script plus the compat patches applied below.
+# Stored in $TOOLCHAIN_STAMP so a restore-keys partial cache hit with
+# changed inputs automatically rebuilds base and ghc-compat.
+toolchain_hash() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$REPO_ROOT/bootstrap/mhs/build-cabal-mhs.sh" \
+      "$REPO_ROOT/bootstrap/mhs/base-compat.patch" \
+      "$REPO_ROOT/bootstrap/mhs/ghc-compat.patch" | cut -d' ' -f1
+  else
+    shasum -a 256 "$REPO_ROOT/bootstrap/mhs/build-cabal-mhs.sh" \
+      "$REPO_ROOT/bootstrap/mhs/base-compat.patch" \
+      "$REPO_ROOT/bootstrap/mhs/ghc-compat.patch" | cut -d' ' -f1
+  fi
+}
+
 build_toolchain() {
-  if [ -x "$MHS_BIN" ] && [ -f "$TOOLCHAIN_STAMP" ]; then
+  local toolchain_want toolchain_have toolchain_rebuilt=0
+  toolchain_want="$(toolchain_hash)"
+  if [ -f "$TOOLCHAIN_STAMP" ]; then
+    toolchain_have="$(cat "$TOOLCHAIN_STAMP")"
+  fi
+  if [ -x "$MHS_BIN" ] && [ "$toolchain_want" = "${toolchain_have:-}" ]; then
     echo "=== [toolchain] Reusing cached MicroHs $MHS_VERSION toolchain in $MHS_PREFIX ==="
     "$MHS_BIN" --version
   else
@@ -70,10 +90,14 @@ build_toolchain() {
     )
     "$MHS_BIN" --version
 
-    # 3. Rebuild base-0.17.3.0.pkg uncompressed with self-compiled mhs
+    # 3. Rebuild base-0.17.3.0.pkg uncompressed with self-compiled mhs.
+    # Upstream MicroHs lib/ lacks the System.Directory and
+    # Data.ByteString.hGetSome APIs cabal-install needs, so patch them in.
     echo "=== [toolchain] Building uncompressed base-$MHS_VERSION.pkg ==="
     (
       cd "$MHS_SRC_DIR/lib"
+      git apply --check "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
+      git apply "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
       CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )
 
@@ -88,7 +112,8 @@ build_toolchain() {
         CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" -r install "$pkg"
       done
     )
-    touch "$TOOLCHAIN_STAMP"
+    printf '%s\n' "$toolchain_want" > "$TOOLCHAIN_STAMP"
+    toolchain_rebuilt=1
   fi
 
   mkdir -p "$MHS_WORK_DIR"
@@ -103,8 +128,22 @@ build_toolchain() {
       cd "$overlay_build"
       CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )
-  elif ! compgen -G "$MHS_PKG_DIR/ghc-compat-*.pkg" >/dev/null; then
-    CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" -r install ghc-compat
+  elif [ "$toolchain_rebuilt" = 1 ] || ! compgen -G "$MHS_PKG_DIR/ghc-compat-*.pkg" >/dev/null; then
+    # Standalone CI: upstream ghc-compat lacks fingerprintData etc., so fetch
+    # the tarball and patch in the APIs cabal-install needs (no extra deps).
+    echo "=== [toolchain] Fetching and patching ghc-compat-0.5.11.0 ==="
+    (
+      local ghc_compat_build
+      CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" fetch ghc-compat
+      ghc_compat_build="$(mktemp -d "$MHS_WORK_DIR/ghc-compat.XXXXXX")"
+      trap 'rm -rf "$ghc_compat_build"' EXIT
+      tar -xzf "$MHS_PREFIX/packages/ghc-compat-0.5.11.0.tar.gz" -C "$ghc_compat_build"
+      cd "$ghc_compat_build/ghc-compat-0.5.11.0"
+      export GIT_CEILING_DIRECTORIES="$ghc_compat_build"
+      git apply --check "$REPO_ROOT/bootstrap/mhs/ghc-compat.patch"
+      git apply "$REPO_ROOT/bootstrap/mhs/ghc-compat.patch"
+      CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
+    )
   fi
 
   # 5. Build and install mhs-compat-shims-0.1.0.0.pkg from mhs-compat-shims/
