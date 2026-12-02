@@ -98,7 +98,8 @@ build_toolchain() {
       cd "$MHS_SRC_DIR/lib"
       git apply --check "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
       git apply "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
-      CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
+      rm -f "$MHS_PKG_DIR/base-$MHS_VERSION.pkg"
+      MHSDIR="$MHS_SRC_DIR" CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )
 
     # 4. Fetch Stackage snapshot and install standard pure-Haskell dependencies via mcabal
