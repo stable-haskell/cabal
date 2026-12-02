@@ -298,6 +298,11 @@ instance Structured LocalBuildInfo
 -- MicroHs does not synthesize 'SetField' instances for record pattern synonym
 -- fields, so forward record updates on the compatibility fields to the nested
 -- 'LocalBuildDescr'/'LocalBuildConfig' records.
+instance SetField "extraConfigArgs" LocalBuildInfo [String] where
+  setField _ lbi x =
+    let lbc = localBuildConfig lbi
+     in lbi{localBuildConfig = lbc{extraConfigArgs = x}}
+
 instance SetField "installedPkgs" LocalBuildInfo InstalledPackageIndex where
   setField _ lbi x =
     let lbd = localBuildDescr lbi
