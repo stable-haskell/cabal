@@ -57,6 +57,7 @@ import Data.Int (Int16, Int32, Int64, Int8)
 import qualified Data.List.NonEmpty as NE
 import Data.Monoid (Last (..))
 import Data.Proxy (Proxy (..))
+import qualified Data.Semigroup as Semigroup
 import Data.Word
 import GHC.Generics (Generic (from, to), K1 (..), M1 (..), Rep, U1 (..), V1, (:*:) (..), (:+:) (..))
 
@@ -390,6 +391,22 @@ instance (Binary a, Binary b, Binary c, Binary d, Binary e, Binary f, Binary g) 
 instance Binary a => Binary (Last a) where
   put = put . getLast
   get = Last <$> get
+
+instance Binary a => Binary (Semigroup.Last a) where
+  put = put . Semigroup.getLast
+  get = Semigroup.Last <$> get
+
+instance Binary a => Binary (Semigroup.First a) where
+  put = put . Semigroup.getFirst
+  get = Semigroup.First <$> get
+
+instance Binary a => Binary (Semigroup.Min a) where
+  put = put . Semigroup.getMin
+  get = Semigroup.Min <$> get
+
+instance Binary a => Binary (Semigroup.Max a) where
+  put = put . Semigroup.getMax
+  get = Semigroup.Max <$> get
 
 -- | 'Set's are an 'Int' size prefix followed by the ascending elements.
 -- Matches GHC's @binary@ ('Set.size', 'Set.toAscList',
