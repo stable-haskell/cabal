@@ -162,7 +162,7 @@ data ProjectConfig = ProjectConfig
   -- cannot tell apart. It sits between the local-package and the named
   -- layer: @package *@ < local packages < @package <machine>:*@ < @package name@.
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfig
 
 -- | That part of the project configuration that only affects /how/ we build
@@ -192,7 +192,7 @@ data ProjectConfigBuildOnly = ProjectConfigBuildOnly
   , projectConfigClientInstallFlags :: ClientInstallFlags
   , projectConfigBuildTimings :: Flag Bool
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfigBuildOnly
 
 -- | Project configuration that is shared between all packages in the project.
@@ -269,7 +269,7 @@ data ProjectConfigShared = ProjectConfigShared
   -- projectConfigOverrideReinstall :: Flag Bool,
   -- projectConfigUpgradeDeps       :: Flag Bool
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
   deriving (Semigroup, Monoid) via Generically ProjectConfigShared
 
 data ProjectFileParser
@@ -382,9 +382,25 @@ data PackageConfig = PackageConfig
   deriving (Eq, Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically PackageConfig
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary ProjectConfig where
+  put _ = return ()
+  get = fail "Binary ProjectConfig: FileMonitor cache disabled under __MHS__"
+
+instance Binary ProjectConfigBuildOnly where
+  put _ = return ()
+  get = fail "Binary ProjectConfigBuildOnly: FileMonitor cache disabled under __MHS__"
+
+instance Binary ProjectConfigShared where
+  put _ = return ()
+  get = fail "Binary ProjectConfigShared: FileMonitor cache disabled under __MHS__"
+#else
 instance Binary ProjectConfig
 instance Binary ProjectConfigBuildOnly
 instance Binary ProjectConfigShared
+#endif
+{- FOURMOLU_ENABLE -}
 instance Binary ProjectConfigProvenance
 instance Binary PackageConfig
 instance Binary ProjectFileParser
@@ -487,9 +503,17 @@ data SolverSettings = SolverSettings
   -- solverSettingOverrideReinstall :: Bool,
   -- solverSettingUpgradeDeps       :: Bool
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary SolverSettings where
+  put _ = return ()
+  get = fail "Binary SolverSettings: FileMonitor cache disabled under __MHS__"
+#else
 instance Binary SolverSettings
+#endif
+{- FOURMOLU_ENABLE -}
 instance NFData SolverSettings
 instance Structured SolverSettings
 

@@ -27,13 +27,23 @@ data PackageSpecifier pkg
     NamedPackage PackageName [PackageProperty]
   | -- | A fully specified source package.
     SpecificSourcePackage pkg
-  deriving (Eq, Read, Show, Functor, Generic)
+  deriving (Eq, Show, Functor, Generic)
 
+{- FOURMOLU_DISABLE -}
 #ifdef __MHS__
-instance (Binary pkg, Show pkg, Read pkg) => Binary (PackageSpecifier pkg)
+instance Binary pkg => Binary (PackageSpecifier pkg) where
+  put (NamedPackage n ps) = putWord8 0 >> put n >> put ps
+  put (SpecificSourcePackage p) = putWord8 1 >> put p
+  get = do
+    tag <- getWord8
+    case tag of
+      0 -> NamedPackage <$> get <*> get
+      1 -> SpecificSourcePackage <$> get
+      _ -> fail "Binary PackageSpecifier: invalid tag"
 #else
 instance Binary pkg => Binary (PackageSpecifier pkg)
 #endif
+{- FOURMOLU_ENABLE -}
 instance Structured pkg => Structured (PackageSpecifier pkg)
 
 pkgSpecifierTarget :: Package pkg => PackageSpecifier pkg -> PackageName

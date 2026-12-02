@@ -36,9 +36,17 @@ import qualified Text.PrettyPrint as Disp
 
 -- | Index state of multiple repositories
 data TotalIndexState = TIS RepoIndexState (Map RepoName RepoIndexState)
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary TotalIndexState where
+  put (TIS def m) = put def >> put m
+  get = TIS <$> get <*> get
+#else
 instance Binary TotalIndexState
+#endif
+{- FOURMOLU_ENABLE -}
 instance Structured TotalIndexState
 instance NFData TotalIndexState
 

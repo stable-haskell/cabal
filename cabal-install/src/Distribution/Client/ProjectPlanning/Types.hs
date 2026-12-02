@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 
 -- | Types used while planning how to build everything in a project.
@@ -428,7 +429,7 @@ data ElaboratedConfiguredPackage = ElaboratedConfiguredPackage
     elabPkgOrComp :: ElaboratedPackageOrComponent
   -- ^ Component/package specific information
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 normaliseConfiguredPackage
   :: ElaboratedSharedConfig
@@ -625,7 +626,15 @@ instance IsNode (WithMachine UnitId) ElaboratedConfiguredPackage where
 instance HasMachine ElaboratedConfiguredPackage where
   machineOf = elabMachine
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary ElaboratedConfiguredPackage where
+  put _ = return ()
+  get = fail "Binary ElaboratedConfiguredPackage: FileMonitor cache disabled under __MHS__"
+#else
 instance Binary ElaboratedConfiguredPackage
+#endif
+{- FOURMOLU_ENABLE -}
 instance Structured ElaboratedConfiguredPackage
 
 data ElaboratedPackageOrComponent

@@ -1599,12 +1599,12 @@ actAsSetupAction actAsSetupFlags args _globalFlags =
         Make -> unsupportedBuildType
         Hooks -> unsupportedBuildType
         Custom -> unsupportedBuildType
-{- FOURMOLU_ENABLE -}
   where
     verbosity = mkVerbosity defaultVerbosityHandles normal
     unsupportedBuildType = do
       warn verbosity "act-as-setup accepts --build-type=Simple|Configure, case-sensitively."
       dieNoWrap verbosity "act-as-setup doesn't accept --build-type=Make|Hooks|Custom."
+{- FOURMOLU_ENABLE -}
 
 manpageAction :: [CommandSpec action] -> ManpageFlags -> [String] -> Action
 manpageAction commands flags extraArgs _ = do

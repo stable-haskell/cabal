@@ -27,7 +27,7 @@ ARTIFACT_DIR="${ARTIFACT_DIR:-$REPO_ROOT/_build/artifacts}"
 MHS_BIN="$MHS_PREFIX/bin/mhs"
 MCABAL_BIN="$MHS_PREFIX/bin/mcabal"
 MHS_PKG_DIR="$MHS_PREFIX/mhs-$MHS_VERSION/packages"
-TOOLCHAIN_STAMP="$MHS_PKG_DIR/.cabal-mhs-toolchain-v2.stamp"
+TOOLCHAIN_STAMP="$MHS_PKG_DIR/.cabal-mhs-toolchain-${MHS_COMMIT}.stamp"
 
 export PATH="$MHS_PREFIX/bin:/usr/bin:/bin:$HOME/.mcabal/bin:$PATH"
 

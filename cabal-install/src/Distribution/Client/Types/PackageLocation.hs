@@ -38,7 +38,7 @@ data PackageLocation local
     RepoTarballPackage Repo PackageId local
   | -- | A package available from a version control system source repository
     RemoteSourceRepoPackage SourceRepoMaybe local
-  deriving (Read, Show, Functor, Eq, Ord, Generic)
+  deriving (Show, Functor, Eq, Ord, Generic)
 
 instance Pretty (PackageLocation local) where
   pretty (LocalUnpackedPackage fp) = showFilePath fp
