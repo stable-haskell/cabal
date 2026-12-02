@@ -98,11 +98,7 @@ import System.IO
   , hGetEncoding
   , hSetEncoding
   )
-#ifdef __MHS__
 import Distribution.Compat.Internal.TempFile (openTempFile)
-#else
-import System.IO (openTempFile)
-#endif
 import System.IO.Unsafe (unsafePerformIO)
 
 import qualified Data.Set as Set

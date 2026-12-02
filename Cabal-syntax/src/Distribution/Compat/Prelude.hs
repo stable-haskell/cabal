@@ -293,33 +293,16 @@ trace = Debug.Trace.trace
 
 traceShowId :: Show a => a -> a
 traceShowId x = Debug.Trace.traceShow x x
-{- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShowId "Don't leave me in the code" #-}
 
 traceShow :: Show a => a -> b -> b
 traceShow = Debug.Trace.traceShow
 {-# DEPRECATED traceShow "Don't leave me in the code" #-}
 
-{- FOURMOLU_DISABLE -}
 traceM :: Applicative f => String -> f ()
-#ifdef __MHS__
--- MicroHs's 'Debug.Trace.traceM' needs 'Monad', so define the more
--- general 'Applicative' version via 'trace'.
-traceM s = trace s (pure ())
-#else
-traceM = Debug.Trace.traceM
-#endif
-{- FOURMOLU_ENABLE -}
+traceM s = Debug.Trace.trace s (pure ())
 {-# DEPRECATED traceM "Don't leave me in the code" #-}
 
-{- FOURMOLU_DISABLE -}
 traceShowM :: (Show a, Applicative f) => a -> f ()
-#ifdef __MHS__
--- MicroHs's 'Debug.Trace' has no 'traceShowM', and its 'traceM'
--- needs 'Monad', so go through 'trace' directly.
 traceShowM x = Debug.Trace.trace (show x) (pure ())
-#else
-traceShowM = Debug.Trace.traceShowM
-#endif
-{- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShowM "Don't leave me in the code" #-}

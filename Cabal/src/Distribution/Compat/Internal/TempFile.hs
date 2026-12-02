@@ -28,15 +28,6 @@ import System.IO.Error (IOError, alreadyExistsErrorType, mkIOError)
 #endif
 
 #ifdef __MHS__
--- MicroHs lacks 'GHC.IORef.atomicModifyIORef'_'; 'Data.IORef' only has
--- the pair-returning 'atomicModifyIORef''. The old and new values are
--- reconstructed from it.
-atomicModifyIORef'_ :: IORef a -> (a -> a) -> IO (a, a)
-atomicModifyIORef'_ ref f =
-  atomicModifyIORef' ref (\x -> let x' = f x in (x', (x, x')))
-#endif
-
-#ifdef __MHS__
 import System.Directory
   ( createFileExclusively
   , createPrivateDirectory
@@ -51,9 +42,18 @@ import qualified System.Posix
 #endif
 #endif
 
+#ifdef __MHS__
+-- MicroHs lacks 'GHC.IORef.atomicModifyIORef'_'; 'Data.IORef' only has
+-- the pair-returning 'atomicModifyIORef''. The old and new values are
+-- reconstructed from it.
+atomicModifyIORef'_ :: IORef a -> (a -> a) -> IO (a, a)
+atomicModifyIORef'_ ref f =
+  atomicModifyIORef' ref (\x -> let x' = f x in (x', (x, x')))
+#endif
+
 openNewBinaryFile :: FilePath -> String -> IO (FilePath, Handle)
 #ifdef __MHS__
--- No permission bits under MicroHs; same as 'openBinaryTempFile'.
+-- Atomically created with mode '0o600', same as 'openBinaryTempFile'.
 openNewBinaryFile = openBinaryTempFile
 #else
 openNewBinaryFile = openBinaryTempFileWithDefaultPermissions

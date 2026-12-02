@@ -383,7 +383,11 @@ instance (GStructuredProd f, GStructuredProd g) => GStructuredProd (f :*: g) whe
 
 instance Structured ()
 instance Structured Bool
+#ifdef __MHS__
+instance Structured Ordering where structure = nominalStructure
+#else
 instance Structured Ordering
+#endif
 
 instance Structured Char where structure = nominalStructure
 instance Structured Int where structure = nominalStructure
@@ -405,7 +409,11 @@ instance Structured Float where structure = nominalStructure
 instance Structured Double where structure = nominalStructure
 
 instance Structured a => Structured (Maybe a)
+#ifdef __MHS__
+instance Structured a => Structured (Semigroup.Last a) where structure = containerStructure
+#else
 instance Structured a => Structured (Semigroup.Last a)
+#endif
 instance Structured a => Structured (Monoid.Last a)
 instance (Structured a, Structured b) => Structured (Either a b)
 instance Structured a => Structured (Ratio a) where structure = containerStructure
