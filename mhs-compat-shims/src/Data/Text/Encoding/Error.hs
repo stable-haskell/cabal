@@ -13,11 +13,11 @@ module Data.Text.Encoding.Error
   , decodeUtf8'
   ) where
 
+import Data.Bits (shiftL, (.&.), (.|.))
 import qualified Data.ByteString as BS
 import Data.Char (chr)
-import Data.Word (Word8)
 import qualified Data.Text as T
-import Data.Bits ((.&.), (.|.), shiftL)
+import Data.Word (Word8)
 
 -- | How to handle a decoding error: the name of the calling function,
 -- the offending byte if any, and the replacement character ('Just')
@@ -71,7 +71,7 @@ decodeUtf8CharsWith onErr = decode . map fromIntegral . BS.unpack
     -- Report one bad byte and resume after it.
     bad :: Int -> [Int] -> String
     bad b bs = case onErr "Data.Text.Encoding.decodeUtf8With" (Just (fromIntegral b)) of
-      Just c  -> c : decode bs
+      Just c -> c : decode bs
       Nothing -> error "Data.Text.Encoding.decodeUtf8With: invalid input"
     isCont b = b >= 0x80 && b < 0xC0
     two b1 bs = case bs of
@@ -94,9 +94,9 @@ decodeUtf8CharsWith onErr = decode . map fromIntegral . BS.unpack
       | b1 == 0xE0 = b2 >= 0xA0
       -- Reject UTF-16 surrogates.
       | b1 == 0xED = b2 <= 0x9F
-      | otherwise  = True
+      | otherwise = True
     -- Reject overlongs and code points past U+10FFFF.
     ok4 b1 b2
       | b1 == 0xF0 = b2 >= 0x90
       | b1 == 0xF4 = b2 <= 0x8F
-      | otherwise  = True
+      | otherwise = True

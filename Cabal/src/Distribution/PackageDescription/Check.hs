@@ -79,8 +79,8 @@ import Distribution.Version
 import System.FilePath (splitExtension, takeFileName)
 
 import qualified Data.ByteString.Lazy as BS
-import qualified System.Directory as System
 import qualified Distribution.SPDX as SPDX
+import qualified System.Directory as System
 
 import qualified System.Directory (listDirectory)
 import qualified System.FilePath.Windows as FilePath.Windows (isValid)

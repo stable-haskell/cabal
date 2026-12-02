@@ -134,7 +134,6 @@ import qualified Data.Text as Text
 import System.Directory (doesFileExist, getModificationTime)
 import qualified System.FilePath as FilePath
 
-
 --------------------------------------------------------------------------------
 -- SetupHooks
 

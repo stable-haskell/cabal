@@ -2,7 +2,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE PatternSynonyms #-}
 
-{- FOURMOLU_DISABLE -}
 module Distribution.Client.Utils
   ( MergeResult (..)
   , mergeBy
@@ -42,12 +41,7 @@ module Distribution.Client.Utils
   , concatMapM
   , occursOnlyOrBefore
   , giveRTSWarning
-#ifdef __MHS__
-  , atomicModifyIORef
-  , getArgsWithResponseFiles
-#endif
   ) where
-{- FOURMOLU_ENABLE -}
 
 import Distribution.Client.Compat.Prelude
 import Prelude ()
@@ -55,15 +49,9 @@ import Prelude ()
 import qualified Control.Exception as Exception
   ( finally
   )
-#ifdef __MHS__
-import qualified Control.Exception as Safe
-  ( bracket
-  )
-#else
 import qualified Control.Exception.Safe as Safe
   ( bracket
   )
-#endif
 import Control.Monad
   ( zipWithM_
   )
@@ -124,14 +112,8 @@ import Data.Time.Clock.POSIX (getCurrentTime)
 import Data.Time.LocalTime (getCurrentTimeZone, localDay)
 import Distribution.Simple.PackageDescription (readGenericPackageDescription)
 import Distribution.Types.GenericPackageDescription (GenericPackageDescription)
-#ifdef __MHS__
--- MicroHS provides 'System.Environment.getArgs' and 'Data.IORef', but
--- none of the GHC-only modules below.
-import Data.IORef (IORef, readIORef, writeIORef)
-import Distribution.Compat.ResponseFile (expandResponse)
-import System.Environment (getArgs)
-#else
 import GHC.Conc.Sync (getNumProcessors)
+#ifndef __MHS__
 import GHC.IO.Encoding
   ( TextEncoding (TextEncoding)
   , recover
@@ -249,31 +231,8 @@ logDirChange l (Just d) m = do
 -- The number of processors is not going to change during the duration of the
 -- program, so unsafePerformIO is safe here.
 numberOfProcessors :: Int
-#ifdef __MHS__
--- MicroHS provides no 'GHC.Conc.Sync.getNumProcessors' and its runtime is
--- single-threaded, so there is always exactly one processor.
-numberOfProcessors = 1
-#else
 numberOfProcessors = unsafePerformIO getNumProcessors
 {-# NOINLINE numberOfProcessors #-}
-#endif
-
-#ifdef __MHS__
--- | Like 'GHC.ResponseFile.getArgsWithResponseFiles', which MicroHS does
--- not provide: the command line arguments with @\@file@ response files
--- expanded. See 'Distribution.Compat.ResponseFile.expandResponse'.
-getArgsWithResponseFiles :: IO [String]
-getArgsWithResponseFiles = expandResponse =<< getArgs
-
--- | Single-threaded 'atomicModifyIORef' for MHS-ported modules: MicroHS has
--- no preemptive threads, so a read followed by a write is already atomic.
-atomicModifyIORef :: IORef a -> (a -> (a, b)) -> IO b
-atomicModifyIORef ref f = do
-  a <- readIORef ref
-  let (a', b) = f a
-  writeIORef ref a'
-  return b
-#endif
 
 -- | Determine the number of jobs to use given the value of the '-j' flag.
 determineNumJobs :: Flag (Maybe Int) -> Int

@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 module Distribution.Solver.Types.ResolverPackage
     ( ResolverPackage(..)
@@ -27,21 +26,9 @@ import Data.Foldable (fold)
 --
 data ResolverPackage loc = PreExisting InstSolverPackage
                          | Configured  (SolverPackage loc)
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
-#ifdef __MHS__
-instance (Binary loc, Show loc, Read loc) => Binary (ResolverPackage loc) where
-  put (PreExisting a) = put (0 :: Int) >> put a
-  put (Configured a) = put (1 :: Int) >> put a
-  get = do
-    tag <- get
-    case (tag :: Int) of
-      0 -> PreExisting <$> get
-      1 -> Configured <$> get
-      _ -> fail "Binary ResolverPackage: invalid tag"
-#else
 instance Binary loc => Binary (ResolverPackage loc)
-#endif
 instance Structured loc => Structured (ResolverPackage loc)
 
 instance Package (ResolverPackage loc) where

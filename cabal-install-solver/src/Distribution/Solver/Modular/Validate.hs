@@ -35,7 +35,6 @@ import Distribution.Solver.Types.Machine (Machine, PerMachine, onMachine)
 import Distribution.Types.LibraryName
 import Distribution.Types.PkgconfigVersionRange
 
-
 -- In practice, most constraints are implication constraints (IF we have made
 -- a number of choices, THEN we also have to ensure that). We call constraints
 -- that for which the preconditions are fulfilled ACTIVE. We maintain a set

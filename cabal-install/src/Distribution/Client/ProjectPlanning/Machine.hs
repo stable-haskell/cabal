@@ -1,7 +1,6 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DeriveTraversable #-}
-{-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE TypeFamilies #-}
 
 -- |
 -- Module      :  Distribution.Client.ProjectPlanning.Machine
@@ -33,17 +32,13 @@ import qualified Text.PrettyPrint as Disp
 -- build machine and the same package solved for the host machine are kept as
 -- distinct graph nodes.
 data WithMachine a = WithMachine Machine a
-  deriving (Eq, Ord, Read, Show, Generic, Functor, Foldable, Traversable)
+  deriving (Eq, Ord, Show, Generic, Functor, Foldable, Traversable)
 
 -- | Drop the machine tag.
 withoutMachine :: WithMachine a -> a
 withoutMachine (WithMachine _ a) = a
 
-#ifdef __MHS__
-instance (Binary a, Show a, Read a) => Binary (WithMachine a)
-#else
 instance Binary a => Binary (WithMachine a)
-#endif
 instance Structured a => Structured (WithMachine a)
 
 instance Package pkg => Package (WithMachine pkg) where

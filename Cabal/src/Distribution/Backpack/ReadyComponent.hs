@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 
 -- | See <https://github.com/ezyang/ghc-proposals/blob/backpack/proposals/0000-backpack.rst>
@@ -44,9 +43,6 @@ import Control.Monad
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Text.PrettyPrint
-#ifdef __MHS__
-import Distribution.Utils.LogProgress (hang)
-#endif
 
 import Distribution.Pretty
 import Distribution.Version

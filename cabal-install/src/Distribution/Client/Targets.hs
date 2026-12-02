@@ -103,16 +103,16 @@ import qualified Data.Map as Map
 import Distribution.Client.Errors
 import qualified Distribution.Client.GZipUtils as GZipUtils
 import qualified Distribution.Compat.CharParsing as P
-import System.Directory
-  ( doesDirectoryExist
-  , doesFileExist
-  )
 import Distribution.Solver.Types.Machine (Machine (..))
 import Distribution.Utils.Path (makeSymbolicPath)
 import Network.URI
   ( URI (..)
   , URIAuth (..)
   , parseAbsoluteURI
+  )
+import System.Directory
+  ( doesDirectoryExist
+  , doesFileExist
   )
 import System.FilePath
   ( dropExtension
@@ -604,7 +604,7 @@ data UserQualifier
     UserQualSetup PackageName
   | -- | Executable dependency.
     UserQualExe PackageName PackageName
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary UserQualifier
 instance NFData UserQualifier
@@ -614,7 +614,7 @@ instance Structured UserQualifier
 -- command line. Pairs an optional 'Machine' (parsed from a leading
 -- @machine:@ prefix, e.g. @build:@) with a 'UserConstraintQualifier'.
 data UserConstraintScope = UserConstraintScope (Maybe Machine) UserConstraintQualifier
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary UserConstraintScope
 instance NFData UserConstraintScope
@@ -631,7 +631,7 @@ data UserConstraintQualifier
     UserAnyExeQualifier PackageName
   | -- | Scope that applies to the package when it has any qualifier.
     UserAnyQualifier PackageName
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary UserConstraintQualifier
 instance NFData UserConstraintQualifier
@@ -656,7 +656,7 @@ fromUserConstraintScope (UserConstraintScope mmachine (UserAnyQualifier pn)) =
 -- the command line.
 data UserConstraint
   = UserConstraintX UserConstraintScope PackageProperty
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary UserConstraint
 instance NFData UserConstraint

@@ -22,7 +22,10 @@ newtype SemaphoreProtocolVersion = SemaphoreProtocolVersion
   }
   deriving (Eq)
 
-newtype SemaphoreName = SemaphoreName {semaphoreIdentifier :: SemaphoreIdentifier}
+data SemaphoreName
+
+semaphoreIdentifier :: SemaphoreName -> SemaphoreIdentifier
+semaphoreIdentifier name = case name of {}
 
 data ClientSemaphore
 data ServerSemaphore

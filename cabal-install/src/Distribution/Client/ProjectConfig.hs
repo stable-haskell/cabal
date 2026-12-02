@@ -91,7 +91,6 @@ import Distribution.Simple.Utils
 import Text.PrettyPrint (cat, colon, comma, empty, hsep, nest, quotes, render, text, vcat)
 import Prelude ()
 
-
 import Distribution.Client.Glob
   ( isTrivialRootedGlob
   )
@@ -235,6 +234,12 @@ import qualified Data.Set as Set
 import qualified Data.Text as Text
 import qualified Data.Text.Encoding as Text
 
+import Network.URI
+  ( URI (..)
+  , URIAuth (..)
+  , parseAbsoluteURI
+  , uriToString
+  )
 import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
@@ -244,12 +249,6 @@ import System.Directory
   , getHomeDirectory
   , listDirectory
   , pathIsSymbolicLink
-  )
-import Network.URI
-  ( URI (..)
-  , URIAuth (..)
-  , parseAbsoluteURI
-  , uriToString
   )
 import System.FilePath hiding (combine)
 import System.IO

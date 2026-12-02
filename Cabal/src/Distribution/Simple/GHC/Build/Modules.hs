@@ -10,7 +10,6 @@ module Distribution.Simple.GHC.Build.Modules
 
 import Control.Monad.IO.Class
 import Distribution.Compat.Prelude
-import Prelude ()
 
 import Data.List (sortOn, (\\))
 import qualified Data.Set as Set

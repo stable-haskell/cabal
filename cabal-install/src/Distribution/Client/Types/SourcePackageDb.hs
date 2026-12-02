@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 module Distribution.Client.Types.SourcePackageDb
   ( SourcePackageDb (..)
   , lookupDependency
@@ -24,15 +22,9 @@ data SourcePackageDb = SourcePackageDb
   { packageIndex :: PackageIndex UnresolvedSourcePackage
   , packagePreferences :: Map PackageName VersionRange
   }
-  deriving (Eq, Generic, Show)
+  deriving (Eq, Generic)
 
-#ifdef __MHS__
-instance Binary SourcePackageDb where
-  put (SourcePackageDb a b) = put a >> put b
-  get = SourcePackageDb <$> get <*> get
-#else
 instance Binary SourcePackageDb
-#endif
 
 -- | Does a case-sensitive search by package name and a range of versions.
 --

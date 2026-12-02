@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE RoleAnnotations #-}
@@ -90,16 +89,7 @@ import Data.Kind
 import Data.List
   ( stripPrefix
   )
-#ifdef __MHS__
--- MicroHs has no 'GHC.Stack'; the 'HasCallStack' constraint on
--- 'makeRelativePathEx' is vestigial there.
-class HasCallStack
-instance HasCallStack
-#else
 import GHC.Stack
-  ( HasCallStack
-  )
-#endif
   ( HasCallStack
   )
 

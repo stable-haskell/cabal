@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 module Distribution.Types.CondTree
   ( CondTree (..)
   , CondBranch (..)
@@ -54,13 +52,9 @@ data CondTree v a = CondNode
   { condTreeData :: a
   , condTreeComponents :: [CondBranch v a]
   }
-  deriving (Read, Show, Eq, Data, Generic, Functor, Foldable, Traversable)
+  deriving (Show, Eq, Data, Generic, Functor, Foldable, Traversable)
 
-#ifdef __MHS__
-instance (Binary v, Binary a, Show v, Read v, Show a, Read a) => Binary (CondTree v a)
-#else
 instance (Binary v, Binary a) => Binary (CondTree v a)
-#endif
 instance (Structured v, Structured a) => Structured (CondTree v a)
 instance (NFData v, NFData a) => NFData (CondTree v a)
 
@@ -78,13 +72,9 @@ data CondBranch v a = CondBranch
   , condBranchIfTrue :: CondTree v a
   , condBranchIfFalse :: Maybe (CondTree v a)
   }
-  deriving (Read, Show, Eq, Data, Generic, Functor, Traversable, Foldable)
+  deriving (Show, Eq, Data, Generic, Functor, Traversable, Foldable)
 
-#ifdef __MHS__
-instance (Binary v, Binary a, Show v, Read v, Show a, Read a) => Binary (CondBranch v a)
-#else
 instance (Binary v, Binary a) => Binary (CondBranch v a)
-#endif
 instance (Structured v, Structured a) => Structured (CondBranch v a)
 instance (NFData v, NFData a) => NFData (CondBranch v a)
 

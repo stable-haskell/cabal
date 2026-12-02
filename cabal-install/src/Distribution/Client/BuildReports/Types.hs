@@ -30,7 +30,7 @@ import Distribution.Types.PackageId (PackageIdentifier)
 -------------------------------------------------------------------------------
 
 data ReportLevel = NoReports | AnonymousReports | DetailedReports
-  deriving (Eq, Ord, Enum, Bounded, Read, Show, Generic)
+  deriving (Eq, Ord, Enum, Bounded, Show, Generic)
 
 instance Binary ReportLevel
 instance NFData ReportLevel

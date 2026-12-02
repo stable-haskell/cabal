@@ -42,6 +42,7 @@ import Distribution.Verbosity
 
 import qualified Control.Exception as CE
 import qualified Data.ByteString.Lazy as LBS
+import qualified Distribution.Compat.Process as Process
 import System.Directory
   ( canonicalizePath
   , createDirectoryIfMissing
@@ -50,7 +51,6 @@ import System.Directory
   , removePathForcibly
   , setCurrentDirectory
   )
-import qualified Distribution.Compat.Process as Process
 import System.IO (hClose, hPutStr)
 
 {- FOURMOLU_DISABLE -}

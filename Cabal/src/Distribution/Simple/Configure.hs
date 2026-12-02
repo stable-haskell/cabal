@@ -147,13 +147,6 @@ import Data.List
 import qualified Data.List.NonEmpty as NEL
 import qualified Data.Map as Map
 import qualified Data.Text as Text
-import System.Directory
-  ( canonicalizePath
-  , createDirectoryIfMissing
-  , doesFileExist
-  , doesPathExist
-  , listDirectory
-  )
 import Distribution.Compat.Environment (lookupEnv)
 import Distribution.Parsec
   ( simpleParsec
@@ -167,6 +160,13 @@ import Distribution.Simple.Errors
 import Distribution.Types.AnnotatedId
 import Distribution.Utils.Path
 import Distribution.Utils.Structured (structuredDecodeOrFailIO, structuredEncode)
+import System.Directory
+  ( canonicalizePath
+  , createDirectoryIfMissing
+  , doesFileExist
+  , doesPathExist
+  , listDirectory
+  )
 import System.FilePath
   ( isAbsolute
   )
@@ -191,7 +191,6 @@ import Text.PrettyPrint
 import qualified Data.Maybe as M
 import qualified Data.Set as Set
 import qualified Distribution.Compat.NonEmptySet as NES
-
 
 type UseExternalInternalDeps = Bool
 

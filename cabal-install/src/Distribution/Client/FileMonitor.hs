@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
@@ -73,7 +72,7 @@ data MonitorStateFileSet
   -- there is also no particular gain either. That said, we do preserve the
   -- order of the lists just to reduce confusion (and have predictable I/O
   -- patterns).
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 instance Binary MonitorStateFileSet
 instance Structured MonitorStateFileSet
@@ -93,7 +92,7 @@ data MonitorStateFile
       !MonitorKindDir
       !FilePath
       !MonitorStateFileStatus
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 data MonitorStateFileStatus
   = MonitorStateFileExists
@@ -106,7 +105,7 @@ data MonitorStateFileStatus
     MonitorStateDirModTime !ModTime
   | MonitorStateNonExistent
   | MonitorStateAlreadyChanged
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 instance Binary MonitorStateFile
 instance Binary MonitorStateFileStatus
@@ -121,7 +120,7 @@ data MonitorStateGlob
       !MonitorKindDir
       !FilePathRoot
       !MonitorStateGlobRel
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 -- | Monitoring state for a 'Glob'. Constructors mirror those of Glob
 data MonitorStateGlobRel
@@ -164,7 +163,7 @@ data MonitorStateGlobRel
   | -- | Monitoring state for 'GlobDirTrailing'
     -- (Trivial, because there is no data in 'GlobDirTrailing')
     MonitorStateGlobDirTrailing
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 instance Binary MonitorStateGlob
 instance Binary MonitorStateGlobRel
@@ -318,13 +317,6 @@ checkFileMonitorChanged
   -- ^ guard or key value
   -> IO (MonitorChanged a b)
   -- ^ did the key or any paths change?
-#ifdef __MHS__
--- Under MicroHs, Data.Binary defaults to Show/Read serialization, which is
--- prohibitively slow on multi-megabyte FileMonitor caches (elaborated-plan).
--- Skip FileMonitor disk caching under MicroHs; setup-config persistence is
--- unaffected.
-checkFileMonitorChanged _ _ _ = return (MonitorChanged MonitorFirstRun)
-#else
 checkFileMonitorChanged
   monitor@FileMonitor
     { fileMonitorKeyValid
@@ -399,7 +391,6 @@ checkFileMonitorChanged
                 Right cr -> rewriteCacheFile monitor cachedFileStatus' cachedKey cr
 
             return Nothing
-#endif
 
 -- | Lazily decode a triple, parsing the first two fields strictly and
 -- returning a lazy value containing either the last one or an error.
@@ -888,9 +879,6 @@ updateFileMonitor
   -> b
   -- ^ the current result value
   -> IO ()
-#ifdef __MHS__
-updateFileMonitor _ _ _ _ _ _ = return ()
-#else
 updateFileMonitor
   monitor
   root
@@ -901,7 +889,6 @@ updateFileMonitor
     hashcache <- readCacheFileHashes monitor
     msfs <- buildMonitorStateFileSet startTime hashcache root monitorFiles
     rewriteCacheFile monitor msfs cachedKey cachedResult
-#endif
 
 -- | A timestamp to help with the problem of file changes during actions.
 -- See 'updateFileMonitor' for details.

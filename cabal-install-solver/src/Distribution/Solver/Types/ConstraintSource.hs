@@ -59,7 +59,7 @@ data ConstraintSource =
   -- | An internal constraint due to compatibility issues with the Setup.hs
   -- command line interface requires a maximum upper bound on Cabal
   | ConstraintSetupCabalMaxVersion
-  deriving (Read, Show, Eq, Generic)
+  deriving (Show, Eq, Generic)
 
 instance Binary ConstraintSource
 instance NFData ConstraintSource

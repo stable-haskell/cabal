@@ -10,7 +10,7 @@ data OverwritePolicy
   = NeverOverwrite
   | AlwaysOverwrite
   | PromptOverwrite
-  deriving (Read, Show, Eq, Generic, Bounded, Enum)
+  deriving (Show, Eq, Generic, Bounded, Enum)
 
 instance Binary OverwritePolicy
 instance NFData OverwritePolicy

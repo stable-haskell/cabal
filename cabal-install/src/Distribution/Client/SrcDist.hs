@@ -38,11 +38,7 @@ import qualified Codec.Compression.GZip as GZip
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
 import qualified Data.Set as Set
-#ifdef __MHS__
 import System.Directory (canonicalizePath)
-#else
-import System.Directory (canonicalizePath)
-#endif
 import System.FilePath
 
 -- | List all source files of a given add-source dependency. Exits with error if

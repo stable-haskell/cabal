@@ -199,8 +199,8 @@ import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Data.Text (Text)
 import qualified Data.Text as Text
-import System.Directory (makeAbsolute)
 import Network.URI (URI (..), nullURIAuth)
+import System.Directory (makeAbsolute)
 import System.FilePath (splitFileName)
 import Text.PrettyPrint
   ( Doc

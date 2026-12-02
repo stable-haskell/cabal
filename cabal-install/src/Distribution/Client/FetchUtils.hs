@@ -71,31 +71,17 @@ import Distribution.Verbosity
 
 import Control.Concurrent.Async
 import Control.Concurrent.MVar
-#ifdef __MHS__
-import qualified Control.Exception as Safe
-  ( try
-  )
-#else
 import qualified Control.Exception.Safe as Safe
-#endif
 import qualified Data.Map as Map
 import Network.URI
   ( URI (uriPath)
   )
-#ifdef __MHS__
-import System.Directory
-  ( createDirectoryIfMissing
-  , doesFileExist
-  , getTemporaryDirectory
-  )
-#else
 import System.Directory
   ( createDirectoryIfMissing
   , doesFileExist
   , getFileSize
   , getTemporaryDirectory
   )
-#endif
 import System.FilePath
   ( (<.>)
   , (</>)

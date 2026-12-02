@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE DuplicateRecordFields #-}
@@ -83,9 +82,7 @@ import Distribution.Verbosity
 import Distribution.Version
 
 import Data.Bool (bool)
-#ifndef __MHS__
 import Data.Either (lefts, rights)
-#endif
 import qualified Data.Text as T
 import System.Directory (doesDirectoryExist, doesFileExist)
 import System.FilePath (isAbsolute, joinPath, normalise, splitDirectories)

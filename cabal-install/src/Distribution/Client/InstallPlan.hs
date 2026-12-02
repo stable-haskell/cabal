@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 
 -- |
@@ -106,7 +105,7 @@ import Distribution.Solver.Types.Settings
 import Distribution.Solver.Types.SolverId
 
 import Distribution.Utils.LogProgress
-import Distribution.Utils.Structured (Structure (Nominal))
+import Distribution.Utils.Structured (Structure (Nominal), Structured (..))
 
 -- TODO: Need this when we compute final UnitIds
 -- import qualified Distribution.Simple.Configure as Configure
@@ -175,7 +174,7 @@ data GenericPlanPackage ipkg srcpkg
   | -- | An installed package that is also available as a source package meaning
     -- that it could be re-installed if required.
     Installed srcpkg
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 -- | @ipkg@ and @srcpkg@ are the two node types of a single graph: both are
 -- 'IsNode's sharing a common key type. The shared key is spelled @'Key' ipkg@.
@@ -190,21 +189,7 @@ instance IsGraph ipkg srcpkg => IsNode (GenericPlanPackage ipkg srcpkg) where
   nodeNeighbors (Configured spkg) = nodeNeighbors spkg
   nodeNeighbors (Installed spkg) = nodeNeighbors spkg
 
-#ifdef __MHS__
-instance (Binary ipkg, Binary srcpkg) => Binary (GenericPlanPackage ipkg srcpkg) where
-  put (PreExisting a) = put (0 :: Int) >> put a
-  put (Configured a) = put (1 :: Int) >> put a
-  put (Installed a) = put (2 :: Int) >> put a
-  get = do
-    tag <- get
-    case (tag :: Int) of
-      0 -> PreExisting <$> get
-      1 -> Configured <$> get
-      2 -> Installed <$> get
-      _ -> fail "Binary GenericPlanPackage: invalid tag"
-#else
 instance (Binary ipkg, Binary srcpkg) => Binary (GenericPlanPackage ipkg srcpkg)
-#endif
 instance (Structured ipkg, Structured srcpkg) => Structured (GenericPlanPackage ipkg srcpkg)
 
 instance
@@ -346,14 +331,8 @@ showPlanGraph graph =
   renderStyle defaultStyle $
     vcat (map dispPlanPackage graph)
   where
-{- FOURMOLU_DISABLE -}
     dispPlanPackage (ShowPlanNode herald neighbours) =
-#ifdef __MHS__
-      sep [herald, nest 2 (vcat neighbours)]
-#else
       hang herald 2 (vcat neighbours)
-#endif
-{- FOURMOLU_ENABLE -}
 
 -- | Generic way to show a 'GenericInstallPlan' which elicits quite a lot of information
 showInstallPlan_gen
@@ -467,11 +446,12 @@ installed shouldBeInstalled installPlan =
     , shouldBeInstalled pkg
     ]
   where
-    markInstalled plan pkg =
-      assert (all isInstalled (directDeps plan (nodeKey pkg))) $
-        plan
-          { planGraph = Graph.insert (Installed pkg) (planGraph plan)
-          }
+    markInstalled plan pkg
+      | all isInstalled (directDeps plan (nodeKey pkg)) =
+          plan
+            { planGraph = Graph.insert (Installed pkg) (planGraph plan)
+            }
+      | otherwise = plan
 
 -- | Lookup a package in the plan.
 lookup

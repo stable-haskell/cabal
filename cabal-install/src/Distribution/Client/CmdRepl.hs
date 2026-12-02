@@ -189,18 +189,18 @@ import Distribution.Client.ReplFlags
   )
 import Distribution.Client.Toolchain (Machine (..))
 import Distribution.Compat.Binary (decode)
-import System.Directory
-  ( doesFileExist
-  , getCurrentDirectory
-  , listDirectory
-  , makeAbsolute
-  )
 import qualified Distribution.Compat.Graph as Graph
 import Distribution.Simple.Flag (flagToMaybe, fromFlagOrDefault, pattern Flag)
 import Distribution.Simple.Program.Builtin (ghcProgram)
 import Distribution.Simple.Program.Db (requireProgram)
 import Distribution.Simple.Program.Types
 import Distribution.Types.PackageName.Magic (fakePackageId)
+import System.Directory
+  ( doesFileExist
+  , getCurrentDirectory
+  , listDirectory
+  , makeAbsolute
+  )
 import System.FilePath
   ( searchPathSeparator
   , splitSearchPath

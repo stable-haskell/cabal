@@ -15,7 +15,7 @@ import qualified Text.PrettyPrint as Disp
 --
 -- May be used as path segment.
 newtype RepoName = RepoName {unRepoName :: String}
-  deriving (Read, Show, Eq, Ord, Generic)
+  deriving (Show, Eq, Ord, Generic)
 
 instance Binary RepoName
 instance Structured RepoName

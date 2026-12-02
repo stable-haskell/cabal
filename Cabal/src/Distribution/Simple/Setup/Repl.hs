@@ -54,7 +54,7 @@ data ReplOptions = ReplOptions
   , replOptionsFlagOutput :: Flag FilePath
   , replWithRepl :: Flag FilePath
   }
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
   deriving (Semigroup) via Generically ReplOptions
 
 pattern ReplCommonFlags
@@ -94,7 +94,7 @@ data ReplFlags = ReplFlags
   , replReload :: Flag Bool
   , replReplOptions :: ReplOptions
   }
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
   deriving (Semigroup, Monoid) via Generically ReplFlags
 
 instance Binary ReplFlags

@@ -255,6 +255,7 @@ import qualified Data.Version as DV
 import Distribution.Compat.Process (proc)
 import Foreign.C.Error (Errno (..), ePIPE)
 import qualified GHC.IO.Exception as GHC
+import GHC.Stack (HasCallStack)
 #ifndef __MHS__
 import GHC.IO.Handle.Lock (LockMode (..), hLock, hTryLock, hUnlock)
 #else
@@ -267,6 +268,7 @@ hTryLock _ _ = pure True
 hUnlock :: Handle -> IO ()
 hUnlock _ = pure ()
 #endif
+import Numeric (showFFloat)
 import System.Directory
   ( Permissions (executable)
   , createDirectory
@@ -279,7 +281,6 @@ import System.Directory
   , removeFile
   , removePathForcibly
   )
-import Numeric (showFFloat)
 import System.Environment
   ( getProgName
   )

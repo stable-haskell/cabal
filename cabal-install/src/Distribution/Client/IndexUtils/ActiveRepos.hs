@@ -28,7 +28,7 @@ import qualified Text.PrettyPrint as Disp
 
 -- | Ordered list of active repositories.
 newtype ActiveRepos = ActiveRepos [ActiveRepoEntry]
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 defaultActiveRepos :: ActiveRepos
 defaultActiveRepos = ActiveRepos [ActiveRepoRest CombineStrategyMerge]
@@ -82,7 +82,7 @@ data ActiveRepoEntry
     ActiveRepoRest CombineStrategy
   | -- | explicit repository name
     ActiveRepo RepoName CombineStrategy
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary ActiveRepoEntry
 instance Structured ActiveRepoEntry
@@ -117,7 +117,7 @@ data CombineStrategy
   | -- | if later repository specifies a package,
     --   all package versions are replaced
     CombineStrategyOverride
-  deriving (Eq, Read, Show, Enum, Bounded, Generic)
+  deriving (Eq, Show, Enum, Bounded, Generic)
 
 instance Binary CombineStrategy
 instance Structured CombineStrategy

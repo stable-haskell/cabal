@@ -8,10 +8,15 @@ getArgsWithResponseFiles :: IO [String]
 getArgsWithResponseFiles = expandResponse =<< getArgs
 
 expandResponse :: [String] -> IO [String]
-expandResponse = fmap concat . traverse expand
+expandResponse = expandArgs 100
   where
-    expand ('@' : path@(_ : _)) = readFile path >>= expandResponse . unescapeArgs
-    expand arg = pure [arg]
+    expandArgs :: Int -> [String] -> IO [String]
+    expandArgs remaining = fmap concat . traverse (expand remaining)
+
+    expand remaining ('@' : path@(_ : _))
+      | remaining <= 0 = ioError (userError ("Response file nesting limit exceeded at " ++ path))
+      | otherwise = readFile path >>= expandArgs (remaining - 1) . unescapeArgs
+    expand _ arg = pure [arg]
 
 -- | Given a list of strings, concatenate them into a single string with
 -- escaping of certain characters, and the addition of a newline between

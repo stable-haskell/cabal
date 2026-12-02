@@ -131,7 +131,7 @@ data PackageProperty
    | PackagePropertySource
    | PackagePropertyFlags     FlagAssignment
    | PackagePropertyStanzas   [OptionalStanza]
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary PackageProperty
 instance NFData PackageProperty

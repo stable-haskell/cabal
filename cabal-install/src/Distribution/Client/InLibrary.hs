@@ -53,8 +53,8 @@ import Distribution.Verbosity
   , mkVerbosity
   )
 
-import System.Directory (canonicalizePath)
 import Distribution.Types.HookedBuildInfo (emptyHookedBuildInfo)
+import System.Directory (canonicalizePath)
 
 -- Note [MHS support]
 -- ~~~~~~~~~~~~~~~~~~

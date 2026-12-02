@@ -107,7 +107,7 @@ type PreProcessCommand =
 -- Mostly used to decide which preprocessor to use, e.g. files with suffix @"y"@
 -- are usually processed by the @"happy"@ build tool.
 newtype Suffix = Suffix String
-  deriving (Eq, Ord, Read, Show, Generic, IsString)
+  deriving (Eq, Ord, Show, Generic, IsString)
 
 instance Pretty Suffix where
   pretty (Suffix s) = Disp.text s

@@ -147,11 +147,7 @@ import System.Random (randomRIO)
 import qualified Crypto.Hash.SHA256 as SHA256
 #endif
 import qualified Data.ByteString as BS
-#ifdef __MHS__
-import qualified Distribution.Client.Compat.Base16 as Base16
-#else
 import qualified Data.ByteString.Base16 as Base16
-#endif
 import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as LBS
 import qualified Data.ByteString.Lazy.Char8 as LBS8

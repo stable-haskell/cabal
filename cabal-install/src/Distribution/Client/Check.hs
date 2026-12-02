@@ -28,7 +28,6 @@ import Distribution.Utils.Path (getSymbolicPath)
 
 import qualified Control.Monad as CM
 import qualified Data.ByteString as BS
-import qualified Data.Foldable as CM
 import qualified Data.Function as F
 import qualified Data.List as L
 import qualified Data.List.NonEmpty as NE

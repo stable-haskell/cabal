@@ -15,11 +15,7 @@ import Distribution.Client.Compat.Prelude
 import Prelude ()
 
 import qualified Data.ByteString as BS
-#ifdef __MHS__
-import qualified Distribution.Client.Compat.Base16 as Base16
-#else
 import qualified Data.ByteString.Base16 as Base16
-#endif
 import qualified Data.ByteString.Char8 as BSChar8
 import qualified Data.ByteString.Lazy.Char8 as LBS
 
@@ -61,7 +57,7 @@ foreign import ccall "mhs_sha256.h cabal_sha256" c_SHA256 :: Ptr CUChar -> CSize
 -- package ids.
 
 newtype HashValue = HashValue BS.ByteString
-  deriving (Eq, Generic, Read, Show)
+  deriving (Eq, Generic, Show)
 
 -- Cannot do any sensible validation here. Although we use SHA256
 -- for stuff we hash ourselves, we can also get hashes from TUF

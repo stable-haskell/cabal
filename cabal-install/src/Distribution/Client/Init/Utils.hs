@@ -25,7 +25,7 @@ module Distribution.Client.Init.Utils
 
 import Distribution.Client.Compat.Prelude hiding (Parsec, empty, many, putStrLn, readFile)
 import Distribution.Utils.Generic (isInfixOf, safeLast)
-import Prelude ()
+import qualified Prelude ()
 
 import Control.Monad (forM)
 

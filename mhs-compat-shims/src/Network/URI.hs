@@ -33,14 +33,16 @@ data URI = URI
   , uriPath :: String
   , uriQuery :: String
   , uriFragment :: String
-  } deriving (Eq, Ord, Read)
+  }
+  deriving (Eq, Ord, Read)
 
 -- | Authority component of a 'URI'.
 data URIAuth = URIAuth
   { uriUserInfo :: String
   , uriRegName :: String
   , uriPort :: String
-  } deriving (Eq, Ord, Read)
+  }
+  deriving (Eq, Ord, Read)
 
 instance NFData URI where
   rnf (URI scheme authority path query fragment) =

@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 -- |
 -- Module      :  Distribution.Simple.PackageIndex
 -- Copyright   :  (c) David Himmelstrup 2005,
@@ -144,11 +142,7 @@ data PackageIndex a = PackageIndex
   }
   deriving (Eq, Generic, Show, Read)
 
-#ifdef __MHS__
-instance (Binary a, Show a, Read a) => Binary (PackageIndex a)
-#else
 instance Binary a => Binary (PackageIndex a)
-#endif
 instance Structured a => Structured (PackageIndex a)
 
 -- | The default package index which contains 'InstalledPackageInfo'.  Normally

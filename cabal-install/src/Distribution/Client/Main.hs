@@ -272,11 +272,11 @@ import Control.Exception (AssertionFailed, assert, try)
 #endif
 import Data.Monoid (Any (..))
 import Distribution.Client.Types
+import Distribution.Compat.Process (createProcess, env, proc, waitForProcess)
 import System.Directory
   ( doesFileExist
   , withCurrentDirectory
   )
-import Distribution.Compat.Process (createProcess, env, proc, waitForProcess)
 import System.Environment (getEnvironment, getExecutablePath, getProgName)
 import System.FilePath
   ( dropExtension

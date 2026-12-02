@@ -684,7 +684,7 @@ ppC2hs bi lbi clbi =
                            --
                            --
                            -- DO NOT add Installed.cxxOptions unless this changes!
-                           c `elem` ("DIU" :: String)
+                           c `elem` "DIU"
                            ]
                    ]
                 -- TODO: install .chi files for packages, so we can --include
@@ -720,7 +720,7 @@ getCppOptions bi lbi =
   platformDefines lbi
     ++ map T.unpack (cppOptions bi)
     ++ ["-I" ++ getSymbolicPath dir | dir <- PD.includeDirs bi]
-    ++ [opt | opt@('-' : c : _) <- map T.unpack (PD.ccOptions bi ++ PD.cxxOptions bi), c `elem` ("DIU" :: String)]
+    ++ [opt | opt@('-' : c : _) <- map T.unpack (PD.ccOptions bi ++ PD.cxxOptions bi), c `elem` "DIU"]
 
 platformDefines :: LocalBuildInfo -> [String]
 platformDefines lbi =

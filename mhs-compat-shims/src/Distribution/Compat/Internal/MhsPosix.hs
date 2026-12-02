@@ -10,8 +10,7 @@
 -- in @cbits/mhs_posix.c@ that hide the platform-specific
 -- @struct stat@ layout.
 --
--- This module is shared plumbing for "Distribution.Compat.Directory";
--- it is not part of the public API.
+-- Cabal uses these operations internally for POSIX file handling.
 module Distribution.Compat.Internal.MhsPosix
   ( MhsPathKind (..)
   , mhsPathKind
@@ -202,10 +201,7 @@ mhsSetModTime fp sec nsec =
 #else
 
 -- GHC fallback: reimplement the same interface on top of
--- "System.Directory" and "Data.Time".  This branch only runs under
--- GHC ("Distribution.Compat.Directory" keeps calling "System.Directory"
--- directly there), so it is a safety net for direct users of this
--- module rather than behaviour-critical code.
+-- "System.Directory" and "Data.Time" for direct users of this module.
 import Data.Bits ((.&.), (.|.))
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
 import System.IO.Error (catchIOError, isAlreadyExistsError)

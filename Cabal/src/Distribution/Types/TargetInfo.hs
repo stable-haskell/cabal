@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 
 module Distribution.Types.TargetInfo
@@ -30,13 +29,7 @@ data TargetInfo = TargetInfo
   }
   deriving (Generic, Show)
 
-#ifdef __MHS__
-instance Binary TargetInfo where
-  put (TargetInfo clbi comp) = put (clbi, comp)
-  get = TargetInfo <$> get <*> get
-#else
 instance Binary TargetInfo
-#endif
 instance Structured TargetInfo
 
 instance IsNode TargetInfo where

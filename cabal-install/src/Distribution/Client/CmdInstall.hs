@@ -227,6 +227,10 @@ import Data.Ord
   )
 import qualified Data.Set as S
 import Distribution.Client.Errors
+import Distribution.Utils.NubList
+  ( fromNubList
+  )
+import Network.URI (URI)
 import System.Directory
   ( copyFile
   , createDirectoryIfMissing
@@ -237,10 +241,6 @@ import System.Directory
   , makeAbsolute
   , removePathForcibly
   )
-import Distribution.Utils.NubList
-  ( fromNubList
-  )
-import Network.URI (URI)
 import System.FilePath
   ( takeBaseName
   , takeDirectory

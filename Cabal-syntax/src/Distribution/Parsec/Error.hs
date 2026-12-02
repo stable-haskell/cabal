@@ -14,7 +14,7 @@ import Prelude ()
 
 -- | Parser error.
 data PError = PError {perrorPosition :: Position, perrorMessage :: String}
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 data PErrorWithSource src = PErrorWithSource {perrorSource :: !(PSource src), perror :: !PError}
   deriving (Show, Generic, Functor)

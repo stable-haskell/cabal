@@ -40,12 +40,12 @@ import Distribution.Verbosity
 import Distribution.Utils.Path
 
 import qualified Data.ByteString.Lazy as LBS
+import Distribution.Simple.LocalBuildInfo (interpretSymbolicPathLBI, packageRoot)
 import System.Directory
   ( createDirectoryIfMissing
   , doesFileExist
   , removePathForcibly
   )
-import Distribution.Simple.LocalBuildInfo (interpretSymbolicPathLBI, packageRoot)
 #ifndef __MHS__
 import Distribution.Compat.Process (createPipe)
 #else

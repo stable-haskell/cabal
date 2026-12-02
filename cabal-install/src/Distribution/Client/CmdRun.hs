@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | cabal-install CLI command: run
@@ -149,27 +148,16 @@ import Distribution.Verbosity
   ( normal
   , silent
   )
-#ifdef __MHS__
-import System.Environment
-  ( getArgs
-  , lookupEnv
-  )
-#else
 import GHC.Environment
   ( getFullArgs
+  )
+import System.Directory
+  ( doesFileExist
   )
 import System.Environment
   ( lookupEnv
   )
-#endif
-import System.Directory
-  ( doesFileExist
-  )
 
-#ifdef __MHS__
-getFullArgs :: IO [String]
-getFullArgs = getArgs
-#endif
 import System.FilePath
   ( isPathSeparator
   , isValid

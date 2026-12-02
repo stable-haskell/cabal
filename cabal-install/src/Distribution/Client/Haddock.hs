@@ -20,7 +20,6 @@ import Distribution.Client.Compat.Prelude
 import Prelude ()
 
 import Data.List (maximumBy)
-import System.Directory (createDirectoryIfMissing, renameFile)
 import Distribution.InstalledPackageInfo as InstalledPackageInfo
   ( InstalledPackageInfo (exposed)
   )
@@ -44,6 +43,7 @@ import Distribution.Simple.Utils
   , withTempDirectory
   )
 import Distribution.Version (mkVersion, orLaterVersion)
+import System.Directory (createDirectoryIfMissing, renameFile)
 import System.FilePath (splitFileName, (</>))
 
 regenerateHaddockIndex

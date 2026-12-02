@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 -- Module      :  Distribution.Client.Errors
 -- Copyright   :  Suganya Arun
 -- License     :  BSD3
@@ -15,11 +13,7 @@ module Distribution.Client.Errors
   ) where
 
 import Data.ByteString (ByteString)
-#ifdef __MHS__
-import qualified Distribution.Client.Compat.Base16 as Base16
-#else
 import qualified Data.ByteString.Base16 as Base16
-#endif
 import qualified Data.ByteString.Char8 as BS8
 import Data.List (groupBy)
 import Distribution.Client.IndexUtils.Timestamp

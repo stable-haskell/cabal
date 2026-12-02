@@ -20,15 +20,11 @@ module Distribution.Compat.Prelude
   , TypeRep
   , typeRep
   , Data
-#ifdef __MHS__
-  , Generic (..)
-#else
   , Generic
-#endif
   , Generically (..)
   , NFData (..)
   , Binary (..)
-  , Structured (..)
+  , Structured
   , Alternative (..)
   , MonadPlus (..)
   , IsString (..)
@@ -247,7 +243,7 @@ import Data.Typeable (TypeRep, Typeable, typeRep)
 import Data.Void (Void, absurd, vacuous)
 import Data.Word (Word, Word16, Word32, Word64, Word8)
 import Distribution.Compat.Binary (Binary (..))
-import GHC.Generics (Generic (..), Generically (..))
+import GHC.Generics (Generic, Generically (..))
 import System.Exit (ExitCode (..), exitFailure, exitSuccess, exitWith)
 import Text.Read (readMaybe)
 
@@ -255,7 +251,7 @@ import qualified Text.PrettyPrint as Disp
 
 import Distribution.Compat.Exception
 import Distribution.Compat.NonEmptySet (NonEmptySet)
-import Distribution.Utils.Structured (Structured (..))
+import Distribution.Utils.Structured (Structured)
 
 import qualified Debug.Trace
 
@@ -295,16 +291,13 @@ trace :: String -> a -> a
 trace = Debug.Trace.trace
 {-# DEPRECATED trace "Don't leave me in the code" #-}
 
-{- FOURMOLU_DISABLE -}
 traceShowId :: Show a => a -> a
 traceShowId x = Debug.Trace.traceShow x x
 {- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShowId "Don't leave me in the code" #-}
 
-{- FOURMOLU_DISABLE -}
 traceShow :: Show a => a -> b -> b
 traceShow = Debug.Trace.traceShow
-{- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShow "Don't leave me in the code" #-}
 
 {- FOURMOLU_DISABLE -}

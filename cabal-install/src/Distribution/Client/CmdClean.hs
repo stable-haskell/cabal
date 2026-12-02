@@ -82,6 +82,7 @@ import Control.Monad
   , mapM
   )
 import qualified Data.Set as Set
+import qualified Distribution.Compat.Process as Process
 import qualified GHC.IO.Exception as GHC
 import System.Directory
   ( canonicalizePath
@@ -97,7 +98,6 @@ import System.IO.Error
   ( ioeGetErrorType
   , isPermissionError
   )
-import qualified Distribution.Compat.Process as Process
 
 data CleanFlags = CleanFlags
   { cleanSaveConfig :: Flag Bool

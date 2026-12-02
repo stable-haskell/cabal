@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 module Distribution.Client.Types.BuildResults
   ( BuildOutcome
   , BuildOutcomes
@@ -45,40 +43,14 @@ data BuildResult
       DocsResult
       TestsResult
       (Maybe InstalledPackageInfo)
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 data DocsResult = DocsNotTried | DocsFailed | DocsOk
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 data TestsResult = TestsNotTried | TestsOk
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
-#ifdef __MHS__
-instance Binary BuildFailure where
-  put PlanningFailed = put (0 :: Int)
-  put (DependentFailed p) = put (1 :: Int) >> put p
-  put (GracefulFailure s) = put (2 :: Int) >> put s
-  put (DownloadFailed e) = put (3 :: Int) >> put e
-  put (UnpackFailed e) = put (4 :: Int) >> put e
-  put (ConfigureFailed e) = put (5 :: Int) >> put e
-  put (BuildFailed e) = put (6 :: Int) >> put e
-  put (TestsFailed e) = put (7 :: Int) >> put e
-  put (InstallFailed e) = put (8 :: Int) >> put e
-  get = do
-    tag <- get
-    case (tag :: Int) of
-      0 -> return PlanningFailed
-      1 -> DependentFailed <$> get
-      2 -> GracefulFailure <$> get
-      3 -> DownloadFailed <$> get
-      4 -> UnpackFailed <$> get
-      5 -> ConfigureFailed <$> get
-      6 -> BuildFailed <$> get
-      7 -> TestsFailed <$> get
-      8 -> InstallFailed <$> get
-      _ -> fail "Binary BuildFailure: invalid tag"
-#else
 instance Binary BuildFailure
-#endif
 instance Binary BuildResult
 instance Binary DocsResult
 instance Binary TestsResult

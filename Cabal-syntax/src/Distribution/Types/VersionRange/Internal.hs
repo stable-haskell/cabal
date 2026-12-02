@@ -33,7 +33,7 @@ module Distribution.Types.VersionRange.Internal
   ) where
 
 import Data.Functor (($>))
-import Distribution.Compat.Prelude hiding (foldr1)
+import Distribution.Compat.Prelude
 import Distribution.Types.Version
 import Prelude ()
 

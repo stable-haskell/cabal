@@ -40,7 +40,7 @@ import Distribution.Simple.Program.Find
 import Distribution.Simple.Program.Run
 import Distribution.Simple.Register (internalPackageDBPath)
 
-import Distribution.Simple.Setup (CommonSetupFlags (..), ConfigFlags (..))
+import Distribution.Simple.Setup (ConfigFlags (..))
 import Distribution.Simple.Utils
   ( addLibraryPath
   , dieWithException

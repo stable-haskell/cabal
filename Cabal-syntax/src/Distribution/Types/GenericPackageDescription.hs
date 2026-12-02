@@ -66,7 +66,7 @@ data GenericPackageDescription = GenericPackageDescription
            )
          ]
   }
-  deriving (Read, Show, Eq, Data, Generic)
+  deriving (Show, Eq, Data, Generic)
 
 instance Package GenericPackageDescription where
   packageId = packageId . packageDescription

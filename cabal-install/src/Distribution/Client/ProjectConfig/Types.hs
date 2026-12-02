@@ -277,7 +277,7 @@ data ProjectFileParser
   | ParsecParser
   | FallbackParser
   | CompareParser
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance NFData ProjectFileParser
 
@@ -298,7 +298,7 @@ data ProjectConfigProvenance
   | -- | The path the project configuration was explicitly read from.
     -- | The configuration was explicitly read from the specified 'ProjectConfigPath'.
     Explicit ProjectConfigPath
-  deriving (Eq, Ord, Read, Show, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 -- | Project configuration that is specific to each package, that is where we
 -- can in principle have different values for different packages in the same
@@ -379,28 +379,12 @@ data PackageConfig = PackageConfig
   , -- Benchmark options
     packageConfigBenchmarkOptions :: [PathTemplate]
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
   deriving (Semigroup, Monoid) via Generically PackageConfig
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary ProjectConfig where
-  put _ = return ()
-  get = fail "Binary ProjectConfig: FileMonitor cache disabled under __MHS__"
-
-instance Binary ProjectConfigBuildOnly where
-  put _ = return ()
-  get = fail "Binary ProjectConfigBuildOnly: FileMonitor cache disabled under __MHS__"
-
-instance Binary ProjectConfigShared where
-  put _ = return ()
-  get = fail "Binary ProjectConfigShared: FileMonitor cache disabled under __MHS__"
-#else
 instance Binary ProjectConfig
 instance Binary ProjectConfigBuildOnly
 instance Binary ProjectConfigShared
-#endif
-{- FOURMOLU_ENABLE -}
 instance Binary ProjectConfigProvenance
 instance Binary PackageConfig
 instance Binary ProjectFileParser
@@ -428,7 +412,7 @@ instance NFData PackageConfig
 -- | Newtype wrapper for 'Map' that provides a 'Monoid' instance that takes
 -- the last value rather than the first value for overlapping keys.
 newtype MapLast k v = MapLast {getMapLast :: Map k v}
-  deriving (Eq, Read, Show, Functor, Generic, Binary)
+  deriving (Eq, Show, Functor, Generic, Binary)
 
 instance (Structured k, Structured v) => Structured (MapLast k v)
 
@@ -445,7 +429,7 @@ instance Ord k => Semigroup (MapLast k v) where
 -- | Newtype wrapper for 'Map' that provides a 'Semigroup' instance that
 -- combines values of overlapping keys with `(<>)` rather than taking the first.
 newtype MapMappend k v = MapMappend {getMapMappend :: Map k v}
-  deriving (Eq, Read, Show, Functor, Generic, Binary)
+  deriving (Eq, Show, Functor, Generic, Binary)
 
 instance (Structured k, Structured v) => Structured (MapMappend k v)
 
@@ -505,15 +489,7 @@ data SolverSettings = SolverSettings
   }
   deriving (Eq, Show, Generic)
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary SolverSettings where
-  put _ = return ()
-  get = fail "Binary SolverSettings: FileMonitor cache disabled under __MHS__"
-#else
 instance Binary SolverSettings
-#endif
-{- FOURMOLU_ENABLE -}
 instance NFData SolverSettings
 instance Structured SolverSettings
 

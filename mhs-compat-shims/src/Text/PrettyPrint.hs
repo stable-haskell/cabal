@@ -52,9 +52,9 @@ module Text.PrettyPrint
   , doubleQuotes
   ) where
 
-import Prelude hiding ((<>))
 import qualified Data.Semigroup as Semi (Semigroup ((<>)))
 import Data.String (IsString (..))
+import Prelude hiding ((<>))
 
 infixl 6 <>
 infixl 6 <+>
@@ -110,7 +110,7 @@ data Style = Style
 
 -- | The default style (@mode=PageMode, lineLength=100, ribbonsPerLine=1.5@).
 style :: Style
-style = Style { mode = PageMode, lineLength = 100, ribbonsPerLine = 1.5 }
+style = Style{mode = PageMode, lineLength = 100, ribbonsPerLine = 1.5}
 
 -- | Rendering mode.
 data Mode
@@ -235,16 +235,16 @@ reduceVert (Above p g q) =
   eliminateEmpty Above (snd (reduceVert p)) g (reduceVert q)
 reduceVert doc = (NotEmpty, doc)
 
-eliminateEmpty ::
-  (Doc -> Bool -> Doc -> Doc) ->
-  Doc ->
-  Bool ->
-  (IsEmpty, Doc) ->
-  (IsEmpty, Doc)
+eliminateEmpty
+  :: (Doc -> Bool -> Doc -> Doc)
+  -> Doc
+  -> Bool
+  -> (IsEmpty, Doc)
+  -> (IsEmpty, Doc)
 eliminateEmpty _ Empty _ q = q
 eliminateEmpty cons p g q =
-  ( NotEmpty,
-    case q of
+  ( NotEmpty
+  , case q of
       (NotEmpty, q') -> cons p g q'
       (IsEmpty, _) -> p
   )

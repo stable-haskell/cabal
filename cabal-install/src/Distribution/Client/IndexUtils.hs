@@ -141,7 +141,7 @@ import Distribution.Client.Utils
   )
 import Distribution.Compat.Time (getFileAge, getModTime)
 import Distribution.Utils.Generic (fstOf3)
-import Distribution.Utils.Structured (nominalStructure, structuredDecodeFileOrFail, structuredEncodeFile)
+import Distribution.Utils.Structured (Structured (..), nominalStructure, structuredDecodeFileOrFail, structuredEncodeFile)
 #ifdef __MHS__
 import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
 #else
@@ -602,7 +602,7 @@ data PackageEntry
 
 -- | A build tree reference is either a link or a snapshot.
 data BuildTreeRefType = SnapshotRef | LinkRef
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary BuildTreeRefType
 instance Structured BuildTreeRefType
@@ -1373,7 +1373,7 @@ instance NFData Cache where
 newtype NoIndexCache = NoIndexCache
   { noIndexCacheEntries :: [NoIndexCacheEntry]
   }
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 instance NFData NoIndexCache where
   rnf = rnf . noIndexCacheEntries
@@ -1392,7 +1392,7 @@ data IndexCacheEntry
 data NoIndexCacheEntry
   = CacheGPD GenericPackageDescription !BSS.ByteString
   | NoIndexCachePreference [Dependency]
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance NFData IndexCacheEntry where
   rnf (CachePackageId pkgid _ _) = rnf pkgid
@@ -1412,26 +1412,8 @@ cacheEntryTimestamp (CachePackageId _ _ ts) = ts
 -- new binary 01-index.cache format
 
 {- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary Cache where
-  put (Cache ts es) = put ts >> put es
-  get = Cache <$> get <*> get
-
-instance Binary IndexCacheEntry where
-  put (CachePackageId p b t) = put (0 :: Word8) >> put p >> put b >> put t
-  put (CachePreference d b t) = put (1 :: Word8) >> put d >> put b >> put t
-  put (CacheBuildTreeRef r b) = put (2 :: Word8) >> put r >> put b
-  get = do
-    tag :: Word8 <- get
-    case tag of
-      0 -> CachePackageId <$> get <*> get <*> get
-      1 -> CachePreference <$> get <*> get <*> get
-      2 -> CacheBuildTreeRef <$> get <*> get
-      _ -> fail "IndexCacheEntry: invalid tag"
-#else
 instance Binary Cache
 instance Binary IndexCacheEntry
-#endif
 {- FOURMOLU_ENABLE -}
 instance Binary NoIndexCache
 

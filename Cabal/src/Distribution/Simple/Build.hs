@@ -128,7 +128,6 @@ import qualified Data.Text as Text
 
 import System.FilePath (takeDirectory)
 
-
 -- -----------------------------------------------------------------------------
 
 -- | Build the libraries and executables in this package.

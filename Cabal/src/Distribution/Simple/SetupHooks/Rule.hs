@@ -96,6 +96,7 @@ import Distribution.Utils.ShortText
   )
 import Distribution.Utils.Structured
   ( Structure (..)
+  , Structured (..)
   , nominalStructure
   )
 import Distribution.Verbosity
@@ -187,7 +188,7 @@ data RuleId = RuleId
   { ruleNameSpace :: !RulesNameSpace
   , ruleName :: !ShortText
   }
-  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving stock (Show, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 data RulesNameSpace = RulesNameSpace
@@ -195,7 +196,7 @@ data RulesNameSpace = RulesNameSpace
   , rulesModuleName :: !ModuleName
   , rulesSrcLoc :: !(Int, Int)
   }
-  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving stock (Show, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 -- | Internal function: create a 'RulesNameSpace' from a 'StaticPtrInfo'.
@@ -546,7 +547,7 @@ data RuleOutput = RuleOutput
   , outputIndex :: !Word
   -- ^ which particular output of that rule?
   }
-  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving stock (Show, Eq, Ord, Generic)
   deriving anyclass (Binary, Structured)
 
 ---------
@@ -978,7 +979,7 @@ data NoCmd (scope :: Scope) arg res = CmdOmitted
 #else
 data NoCmd scope arg res = CmdOmitted
 #endif
-  deriving stock (Generic, Eq, Ord, Show, Read)
+  deriving stock (Generic, Eq, Ord, Show)
   deriving anyclass (Binary)
 {- FOURMOLU_ENABLE -}
 

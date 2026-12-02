@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 module Distribution.Solver.Types.SourcePackage
     ( PackageDescriptionOverride
     , SourcePackage(..)
@@ -24,15 +23,9 @@ data SourcePackage loc = SourcePackage
   , srcpkgSource        :: loc
   , srcpkgDescrOverride :: PackageDescriptionOverride
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
-#ifdef __MHS__
-instance (Binary loc, Show loc, Read loc) => Binary (SourcePackage loc) where
-  put (SourcePackage a b c d) = put a >> put b >> put c >> put d
-  get = SourcePackage <$> get <*> get <*> get <*> get
-#else
 instance Binary loc => Binary (SourcePackage loc)
-#endif
 instance Structured loc => Structured (SourcePackage loc)
 
 instance Package (SourcePackage a) where packageId = srcpkgPackageId

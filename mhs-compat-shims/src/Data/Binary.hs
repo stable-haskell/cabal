@@ -4,6 +4,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeOperators #-}
+
 -- | Byte-identical reimplementation of @Data.Binary@ from
 -- @binary-0.8.9.3@ for MicroHs: the 'Binary' class, its base instances
 -- and the top-level encode\/decode helpers.
@@ -50,10 +51,11 @@ module Data.Binary
 import Data.Bits (shiftL, shiftR, xor, (.&.), (.|.))
 import Data.Char (chr)
 import Data.Int (Int16, Int32, Int64, Int8)
+import qualified Data.List.NonEmpty as NE
 import Data.Monoid (Last (..))
 import Data.Proxy (Proxy (..))
 import Data.Word
-import GHC.Generics (Generic (..), K1 (..), M1 (..), U1 (..), V1, (:+:) (..), (:*:) (..))
+import GHC.Generics (Generic (..), K1 (..), M1 (..), U1 (..), V1, (:*:) (..), (:+:) (..))
 
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
@@ -74,10 +76,12 @@ class Binary t where
   put :: t -> Put
   default put :: (Generic t, GBinary (Rep t)) => t -> Put
   put = gput . from
+
   -- | Decode a value in the 'Get' monad.
   get :: Get t
   default get :: (Generic t, GBinary (Rep t)) => Get t
   get = to <$> gget
+
   -- | Encode a list of values.  The default may be overridden for
   -- efficiency but must keep the same encoding format.
   putList :: [t] -> Put
@@ -278,22 +282,25 @@ instance Binary Char where
     let getByte = fromIntegral <$> (get :: Get Word8) :: Get Int
         shiftL6 = (`shiftL` 6) :: Int -> Int
     w <- getByte
-    r <- if w < 0x80
-           then return w
-           else if w < 0xE0
-             then do
-               x <- xor 0x80 <$> getByte
-               return (x .|. shiftL6 (xor 0xC0 w))
-             else if w < 0xF0
-               then do
-                 x <- xor 0x80 <$> getByte
-                 y <- xor 0x80 <$> getByte
-                 return (y .|. shiftL6 (x .|. shiftL6 (xor 0xE0 w)))
-               else do
-                 x <- xor 0x80 <$> getByte
-                 y <- xor 0x80 <$> getByte
-                 z <- xor 0x80 <$> getByte
-                 return (z .|. shiftL6 (y .|. shiftL6 (x .|. shiftL6 (xor 0xF0 w))))
+    r <-
+      if w < 0x80
+        then return w
+        else
+          if w < 0xE0
+            then do
+              x <- xor 0x80 <$> getByte
+              return (x .|. shiftL6 (xor 0xC0 w))
+            else
+              if w < 0xF0
+                then do
+                  x <- xor 0x80 <$> getByte
+                  y <- xor 0x80 <$> getByte
+                  return (y .|. shiftL6 (x .|. shiftL6 (xor 0xE0 w)))
+                else do
+                  x <- xor 0x80 <$> getByte
+                  y <- xor 0x80 <$> getByte
+                  z <- xor 0x80 <$> getByte
+                  return (z .|. shiftL6 (y .|. shiftL6 (x .|. shiftL6 (xor 0xF0 w))))
     if r <= 0x10FFFF
       then return (chr r)
       else fail "Not a valid Unicode code point!"
@@ -304,6 +311,14 @@ instance Binary a => Binary [a] where
   get = do
     n <- (get :: Get Int)
     getMany n
+
+instance Binary a => Binary (NE.NonEmpty a) where
+  put = put . NE.toList
+  get = do
+    values <- get
+    case values of
+      x : xs -> pure (x NE.:| xs)
+      [] -> fail "Data.Binary: empty NonEmpty"
 
 -- | 'Maybe': a tag byte (0 for 'Nothing') followed by the value.
 instance Binary a => Binary (Maybe a) where
@@ -457,15 +472,9 @@ decodeFile f = do
 
 -- | Decode a value from a file, returning the byte offset and message
 -- on failure.
---
--- Note: MicroHs does not implement lazy 'LBS.readFile' (it raises
--- @Data.ByteString.hGetSome unimplemented@), so the file is read
--- strictly and converted.  The decoded value is identical; only the
--- incremental\/lazy behaviour differs.
 decodeFileOrFail :: Binary a => FilePath -> IO (Either (ByteOffset, String) a)
 decodeFileOrFail f = do
-  bs <- BS.readFile f
-  case runGetOrFail get (LBS.fromStrict bs) of
+  bs <- LBS.readFile f
+  case runGetOrFail get bs of
     Left (_, pos, msg) -> return (Left (pos, msg))
     Right (_, _, a) -> return (Right a)
-

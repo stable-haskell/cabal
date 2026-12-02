@@ -69,6 +69,7 @@ import Prelude ()
 import Control.Monad ((<=<))
 
 import qualified Data.ByteString.Builder as BB
+import qualified Data.ByteString.Lazy as BS
 import Data.Either (fromRight)
 import qualified Data.Map as Map
 import qualified Data.Set as Set
@@ -78,7 +79,6 @@ import System.FilePath
 import System.IO
 
 import Distribution.Simple.Program.GHC (packageDbArgsDb)
-
 
 -----------------------------------------------------------------------------
 -- Writing plan.json files

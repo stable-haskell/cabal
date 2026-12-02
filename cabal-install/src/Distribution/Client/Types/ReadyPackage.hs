@@ -1,4 +1,4 @@
-{-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE TypeFamilies #-}
 
 module Distribution.Client.Types.ReadyPackage
   ( GenericReadyPackage (..)

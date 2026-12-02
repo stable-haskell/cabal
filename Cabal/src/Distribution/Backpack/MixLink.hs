@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE NondecreasingIndentation #-}
 
 -- | See <https://github.com/ezyang/ghc-proposals/blob/backpack/proposals/0000-backpack.rst>
@@ -23,9 +22,6 @@ import Control.Monad
 import qualified Data.Foldable as F
 import qualified Data.Map as Map
 import Text.PrettyPrint
-#ifdef __MHS__
-import Distribution.Utils.LogProgress (hang)
-#endif
 
 -----------------------------------------------------------------------
 -- Linking

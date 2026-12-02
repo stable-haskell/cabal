@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 
 -- |
@@ -89,17 +88,9 @@ data SolverInstallPlan = SolverInstallPlan
   { planIndex :: !SolverPlanIndex
   , planIndepGoals :: !IndependentGoals
   }
-  deriving (Generic, Show)
+  deriving (Generic)
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary SolverInstallPlan where
-  put _ = return ()
-  get = fail "Binary SolverInstallPlan: FileMonitor cache disabled under __MHS__"
-#else
 instance Binary SolverInstallPlan
-#endif
-{- FOURMOLU_ENABLE -}
 instance Structured SolverInstallPlan
 
 showPlanIndex :: [SolverPlanPackage] -> String

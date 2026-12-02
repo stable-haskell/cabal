@@ -107,11 +107,7 @@ data InstallDirs dir = InstallDirs
   deriving (Eq, Read, Show, Functor, Generic)
   deriving (Semigroup, Monoid) via Generically (InstallDirs dir)
 
-#ifdef __MHS__
-instance (Binary dir, Show dir, Read dir) => Binary (InstallDirs dir)
-#else
 instance Binary dir => Binary (InstallDirs dir)
-#endif
 instance NFData dir => NFData (InstallDirs dir)
 instance Structured dir => Structured (InstallDirs dir)
 
@@ -349,7 +345,7 @@ data CopyDest
     --   adjust the paths to be relative to the provided package
     --   database when copying / installing.
     CopyToDb FilePath
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 -- TODO: are these paths absolute or relative? Relative to what?
 

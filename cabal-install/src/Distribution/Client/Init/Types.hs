@@ -83,10 +83,10 @@ import Distribution.Version
 import Language.Haskell.Extension (Extension, Language (..))
 import qualified System.IO
 
-import qualified System.Directory as P
 import qualified Distribution.Compat.Environment as P
 import qualified Distribution.Compat.Process as Process
 import Distribution.FieldGrammar.Newtypes (SpecLicense)
+import qualified System.Directory as P
 import System.FilePath
 
 -- -------------------------------------------------------------------- --

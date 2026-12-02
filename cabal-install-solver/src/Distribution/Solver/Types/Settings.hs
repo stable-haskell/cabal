@@ -25,50 +25,50 @@ import qualified Distribution.Compat.CharParsing as P
 import qualified Text.PrettyPrint as PP
 
 newtype ReorderGoals = ReorderGoals Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype CountConflicts = CountConflicts Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype FineGrainedConflicts = FineGrainedConflicts Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype MinimizeConflictSet = MinimizeConflictSet Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype IndependentGoals = IndependentGoals Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 data PreferVersion =
   PreferOldest
   | PreferLatest
   | PreferInstalledOrLatest
-  deriving (Eq, Generic, Read, Show)
+  deriving (Eq, Generic, Show)
 
 newtype AvoidReinstalls = AvoidReinstalls Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype ShadowPkgs = ShadowPkgs Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype StrongFlags = StrongFlags Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype AllowBootLibInstalls = AllowBootLibInstalls Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 -- | Should we consider all packages we know about, or only those that
 -- have constraints explicitly placed on them or which are goals?
 data OnlyConstrained
   = OnlyConstrainedNone
   | OnlyConstrainedAll
-  deriving (Eq, Generic, Read, Show)
+  deriving (Eq, Generic, Show)
 
 newtype EnableBackjumping = EnableBackjumping Bool
   deriving (BooleanFlag, Eq, Generic, Show)
 
 newtype SolveExecutables = SolveExecutables Bool
-  deriving (BooleanFlag, Eq, Generic, Read, Show)
+  deriving (BooleanFlag, Eq, Generic, Show)
 
 instance Binary ReorderGoals
 instance Binary CountConflicts

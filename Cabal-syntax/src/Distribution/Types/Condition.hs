@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 module Distribution.Types.Condition
   ( Condition (..)
   , cNot
@@ -18,7 +16,7 @@ data Condition c
   | CNot (Condition c)
   | COr (Condition c) (Condition c)
   | CAnd (Condition c) (Condition c)
-  deriving (Read, Show, Eq, Data, Generic)
+  deriving (Show, Eq, Data, Generic)
 
 -- | Boolean negation of a 'Condition' value.
 cNot :: Condition a -> Condition a
@@ -94,11 +92,7 @@ instance MonadPlus Condition where
   mzero = mempty
   mplus = (<>)
 
-#ifdef __MHS__
-instance (Binary c, Show c, Read c) => Binary (Condition c)
-#else
 instance Binary c => Binary (Condition c)
-#endif
 instance Structured c => Structured (Condition c)
 instance NFData c => NFData (Condition c)
 

@@ -47,6 +47,7 @@ import System.IO
 -- bytestring
 import Data.ByteString.Lazy as LBS
   ( ByteString
+  , hGetContents
   , hPutStr
   , null
   )
@@ -81,12 +82,6 @@ import Distribution.Utils.Structured
   ( MD5
   , structureHash
   )
-#ifdef __MHS__
-import Distribution.Utils.MD5 (binaryGetMD5, binaryPutMD5, showMD5)
-
-instance Show MD5 where
-  show = showMD5
-#endif
 
 -- Cabal
 import Distribution.Compat.Prelude

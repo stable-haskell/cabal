@@ -33,7 +33,7 @@ data Timestamp = NoTimestamp | TS Int64
 #ifdef __MHS__
   -- MicroHs cannot derive 'NFData' (no Generic-based default method),
   -- so spell out the trivial instance.
-  deriving (Eq, Ord, Show, Read, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 instance NFData Timestamp where
   rnf NoTimestamp = ()

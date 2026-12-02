@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE TypeFamilies #-}
 
@@ -227,7 +226,7 @@ data ElaboratedSharedConfig = ElaboratedSharedConfig
   -- Once constructed, only the 'configuredPrograms' are used.
   , pkgConfigReplOptions :: ReplOptions
   }
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 -- TODO: [code cleanup] no Eq instance
 
@@ -627,21 +626,13 @@ instance IsNode ElaboratedConfiguredPackage where
 instance HasMachine ElaboratedConfiguredPackage where
   machineOf = elabMachine
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary ElaboratedConfiguredPackage where
-  put _ = return ()
-  get = fail "Binary ElaboratedConfiguredPackage: FileMonitor cache disabled under __MHS__"
-#else
 instance Binary ElaboratedConfiguredPackage
-#endif
-{- FOURMOLU_ENABLE -}
 instance Structured ElaboratedConfiguredPackage
 
 data ElaboratedPackageOrComponent
   = ElabPackage ElaboratedPackage
   | ElabComponent ElaboratedComponent
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary ElaboratedPackageOrComponent
 instance Structured ElaboratedPackageOrComponent
@@ -878,7 +869,7 @@ data ElaboratedComponent = ElaboratedComponent
   -- UnitId indicates that we must typecheck that indefinite package
   -- before we can build this one.
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary ElaboratedComponent
 instance Structured ElaboratedComponent
@@ -917,7 +908,7 @@ data ElaboratedPackage = ElaboratedPackage
   , pkgWhyNotPerComponent :: NE.NonEmpty NotPerComponentReason
   -- ^ Why is this not a per-component build?
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary ElaboratedPackage
 instance Structured ElaboratedPackage
@@ -934,13 +925,13 @@ data NotPerComponentReason
     CuzNoBuildableComponents
   | -- | The user passed @--disable-per-component@.
     CuzDisablePerComponent
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 data NotPerComponentBuildType
   = CuzConfigureBuildType
   | CuzCustomBuildType
   | CuzHooksBuildType
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary NotPerComponentBuildType
 instance Structured NotPerComponentBuildType
@@ -1011,13 +1002,13 @@ data BuildStyle
     -- We use single constructor 'BuildInplaceOnly' as for most cases
     -- inplace packages are handled similarly.
     BuildInplaceOnly MemoryOrDisk
-  deriving (Eq, Ord, Read, Show, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 -- | How 'BuildInplaceOnly' component is built.
 data MemoryOrDisk
   = OnDisk
   | InMemory
-  deriving (Eq, Ord, Read, Show, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 -- Note: order of 'BuildStyle' and 'MemoryOrDisk' matters for 'Semigroup' / 'Monoid' instances
 
@@ -1049,7 +1040,7 @@ type ElaboratedReadyPackage = GenericReadyPackage ElaboratedConfiguredPackage
 -- | Specific targets within a package or component to act on e.g. to build,
 -- haddock or open a repl.
 data ComponentTarget = ComponentTarget ComponentName SubComponentTarget
-  deriving (Eq, Ord, Show, Read, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 instance Binary ComponentTarget
 instance Structured ComponentTarget
@@ -1138,7 +1129,7 @@ data SetupScriptStyle
     SetupNonCustomExternalLib
   | -- | Non-Custom/Hooks build type: Cabal provides the Setup.hs CLI internally.
     SetupNonCustomInternalLib
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary SetupScriptStyle
 instance Structured SetupScriptStyle
@@ -1160,7 +1151,7 @@ data SetupCliVersion
   | -- | Use the Cabal library version picked by the solver to provide
     -- the Setup CLI.
     ExternalCabalLib !Version
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 instance Binary SetupCliVersion
 instance Structured SetupCliVersion

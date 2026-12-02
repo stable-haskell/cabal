@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 
 -- | Fine-grained package dependencies
@@ -62,7 +61,7 @@ data Component =
   | ComponentTest   UnqualComponentName
   | ComponentBench  UnqualComponentName
   | ComponentSetup
-  deriving (Read, Show, Eq, Ord, Generic)
+  deriving (Show, Eq, Ord, Generic)
 
 instance Binary Component
 instance Structured Component
@@ -85,7 +84,7 @@ type ComponentDep a = (Component, a)
 -- dependencies for each named component within a package.
 --
 newtype ComponentDeps a = ComponentDeps { unComponentDeps :: Map Component a }
-  deriving (Read, Show, Functor, Eq, Ord, Generic)
+  deriving (Show, Functor, Eq, Ord, Generic)
 
 instance Semigroup a => Monoid (ComponentDeps a) where
   mempty = ComponentDeps Map.empty
@@ -100,11 +99,7 @@ instance Foldable ComponentDeps where
 instance Traversable ComponentDeps where
   traverse f = fmap ComponentDeps . traverse f . unComponentDeps
 
-#ifdef __MHS__
-instance (Binary a, Show a, Read a) => Binary (ComponentDeps a)
-#else
 instance Binary a => Binary (ComponentDeps a)
-#endif
 instance Structured a => Structured (ComponentDeps a)
 
 componentNameToComponent :: CN.ComponentName -> Component

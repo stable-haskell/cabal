@@ -110,12 +110,6 @@ import Distribution.Client.Errors
 import Distribution.Client.Utils
   ( makeRelativeCanonical
   )
-import qualified System.Directory as IO
-  ( canonicalizePath
-  , doesDirectoryExist
-  , doesFileExist
-  , getCurrentDirectory
-  )
 import Distribution.Deprecated.ParseUtils
   ( readPToMaybe
   )
@@ -132,6 +126,12 @@ import Distribution.Simple.Utils
 import Distribution.Utils.Path
   ( getSymbolicPath
   )
+import qualified System.Directory as IO
+  ( canonicalizePath
+  , doesDirectoryExist
+  , doesFileExist
+  , getCurrentDirectory
+  )
 import System.FilePath
   ( dropExtension
   , dropTrailingPathSeparator
@@ -146,43 +146,11 @@ import qualified System.FilePath as FilePath
   , (<.>)
   , (</>)
   )
-#ifndef __MHS__
 import Text.EditDistance
   ( defaultEditCosts
   , restrictedDamerauLevenshteinDistance
   )
-#endif
 import qualified Prelude (foldr1)
-
-#ifdef __MHS__
--- | MHS fallback for the @edit-distance@ package: plain Levenshtein
--- distance (dynamic programming, quadratic in the input lengths, which
--- is fine for short target names).
-defaultEditCosts :: ()
-defaultEditCosts = ()
-
-restrictedDamerauLevenshteinDistance :: () -> String -> String -> Int
-restrictedDamerauLevenshteinDistance _ = levDist
-  where
-    levDist :: String -> String -> Int
-    levDist xs ys = table !! lx !! ly
-      where
-        lx = length xs
-        ly = length ys
-        table =
-          [ [ dist i j | j <- [0 .. ly] ]
-          | i <- [0 .. lx]
-          ]
-        dist 0 j = j
-        dist i 0 = i
-        dist i j =
-          minimum
-            [ table !! (i - 1) !! j + 1
-            , table !! i !! (j - 1) + 1
-            , table !! (i - 1) !! (j - 1)
-                + if xs !! (i - 1) == ys !! (j - 1) then 0 else 1
-            ]
-#endif
 
 -- ------------------------------------------------------------
 
@@ -232,17 +200,17 @@ data TargetSelector
       PackageName
       (Either UnqualComponentName ComponentName)
       SubComponentTarget
-  deriving (Eq, Ord, Show, Read, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 -- | Does this 'TargetPackage' selector arise from syntax referring to a
 -- package in the current directory (e.g. @tests@ or no giving no explicit
 -- target at all) or does it come from syntax referring to a package name
 -- or location.
 data TargetImplicitCwd = TargetImplicitCwd | TargetExplicitNamed
-  deriving (Eq, Ord, Show, Read, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 data ComponentKind = LibKind | FLibKind | ExeKind | TestKind | BenchKind
-  deriving (Eq, Ord, Enum, Show, Read)
+  deriving (Eq, Ord, Enum, Show)
 
 type ComponentKindFilter = ComponentKind
 
@@ -256,7 +224,7 @@ data SubComponentTarget
   | -- | A specific file within a component. Note that this does not carry the
     -- file extension.
     FileTarget FilePath
-  deriving (Eq, Ord, Show, Read, Generic)
+  deriving (Eq, Ord, Show, Generic)
 
 instance Binary SubComponentTarget
 instance Structured SubComponentTarget

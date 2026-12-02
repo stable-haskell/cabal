@@ -17,13 +17,7 @@ module Distribution.Compat.CopyFile
 import Distribution.Compat.Prelude
 import Prelude ()
 
-#ifdef __MHS__
--- Strict bytes only: lazy 'BSL.hGetContents' needs 'hGetSome',
--- which MicroHs does not implement.
-import qualified Data.ByteString as BS
-#else
 import qualified Data.ByteString.Lazy as BSL
-#endif
 import System.Directory
   ( doesFileExist
   )
@@ -65,11 +59,13 @@ import System.Posix.Files
 
 import Control.Exception
          ( bracketOnError )
+import Data.Bits ((.|.))
+import Distribution.Compat.Internal.MhsPosix (mhsChmod, mhsPathMode)
+import qualified Data.ByteString as BS
 import System.IO.Error
          ( ioeSetLocation )
 import System.Directory
-  ( addFileMode
-  , renameFile
+  ( renameFile
   , removeFile
   )
 import Distribution.Compat.Internal.TempFile
@@ -102,11 +98,14 @@ addFileMode name m = do
   o <- fileMode <$> getFileStatus name
   setFileMode name (m .|. o)
 #elif defined(__MHS__) || defined(MHS)
--- MHS lacks @unix@, but the Compat.Directory POSIX seam provides the
--- same OR-ing primitive over its own FFI, so installed files and
--- executables get the same permissions as on GHC.
-setFileOrdinary   path = addFileMode path 0o644 -- file perms -rw-r--r--
-setFileExecutable path = addFileMode path 0o755 -- file perms -rwxr-xr-x
+-- Preserve existing mode bits when making installed files accessible.
+setFileOrdinary   path = addFileMode path 0o644
+setFileExecutable path = addFileMode path 0o755
+
+addFileMode :: FilePath -> Int -> IO ()
+addFileMode path mode = do
+  oldMode <- mhsPathMode path
+  mhsChmod path (mode .|. oldMode)
 #else
 setFileOrdinary   _ = return ()
 setFileExecutable _ = return ()
@@ -214,13 +213,6 @@ filesEqual f1 f2 = do
         if s1 /= s2
           then return False
           else do
-#ifdef __MHS__
-            -- Strict bytes: lazy 'BSL.hGetContents' needs 'hGetSome',
-            -- which MicroHs does not implement.
-            c1 <- BS.hGetContents h1
-            c2 <- BS.hGetContents h2
-#else
             c1 <- BSL.hGetContents h1
             c2 <- BSL.hGetContents h2
-#endif
             return $! c1 == c2

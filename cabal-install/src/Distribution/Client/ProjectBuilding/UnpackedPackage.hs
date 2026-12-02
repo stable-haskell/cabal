@@ -116,20 +116,11 @@ import qualified Data.List.NonEmpty as NE
 import Control.Concurrent.STM (TVar, atomically, modifyTVar)
 import Control.Exception (ErrorCall, Handler (..), SomeAsyncException, assert, catches, onException)
 import Data.IORef (newIORef, readIORef, writeIORef)
-#ifndef __MHS__
 import GHC.Clock (getMonotonicTime)
-#endif
-#ifdef __MHS__
-import System.CPUTime (getCPUTime)
-#endif
 import System.Directory (canonicalizePath, createDirectoryIfMissing)
 import System.FilePath (takeDirectory, (<.>), (</>))
 import System.IO (Handle, IOMode (AppendMode), withFile)
-#ifdef __MHS__
-type SemaphoreIdentifier = String
-#else
 import System.Semaphore (SemaphoreIdentifier)
-#endif
 import Text.Printf (printf)
 
 import GHC.Stack
@@ -138,10 +129,6 @@ import Web.Browser (openBrowser)
 #endif
 
 #ifdef __MHS__
--- | MHS fallback for 'GHC.Clock.getMonotonicTime', via CPU time.
-getMonotonicTime :: IO Double
-getMonotonicTime = (/ 1e12) . fromIntegral <$> getCPUTime
-
 -- | MHS fallback for @open-browser@: print the URL instead of opening it.
 openBrowser :: String -> IO Bool
 openBrowser url = putStrLn url >> return True

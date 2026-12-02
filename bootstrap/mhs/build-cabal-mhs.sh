@@ -5,6 +5,7 @@
 #   bootstrap/mhs/build-cabal-mhs.sh [toolchain|build|test|all]
 #
 # Environment variables:
+#   MHS_COMMIT     MicroHs revision with real Generic derivation and the Wave 3 base changes
 #   MHS_PREFIX     Installation directory for MicroHs + packages (default: $HOME/.mcabal)
 #   MHS_SRC_DIR    Checkout directory for stable-haskell/MicroHs (default: _build/mhs-src)
 #   MHS_CACHE_DIR  Directory for staged .mhscache checkpoints (default: _build/mhs-cache)
@@ -15,7 +16,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-MHS_COMMIT="ea8b25df"
+MHS_COMMIT="${MHS_COMMIT:-ea8b25df}"
 MHS_VERSION="0.17.3.0"
 MHS_PREFIX="${MHS_PREFIX:-$HOME/.mcabal}"
 MHS_SRC_DIR="${MHS_SRC_DIR:-$REPO_ROOT/_build/mhs-src}"

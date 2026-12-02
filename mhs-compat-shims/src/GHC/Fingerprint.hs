@@ -4,8 +4,9 @@ module GHC.Fingerprint (Fingerprint (..), fingerprintData, fingerprintString) wh
 
 import Control.Exception (bracket)
 import Data.Bits (shiftR, (.&.))
+import qualified Data.ByteString as BS
 import Data.Char (ord)
-import Data.Word (Word8, Word64)
+import Data.Word (Word64, Word8)
 import Foreign.Marshal.Array (allocaArray, withArray)
 import Foreign.Ptr (Ptr, castPtr)
 import Foreign.Storable (peekElemOff, poke)
@@ -15,7 +16,6 @@ import System.IO (hClose, openTempFile)
 import System.IO.Error (catchIOError)
 import System.IO.MD5 (MD5CheckSum, md5File)
 import System.IO.Unsafe (unsafePerformIO)
-import qualified Data.ByteString as BS
 
 data Fingerprint = Fingerprint !Word64 !Word64 deriving (Eq, Ord)
 
@@ -41,13 +41,14 @@ md5TempFile bs = do
   bracket
     (openTempFile tmpdir "cabal-md5")
     (\(path, h) -> (hClose h `catchIOError` \_ -> pure ()) >> removeFile path)
-    (\(path, h) -> do
+    ( \(path, h) -> do
         BS.hPut h bs
         hClose h
         mcs <- md5File path
         case mcs of
           Nothing -> ioError (userError "GHC.Fingerprint.fingerprintData: md5File failed")
-          Just cs -> checksumToFingerprint cs)
+          Just cs -> checksumToFingerprint cs
+    )
 
 -- | Convert a runtime checksum to a 'Fingerprint' by reading out its 16
 -- digest bytes in order.

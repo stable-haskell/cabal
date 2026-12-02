@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE TypeFamilies #-}
@@ -94,14 +93,10 @@ import Control.Concurrent.STM (TVar, newTVarIO)
 import Control.Exception (handle, try)
 import Data.Either (isLeft)
 import qualified Distribution.Client.IndexUtils as IndexUtils
-import System.Directory (doesDirectoryExist, doesFileExist, renameDirectory)
 import Distribution.Simple.PackageIndex (InstalledPackageIndex)
+import System.Directory (doesDirectoryExist, doesFileExist, renameDirectory)
 import System.FilePath (makeRelative, normalise, takeDirectory, takeFileName, (<.>), (</>))
-#ifdef __MHS__
-type SemaphoreIdentifier = String
-#else
 import System.Semaphore (SemaphoreIdentifier)
-#endif
 
 import Distribution.Client.Errors
 import Distribution.Simple.Flag (fromFlagOrDefault)

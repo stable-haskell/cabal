@@ -107,14 +107,12 @@ module Distribution.Client.ProjectPlanning
   ) where
 
 import Distribution.Client.Compat.Prelude
-{- FOURMOLU_DISABLE -}
+import Distribution.Utils.LogProgress
 import Text.PrettyPrint
   ( colon
   , comma
   , fsep
-#ifndef __MHS__
   , hang
-#endif
   , punctuate
   , quotes
   , render
@@ -123,8 +121,6 @@ import Text.PrettyPrint
   , ($$)
   , ($+$)
   )
-{- FOURMOLU_ENABLE -}
-import Distribution.Utils.LogProgress
 import Prelude ()
 
 import Distribution.Client.Config
@@ -269,9 +265,9 @@ import qualified Data.Set as Set
 import qualified Data.Text as Text
 import Data.Traversable (mapAccumM)
 import Distribution.Client.Errors
-import System.Directory (getCurrentDirectory)
 import Distribution.Solver.Types.ProjectConfigPath
 import GHC.Stack (HasCallStack)
+import System.Directory (getCurrentDirectory)
 import System.FilePath
 import qualified Text.PrettyPrint as Disp
 
@@ -289,21 +285,6 @@ unhashedComponentIdOf elab =
       ++ case elabComponentName elab >>= Cabal.componentNameString of
         Nothing -> ""
         Just s -> "-" ++ prettyShow s
-#ifdef __MHS__
-import Data.Monoid (Last (..))
-
-instance Binary a => Binary (Last a) where
-  put (Last x) = put x
-  get = Last <$> get
-
-instance (Binary a1, Binary a2, Binary a3, Binary a4, Binary a5, Binary a6) => Binary (a1, a2, a3, a4, a5, a6) where
-  put (x1, x2, x3, x4, x5, x6) = put x1 >> put x2 >> put x3 >> put x4 >> put x5 >> put x6
-  get = (,,,,,) <$> get <*> get <*> get <*> get <*> get <*> get
-
-instance (Binary a1, Binary a2, Binary a3, Binary a4, Binary a5, Binary a6, Binary a7) => Binary (a1, a2, a3, a4, a5, a6, a7) where
-  put (x1, x2, x3, x4, x5, x6, x7) = put x1 >> put x2 >> put x3 >> put x4 >> put x5 >> put x6 >> put x7
-  get = (,,,,,,) <$> get <*> get <*> get <*> get <*> get <*> get <*> get
-#endif
 
 -- | Check that an 'ElaboratedConfiguredPackage' actually makes
 -- sense under some 'ElaboratedSharedConfig'.

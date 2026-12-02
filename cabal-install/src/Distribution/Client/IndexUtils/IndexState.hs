@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- |
@@ -37,15 +36,7 @@ import qualified Text.PrettyPrint as Disp
 data TotalIndexState = TIS RepoIndexState (Map RepoName RepoIndexState)
   deriving (Eq, Show, Generic)
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary TotalIndexState where
-  put (TIS def m) = put def >> put m
-  get = TIS <$> get <*> get
-#else
 instance Binary TotalIndexState
-#endif
-{- FOURMOLU_ENABLE -}
 instance Structured TotalIndexState
 instance NFData TotalIndexState
 
@@ -136,21 +127,7 @@ data RepoIndexState
     IndexStateTime !Timestamp
   deriving (Eq, Generic, Show)
 
-{- FOURMOLU_DISABLE -}
-#ifdef __MHS__
-instance Binary RepoIndexState where
-  put IndexStateHead = putWord8 0
-  put (IndexStateTime t) = putWord8 1 >> put t
-  get = do
-    tag <- getWord8
-    case tag of
-      0 -> return IndexStateHead
-      1 -> IndexStateTime <$> get
-      _ -> fail "Binary RepoIndexState: invalid tag"
-#else
 instance Binary RepoIndexState
-#endif
-{- FOURMOLU_ENABLE -}
 instance Structured RepoIndexState
 instance NFData RepoIndexState
 

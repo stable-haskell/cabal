@@ -90,12 +90,12 @@ import qualified Data.Char as Char
 import qualified Data.List as List
 import qualified Data.Map as Map
 import qualified Data.Text as Text
+import qualified Distribution.Compat.Process as Process
 import System.Directory
   ( doesDirectoryExist
   , doesFileExist
   , removePathForcibly
   )
-import qualified Distribution.Compat.Process as Process
 import System.FilePath
   ( takeDirectory
   , (</>)
