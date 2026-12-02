@@ -55,7 +55,7 @@ build_toolchain() {
     echo "=== [toolchain] Self-compiling MicroHs.Main ==="
     (
       cd "$MHS_SRC_DIR"
-      ./bin/mhs -z -i -imhs -isrc -ilib -ilib/libmhs MicroHs.Main -ogenerated/mhs-patched.c
+      MHSDIR=. ./bin/mhs -z -a -a"$MHS_PREFIX/mhs-$MHS_VERSION" -i -imhs -isrc -ilib/libmhs MicroHs.Main -ogenerated/mhs-patched.c
       cc -Wall -O3 -DHEAP_CELLS=350000000 -DSTACK_SIZE=32000000 \
         -Isrc/runtime -Isrc/runtime/unix \
         src/runtime/main.c src/runtime/eval.c generated/mhs-patched.c \

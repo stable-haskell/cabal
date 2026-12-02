@@ -345,7 +345,7 @@ import Control.Exception (bracket, bracketOnError, finally)
 import qualified Data.ByteString.Lazy as LBS
 import System.Directory (getTemporaryDirectory, removeFile)
 import System.Exit (ExitCode (..))
-import System.IO (Handle, IOMode (..), SeekMode (AbsoluteSeek), hClose, hPutStr, hSeek, openBinaryTempFile, openFile, openTempFile)
+import System.IO (SeekMode (AbsoluteSeek), hClose, hPutStr, hSeek, openBinaryTempFile, openTempFile)
 import System.Process hiding (proc)
 import qualified System.Process as Process
 
@@ -431,7 +431,7 @@ captureProcess cp staged = do
         BinaryInput input -> stage openBinaryTempFile (`LBS.hPutStr` input) action
       stage open writeInput action =
         bracket (open tmpDir "cabal-captured-in") closeAndRemove $ \(_, handle) -> do
-          writeInput handle
+          _ <- writeInput handle
           hSeek handle AbsoluteSeek 0
           action (UseHandle handle)
   bracketOnError (openOutput "cabal-captured-out") closeAndRemove $ \(outTmp, outH) ->
