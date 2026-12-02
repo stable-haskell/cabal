@@ -18,7 +18,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-MHS_COMMIT="${MHS_COMMIT:-ea8b25df}"
+MHS_COMMIT="${MHS_COMMIT:-4be0a3cd}"
 MHS_VERSION="0.17.3.0"
 MHS_PREFIX="${MHS_PREFIX:-$HOME/.mcabal}"
 MHS_SRC_DIR="${MHS_SRC_DIR:-$REPO_ROOT/_build/mhs-src}"
