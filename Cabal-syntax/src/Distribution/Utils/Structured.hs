@@ -45,7 +45,11 @@ module Distribution.Utils.Structured
   , structuredDecodeFileOrFail
 
     -- * Structured class
+#ifdef __MHS__
+  , Structured (..)
+#else
   , Structured (structure)
+#endif
   , MD5
   , structureHash
   , structureBuilder
