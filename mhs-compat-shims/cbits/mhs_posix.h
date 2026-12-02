@@ -22,6 +22,7 @@
 int mhs_path_kind(const char *path, int follow);
 int mhs_create_exclusive(const char *path, mode_t mode);
 int mhs_path_mode(const char *path, long *mode);
+int mhs_path_mtime(const char *path, long *mtime_sec);
 
 /* libc function used through a bare foreign import */
 int chmod(const char *path, mode_t mode);

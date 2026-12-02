@@ -1,5 +1,8 @@
+{-# LANGUAGE CPP #-}
+
 module Distribution.Compat.Time
   ( ModTime
+  , getModificationTime
   , getModTime
   , getFileAge
   , getCurTime
@@ -9,10 +12,20 @@ where
 import Distribution.Compat.Prelude
 import Prelude ()
 
-import System.Directory (getModificationTime)
-
+#ifdef __MHS__
+import Data.Time (UTCTime, diffUTCTime, getCurrentTime)
+import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, posixDayLength, posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
+import Distribution.Compat.Internal.MhsPosix (mhsPathMtime)
+#else
 import Data.Time (diffUTCTime, getCurrentTime)
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, posixDayLength, utcTimeToPOSIXSeconds)
+import System.Directory (getModificationTime)
+#endif
+
+#ifdef __MHS__
+getModificationTime :: FilePath -> IO UTCTime
+getModificationTime = fmap (posixSecondsToUTCTime . fromIntegral) . mhsPathMtime
+#endif
 
 -- | File's modification time, represented
 -- internally as a 64-bit unsigned integer in the Windows UTC format.

@@ -253,6 +253,7 @@ import Data.Kind
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime)
 import qualified Data.Version as DV
 import Distribution.Compat.Process (proc)
+import Distribution.Compat.Time (getModificationTime)
 import Foreign.C.Error (Errno (..), ePIPE)
 import qualified GHC.IO.Exception as GHC
 import GHC.Stack (HasCallStack)
@@ -274,7 +275,6 @@ import System.Directory
   , createDirectory
   , doesDirectoryExist
   , doesFileExist
-  , getModificationTime
   , getPermissions
   , getTemporaryDirectory
   , listDirectory

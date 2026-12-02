@@ -114,6 +114,7 @@ import Distribution.Utils.Structured
   , structuredEncodeFile
   )
 
+import Distribution.Compat.Time (getModificationTime)
 import qualified Distribution.Types.BuildInfo.Lens as BI (buildInfo)
 import Distribution.Types.LocalBuildConfig as LBC
 import Distribution.Types.TargetInfo
@@ -131,7 +132,7 @@ import Data.Monoid (Ap (..))
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 
-import System.Directory (doesFileExist, getModificationTime)
+import System.Directory (doesFileExist)
 import qualified System.FilePath as FilePath
 
 --------------------------------------------------------------------------------

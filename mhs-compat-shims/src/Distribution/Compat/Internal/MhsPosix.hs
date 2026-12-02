@@ -13,6 +13,7 @@ module Distribution.Compat.Internal.MhsPosix
   ( MhsPathKind (..)
   , mhsPathKind
   , mhsPathMode
+  , mhsPathMtime
   , mhsChmod
   , mhsCreateExclusive
   ) where
@@ -38,6 +39,8 @@ data MhsPathKind
 foreign import ccall "mhs_posix.h mhs_path_kind" c_path_kind
   :: CString -> CInt -> IO CInt
 foreign import ccall "mhs_posix.h mhs_path_mode" c_path_mode
+  :: CString -> Ptr CLong -> IO CInt
+foreign import ccall "mhs_posix.h mhs_path_mtime" c_path_mtime
   :: CString -> Ptr CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_create_exclusive" c_createExclusive
   :: CString -> CInt -> IO CInt
@@ -70,6 +73,14 @@ mhsPathMode fp =
     alloca $ \pmode -> do
       throwErrnoIfMinus1_ "mhsPathMode" (c_path_mode cfp pmode)
       fromIntegral <$> peek pmode
+
+-- | File modification time in whole seconds since the POSIX epoch.
+mhsPathMtime :: FilePath -> IO Integer
+mhsPathMtime fp =
+  withCAString fp $ \cfp ->
+    alloca $ \pmtime -> do
+      throwErrnoIfMinus1_ "mhsPathMtime" (c_path_mtime cfp pmtime)
+      fromIntegral <$> peek pmtime
 
 -- | Set raw permission bits, as for @chmod@.
 mhsChmod :: FilePath -> Int -> IO ()
@@ -137,6 +148,10 @@ mhsPathMode fp = do
     (if readable p then 0o444 else 0)
       .|. (if writable p then 0o222 else 0)
       .|. (if executable p then 0o111 else 0)
+
+-- | Placeholder for GHC builds (unused; GHC calls 'System.Directory.getModificationTime').
+mhsPathMtime :: FilePath -> IO Integer
+mhsPathMtime _ = pure 0
 
 -- | Set permission bits (owner bits only, as for 'setPermissions').
 mhsChmod :: FilePath -> Int -> IO ()

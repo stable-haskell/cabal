@@ -35,6 +35,13 @@ int mhs_path_mode(const char *path, long *mode)
   return -1;
 }
 
+int mhs_path_mtime(const char *path, long *mtime_sec)
+{
+  (void) path; (void) mtime_sec;
+  errno = ENOSYS;
+  return -1;
+}
+
 int mhs_create_exclusive(const char *path, int mode)
 {
   (void) path; (void) mode;
@@ -100,6 +107,21 @@ mhs_path_mode(const char *path, long *mode)
     return -1;
   }
   *mode = (long) st.st_mode;
+  return 0;
+}
+
+/* Fetch the modification time (whole seconds since the POSIX epoch) of @path@.
+ * Returns 0 on success, -1 with errno set.
+ */
+int
+mhs_path_mtime(const char *path, long *mtime_sec)
+{
+  struct stat st;
+
+  if (stat(path, &st) != 0) {
+    return -1;
+  }
+  *mtime_sec = (long) st.st_mtime;
   return 0;
 }
 
