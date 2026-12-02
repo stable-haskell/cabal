@@ -398,3 +398,16 @@ diff --git a/Data/Foldable1.hs b/Data/Foldable1.hs
  import Data.List.NonEmpty (NonEmpty (..))
  import Data.Maybe
  import Data.Semigroup
+diff --git a/Data/STRef.hs b/Data/STRef.hs
+--- a/Data/STRef.hs
++++ b/Data/STRef.hs
+@@ -10,6 +10,9 @@ import Data.Typeable
+ newtype STRef s a = R (IORef a)
+   deriving (Typeable)
+ 
++instance Eq (STRef s a) where
++  R a == R b = a == b
++
+ newSTRef :: forall s a . a -> ST s (STRef s a)
+ newSTRef a = ST (R <$> newIORef a)
+ 
