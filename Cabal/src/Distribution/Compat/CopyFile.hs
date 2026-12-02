@@ -169,9 +169,8 @@ openCopyTarget dir = getProcessID >>= \pid -> go (show pid) (0 :: Int)
 -- Content is copied with strict 'Data.ByteString' handles: both
 -- 'BS.readFile' (via 'openBinaryFile' plus raw 'c_readb') and 'BS.hPut'
 -- (via raw 'c_writeb') bypass the UTF-8 transducer that text-mode
--- 'System.IO' handles wrap around every handle, so arbitrary bytes
--- round-trip unchanged. (Lazy 'BSL.hGetContents' is unusable here:
--- it needs 'hGetSome', which MicroHs does not implement.)
+-- MicroHs uses for text-mode handles, so arbitrary bytes round-trip
+-- unchanged.
 copyFile fromFPath toFPath =
   copy
     `catchIO` (\ioe -> throwIO (ioeSetLocation ioe "copyFile"))

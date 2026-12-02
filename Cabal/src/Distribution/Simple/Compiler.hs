@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 
 -- |
@@ -271,37 +270,25 @@ newtype TargetName = TargetName String
 renderTargetName :: TargetName -> String
 renderTargetName (TargetName name) = name
 
-{- FOURMOLU_DISABLE -}
 parseTargetName :: String -> Either String TargetName
 parseTargetName name
   | null name = Left "target name is empty"
   | length name > 255 = Left "target name exceeds the 255-character filesystem component limit"
   | not (all safeChar name) = Left "target name contains an unsafe character"
   | not (hasAlphaNumEndpoints name) = Left "target name must begin and end with a letter or digit"
-#ifdef __MHS__
   | any (\p -> p == "" || p == "." || p == "..") (splitOn "-" name) = Left "target name contains an empty or dot path component"
-#else
-  | any (`elem` ["", ".", ".."]) (splitOn "-" name) = Left "target name contains an empty or dot path component"
-#endif
   | otherwise = Right (TargetName name)
   where
-#ifdef __MHS__
-    -- MicroHs treats string literals as overloaded, so `elem` over literals
-    -- fails to resolve; spell out the comparisons (identical semantics).
     safeChar c = isAscii c && (isAlphaNum c || c == '_' || c == '.' || c == '-')
-#else
-    safeChar c = isAscii c && (isAlphaNum c || c `elem` "_.-")
-#endif
     hasAlphaNumEndpoints [] = False
-    hasAlphaNumEndpoints (firstChar:rest) = isAlphaNum firstChar && lastIsAlphaNum firstChar rest
+    hasAlphaNumEndpoints (firstChar : rest) = isAlphaNum firstChar && lastIsAlphaNum firstChar rest
     lastIsAlphaNum lastChar [] = isAlphaNum lastChar
-    lastIsAlphaNum _ (nextChar:rest) = lastIsAlphaNum nextChar rest
+    lastIsAlphaNum _ (nextChar : rest) = lastIsAlphaNum nextChar rest
     splitOn sep = foldr step [""]
       where
-        step c (x:xs) | [c] == sep = "" : x : xs
-        step c (x:xs) = (c:x) : xs
+        step c (x : xs) | [c] == sep = "" : x : xs
+        step c (x : xs) = (c : x) : xs
         step _ [] = []
-{- FOURMOLU_ENABLE -}
 
 -- | Return the canonical target identity, validating new-protocol metadata.
 -- Older compilers retain their full Target platform string where available,
@@ -735,22 +722,16 @@ profilingDynamicSupportedOrUnknown comp =
   profilingDynamicSupported comp `elem` [Just True, Nothing]
 
 -- | Whether the selected profiling target includes a debug RTS variant.
-{- FOURMOLU_DISABLE -}
 profilingDebugSupported :: Compiler -> Maybe Bool
 profilingDebugSupported comp
   | compilerTargetsProfiling comp
   , GHC <- compilerFlavor comp
   , compilerVersion comp >= mkVersion [9, 10, 1] =
       case Map.lookup "RTS ways" (compilerProperties comp) of
-#ifdef __MHS__
         Just ways -> Just (any (\w -> w == "debug" || w == "thr_debug") (words ways))
-#else
-        Just ways -> Just (any (`elem` words ways) ["debug", "thr_debug"])
-#endif
         Nothing -> Just False
   | compilerTargetsProfiling comp = Nothing
   | otherwise = Just False
-{- FOURMOLU_ENABLE -}
 
 -- | Is the compiler distributed with dynamic libraries
 dynamicSupported :: Compiler -> Maybe Bool

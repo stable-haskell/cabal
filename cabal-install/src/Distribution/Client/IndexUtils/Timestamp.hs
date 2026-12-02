@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -30,17 +29,7 @@ import qualified Text.PrettyPrint as Disp
 
 -- | UNIX timestamp (expressed in seconds since unix epoch, i.e. 1970).
 data Timestamp = NoTimestamp | TS Int64
-#ifdef __MHS__
-  -- MicroHs cannot derive 'NFData' (no Generic-based default method),
-  -- so spell out the trivial instance.
-  deriving (Eq, Ord, Show, Generic)
-
-instance NFData Timestamp where
-  rnf NoTimestamp = ()
-  rnf (TS t) = rnf t
-#else
   deriving (Eq, Ord, NFData, Show, Generic)
-#endif
 
 epochTimeToTimestamp :: Int64 -> Timestamp
 epochTimeToTimestamp = TS

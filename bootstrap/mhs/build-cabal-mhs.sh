@@ -9,6 +9,7 @@
 #   MHS_GHC_COMPAT_SRC  Source directory for the stage1 ghc-compat overlay (optional if installed)
 #   MHS_PREFIX     Installation directory for MicroHs + packages (default: $HOME/.mcabal)
 #   MHS_SRC_DIR    Checkout directory for stable-haskell/MicroHs (default: _build/mhs-src)
+#   ALEX          Alex executable (default: alex on PATH)
 #   MHS_CACHE_DIR  Directory for staged .mhscache checkpoints (default: _build/mhs-cache)
 #   ARTIFACT_DIR   Output directory for the linked cabal binary (default: _build/artifacts)
 
@@ -163,6 +164,18 @@ build_cabal_mhs() {
 
   local active_cache="$MHS_CACHE_DIR/active.mhscache"
   local last_good="$MHS_CACHE_DIR/last-good.mhscache"
+  local lexer="$MHS_AUTOGEN_DIR/Distribution/Fields/Lexer.hs"
+  mkdir -p "$(dirname "$lexer")"
+  (
+    local generated
+    generated="$(mktemp "${lexer}.XXXXXX")"
+    trap 'rm -f "$generated"' EXIT
+    "${ALEX:-alex}" -o "$generated" Cabal-syntax/src/Distribution/Fields/Lexer.x
+    if ! cmp -s "$generated" "$lexer"; then
+      rm -f "$active_cache" "$last_good" "$MHS_CACHE_DIR"/stage*.done
+      mv "$generated" "$lexer"
+    fi
+  )
 
   local flags=(
     -v
@@ -276,7 +289,7 @@ run_smoke_tests() {
   fi
   "$MHS_BIN" +RTS -H350M -K32M -RTS \
     "-CR$active_cache" \
-    -iCabal-syntax/src -iCabal/src -iCabal/tests \
+    -iCabal-syntax/src -iCabal/src -iCabal/tests "-i$MHS_AUTOGEN_DIR" \
     -ICabal-syntax/src -ICabal/src -Imhs-compat-shims/cbits \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \

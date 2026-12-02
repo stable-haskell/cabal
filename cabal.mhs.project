@@ -10,20 +10,14 @@
 --   ('Distribution.Client.Errors');
 -- * opening a browser prints the URL instead of using open-browser;
 -- * password prompts use @stty@ through the compatibility shim instead
---   of the echo package;
--- * @Distribution.Fields.Lexer@ is used from its pregenerated form
---   (regenerating it requires alex, and without GHC-specific extensions,
---   i.e. WITHOUT @alex -g@).
+--   of the echo package.
+--
+-- The bootstrap script generates Distribution.Fields.Lexer from Lexer.x
+-- into MHS_AUTOGEN_DIR using alex without -g. Cabal builds preprocess the
+-- same source via the alex build-tool dependency.
 --
 -- The generated SPDX and Extension enumerations are intentionally left
 -- unpruned.
---
--- NOTE: the pregenerated lexer is checked in as
--- @Cabal-syntax/src/Distribution/Fields/Lexer.hs@ (alex 3.5.4.2,
--- WITHOUT @-g@), so the GHC side of this project builds end to end.
--- The @.x@ source remains authoritative; regenerate it from
--- @Cabal-syntax/@ with @alex src/Distribution/Fields/Lexer.x@
--- @-o src/Distribution/Fields/Lexer.hs@ (without @-g@).
 --
 -- CPP macro convention: MicroHs defines @__MHS__@ itself, so @__MHS__@ is
 -- the canonical macro; a manual @-DMHS@ flag is accepted as a fallback.

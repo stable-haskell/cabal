@@ -206,8 +206,6 @@ copyBack fp h = do
   exists <- doesFileExist fp
   if not exists
     then pure Nothing
-    -- Strict bytes: lazy 'LBS.readFile' needs 'hGetSome', which
-    -- MicroHs does not implement.
 #ifdef __MHS__
     -- The destination handle may be in text mode (e.g. a build log
     -- opened with 'withFile'), where @c_writeb@ falls back to
