@@ -232,3 +232,86 @@ index 5d12e0b..d3ce7a7 100644
 +removePathForcibly :: FilePath -> IO ()
 +removePathForcibly path = removeTree path `catchIOError` \err ->
 +  unless (isDoesNotExistError err) (ioError err)
+diff --git a/System/IO/Open.hs b/System/IO/Open.hs
+--- a/System/IO/Open.hs
++++ b/System/IO/Open.hs
+@@ -2,6 +2,7 @@
+   stdin, stdout, stderr,
+   openFileM,
+   openBinaryFileM,
++  openExclusiveBinaryFile,
+   ) where
+ import qualified Prelude()              -- do not import Prelude
+ import Primitives(ForeignPtr, IO)
+@@ -68,3 +69,13 @@
+   case mf of
+     Nothing -> return Nothing
+     Just p -> do { q <- c_add_FILE p; Just <$> mkHandle fn q (ioModeToHMode m) }
++
++openExclusiveBinaryFile :: FilePath -> IO (Maybe Handle)
++openExclusiveBinaryFile path =
++  withCAString path $ \cp -> withCAString "w+bx" $ \cm -> do
++    file <- c_fopen cp cm
++    if file == nullPtr
++      then return Nothing
++      else do
++        bfile <- c_add_FILE file
++        Just <$> mkHandle path bfile HReadWrite
+diff --git a/System/IO.hs b/System/IO.hs
+--- a/System/IO.hs
++++ b/System/IO.hs
+@@ -3,6 +3,7 @@
+ module System.IO(
+   module System.IO.Base,
+   readIO,
++  openBinaryTempFileWithDefaultPermissions,
+   readLn,
+   fixIO, FixIOException,
+   Newline(..),
+@@ -25,16 +26,19 @@
+   ) where
+ import qualified Prelude()              -- do not import Prelude
+ import MiniPrelude
++import Control.Applicative (Alternative(..))
+ import Control.Concurrent.MVar
+ import Control.Exception
+ import Control.Monad.Fix
+ import Data.Bounded
+ import Data.IORef
++import Foreign.C.Error
+ import Mhs.Builtin
+ import System.IO.Base
+ import System.IO.Error
+ import System.IO.Unsafe(unsafeInterleaveIO)
+ import System.IO_Handle
++import System.IO.Open (openExclusiveBinaryFile)
+ import Text.Read
+ 
+ readLn :: Read a => IO a
+@@ -173,3 +177,26 @@
+ -- XXX This currently does nothing.
+ hReady :: Handle -> IO Bool
+ hReady _ = return False
++
++instance Alternative IO where
++  empty = ioError (userError "mzero")
++  a <|> b = a `catchIOError` \_ -> b
++
++-- Exclusive creation applies the process umask and avoids a separate
++-- existence check before opening the new file.
++openBinaryTempFileWithDefaultPermissions :: FilePath -> String -> IO (FilePath, Handle)
++openBinaryTempFileWithDefaultPermissions directory template
++  | any (== '/') template = ioError (userError "openBinaryTempFile: invalid template")
++  | otherwise = create 0
++  where
++    create :: Int -> IO (FilePath, Handle)
++    create n = do
++      let path = directory ++ "/" ++ template ++ "." ++ show n
++      opened <- openExclusiveBinaryFile path
++      case opened of
++        Just handle -> return (path, handle)
++        Nothing -> do
++          errno <- getErrno
++          if errno == eEXIST
++            then create (n + 1)
++            else ioError (errnoToIOError "openBinaryTempFile" errno Nothing (Just path))
