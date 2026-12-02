@@ -23,16 +23,11 @@ import System.IO (Handle, openBinaryTempFile, openBinaryTempFileWithDefaultPermi
 #endif
 import System.IO.Error (isAlreadyExistsError)
 import System.IO.Unsafe (unsafePerformIO)
-#ifdef __MHS__
-import System.IO.Error (IOError, alreadyExistsErrorType, mkIOError)
-#endif
 
 #ifdef __MHS__
-import System.Directory
-  ( createFileExclusively
-  , createPrivateDirectory
-  , removeFile
-  )
+import Distribution.Compat.Internal.MhsPosix (mhsChmod, mhsCreateExclusive)
+import System.Directory (createDirectory, removeFile)
+import System.IO.Error (IOError)
 #else
 import System.Posix.Internals (c_getpid)
 #if defined(mingw32_HOST_OS) || defined(ghcjs_HOST_OS)
@@ -62,7 +57,7 @@ openNewBinaryFile = openBinaryTempFileWithDefaultPermissions
 #ifdef __MHS__
 -- MicroHs 'System.IO' has no temporary-file primitives; they are
 -- implemented here on top of 'openFile'/'openBinaryFile' with
--- atomically-created files (see 'createFileExclusively') and
+-- atomically-created files (see 'mhsCreateExclusive') and
 -- per-process counters (see 'tempDirectoryCounter').
 openTempFile :: FilePath -> String -> IO (FilePath, Handle)
 openTempFile = openTempFileWith openFile
@@ -82,7 +77,7 @@ openTempFileWith open dir template = do
         -- (a regular file, a directory, or a live or dangling symlink)
         -- already exists at the path, closing both the check-then-open
         -- race between processes and the symlink plant.
-        created <- createFileExclusively path 0o600
+        created <- mhsCreateExclusive path 0o600
         if not created
           then findTemp
           else do
@@ -131,12 +126,7 @@ tempDirectoryCounter = unsafePerformIO $ newIORef 0
 
 mkPrivateDir :: String -> IO ()
 #ifdef __MHS__
--- Atomic with the requested mode (no chmod window).
-mkPrivateDir s = do
-  created <- createPrivateDirectory s 0o700
-  if created
-    then pure ()
-    else ioError (mkIOError alreadyExistsErrorType "createDirectory" Nothing (Just s))
+mkPrivateDir s = createDirectory s >> mhsChmod s 0o700
 #elif defined(mingw32_HOST_OS) || defined(ghcjs_HOST_OS)
 mkPrivateDir s = createDirectory s
 #else

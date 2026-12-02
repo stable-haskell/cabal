@@ -60,7 +60,9 @@ build_toolchain() {
     "$MHS_BIN" --version
   else
     echo "=== [toolchain] Building MicroHs $MHS_VERSION ($MHS_COMMIT) ==="
-    rm -rf "$MHS_SRC_DIR"
+    # Clear any pre-existing package registry from a partial cache restore
+    # so stale .pkg files built against an older base are never reused.
+    rm -rf "$MHS_PREFIX/mhs-$MHS_VERSION" "$MHS_SRC_DIR"
     mkdir -p "$(dirname "$MHS_SRC_DIR")"
     git clone https://github.com/stable-haskell/MicroHs.git "$MHS_SRC_DIR"
     git -C "$MHS_SRC_DIR" checkout "$MHS_COMMIT"
