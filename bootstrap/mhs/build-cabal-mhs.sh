@@ -99,6 +99,77 @@ build_toolchain() {
       git -C "$MHS_SRC_DIR" apply --directory=lib "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
       grep -q openBinaryTempFileWithDefaultPermissions "$MHS_SRC_DIR/lib/System/IO.hs"
       cd "$MHS_SRC_DIR/lib"
+      # Minimal FTP split: keep the list/monad implementations in .Internal
+      # modules and turn Data.List / Control.Monad into thin re-export
+      # wrappers over Data.Foldable / Data.Traversable (mirroring
+      # bootstrap/mhs/pkg-overlay/base in ghc-stage1-mhs). The Prelude.hs
+      # FTP hunk and base.cabal entries come from base-compat.patch above.
+      # This makes the generalized Foldable/Traversable `length`, `mapM`,
+      # ... the canonical ones and fixes `ambiguous value` errors.
+      cp Control/Monad.hs Control/Monad/Internal.hs
+      cp Data/List.hs Data/List/Internal.hs
+      sed -i.bak 's/^module Control\.Monad(/module Control.Monad.Internal(/' Control/Monad/Internal.hs
+      sed -i.bak 's/^module Data\.List(/module Data.List.Internal(/' Data/List/Internal.hs
+      rm -f Control/Monad/Internal.hs.bak Data/List/Internal.hs.bak
+      find . -name '*.hs' \
+        -not -path './Prelude.hs' \
+        -not -path './Control/Monad.hs' \
+        -not -path './Data/List.hs' \
+        -exec sed -i.bak \
+          -e 's/^\(import[[:space:]].*\)Control\.Monad\([^.[:alnum:]_]\)/\1Control.Monad.Internal\2/g' \
+          -e 's/^\(import[[:space:]].*\)Control\.Monad$/\1Control.Monad.Internal/g' \
+          -e 's/^\(import[[:space:]].*\)Data\.List\([^.[:alnum:]_]\)/\1Data.List.Internal\2/g' \
+          -e 's/^\(import[[:space:]].*\)Data\.List$/\1Data.List.Internal/g' \
+          {} +
+      find . -name '*.hs.bak' -delete
+      cat > Control/Monad.hs <<'EOF'
+module Control.Monad
+  ( module Control.Monad.Internal
+  , mapM, mapM_, forM, forM_, sequence, sequence_, msum
+  , zipWithM, zipWithM_, foldM, foldM_, (<$!>)
+  ) where
+
+import qualified Prelude ()
+import Control.Applicative (Applicative)
+import Control.Monad.Internal hiding
+  (mapM, mapM_, forM, forM_, sequence, sequence_, msum,
+   zipWithM, zipWithM_, foldM, foldM_)
+import Data.Foldable
+  (Foldable, foldlM, forM_, mapM_, msum, sequence_, sequenceA_)
+import Data.Function (($!))
+import Data.List.Internal (zipWith)
+import Data.Traversable (forM, mapM, sequence, sequenceA)
+
+foldM :: (Foldable t, Monad m) => (b -> a -> m b) -> b -> t a -> m b
+foldM = foldlM
+
+foldM_ :: (Foldable t, Monad m) => (b -> a -> m b) -> b -> t a -> m ()
+foldM_ f z xs = void (foldlM f z xs)
+
+zipWithM :: Applicative f => (a -> b -> f c) -> [a] -> [b] -> f [c]
+zipWithM f xs ys = sequenceA (zipWith f xs ys)
+
+zipWithM_ :: Applicative f => (a -> b -> f c) -> [a] -> [b] -> f ()
+zipWithM_ f xs ys = sequenceA_ (zipWith f xs ys)
+
+infixl 4 <$!>
+
+(<$!>) :: Monad m => (a -> b) -> m a -> m b
+f <$!> action = action >>= \x -> return $! f x
+EOF
+      cat > Data/List.hs <<'EOF'
+-- Foldable and Traversable operations share their definitions with Prelude.
+module Data.List
+  ( module Data.List.Internal
+  , null, length, foldl, foldl', foldl1, foldr, foldr', foldr1, and, or, any, all, sum, product, concat, concatMap, maximum, minimum, elem, notElem, find, maximumBy, minimumBy
+  , mapAccumL, mapAccumR
+  ) where
+
+import qualified Prelude ()
+import Data.List.Internal hiding (null, length, foldl, foldl', foldl1, foldr, foldr', foldr1, and, or, any, all, sum, product, concat, concatMap, maximum, minimum, elem, notElem, find, maximumBy, minimumBy, mapAccumL, mapAccumR)
+import Data.Foldable (null, length, foldl, foldl', foldl1, foldr, foldr', foldr1, and, or, any, all, sum, product, concat, concatMap, maximum, minimum, elem, notElem, find, maximumBy, minimumBy)
+import Data.Traversable (mapAccumL, mapAccumR)
+EOF
       rm -f "$MHS_PKG_DIR/base-$MHS_VERSION.pkg"
       MHSDIR="$MHS_SRC_DIR" CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )

@@ -315,3 +315,73 @@ diff --git a/System/IO.hs b/System/IO.hs
 +          if errno == eEXIST
 +            then create (n + 1)
 +            else ioError (errnoToIOError "openBinaryTempFile" errno Nothing (Just path))
+diff --git a/Prelude.hs b/Prelude.hs
+--- a/Prelude.hs
++++ b/Prelude.hs
+@@ -45,7 +45,7 @@ module Prelude(
+ import qualified Prelude()              -- do not import Prelude
+ import Control.Applicative(Applicative(..))
+ import Control.Error(error, undefined, errorWithoutStackTrace)
+-import Control.Monad(Monad(..), mapM, mapM_, sequence, sequence_, (=<<))
++import Control.Monad.Internal as Control.Monad (Monad(..), (=<<))
+ import Control.Monad.Fail(MonadFail(..))
+ import Data.Bool(Bool(..), (&&), (||), not, otherwise)
+ import Data.Bounded(Bounded(..))
+@@ -57,7 +57,7 @@ import Data.Enum(Enum(..))
+ import Data.Eq(Eq(..))
+ import Data.Float(Float)
+ import Data.Floating(Floating(..))
+-import Data.Foldable(Foldable(foldMap))
++import Data.Foldable (Foldable (foldMap, foldr, foldl, foldr1, foldl1, null, length, elem, maximum, minimum, sum, product), and, or, any, all, concat, concatMap, notElem, mapM_, sequence_)
+ import Data.Fractional(Fractional(..), (^^), realToFrac)
+ import Data.Function(id, const, (.), flip, ($), seq, ($!), until, asTypeOf)
+ import Data.Functor(Functor(..), (<$>))
+@@ -65,13 +65,13 @@ import Data.Int.Int(Int)
+ import Data.Integer(Integer)
+ import Data.Integral(Integral(quot, rem, div, mod, quotRem, divMod, toInteger),
+                      fromIntegral, gcd, lcm, even, odd, (^))
+-import Data.List([](..), map, (++), filter, head, last, tail, init, null, length, (!!),
+-                 reverse, foldl, foldl1, foldr, foldr1, and, or, any, all,
+-                 sum, product, concat, concatMap, maximum, minimum,
+-                 scanl, scanl1, scanr, scanr1, iterate, repeat, replicate, cycle,
+-                 take, drop, splitAt, takeWhile, dropWhile, span, break,
+-                 elem, notElem, lookup, zip, zip3, zipWith, zipWith3, unzip, unzip3,
+-                 lines, words, unlines, unwords)
++import Data.List.Internal as Data.List
++  ( [] (..), map, (++), filter, head, last, tail, init, (!!), reverse
++  , scanl, scanl1, scanr, scanr1, iterate, repeat, replicate, cycle
++  , take, drop, splitAt, takeWhile, dropWhile, span, break
++  , lookup, zip, zip3, zipWith, zipWith3, unzip, unzip3
++  , lines, words, unlines, unwords
++  )
+ import Data.Maybe(Maybe(..), maybe)
+ import Data.Monoid.Internal(Monoid(..), Semigroup((<>)))
+ import Data.Num(Num((+), (-), (*), negate, abs, signum, fromInteger), subtract)
+@@ -81,7 +81,7 @@ import Data.Real(Real(..))
+ import Data.RealFloat(RealFloat(..))
+ import Data.RealFrac(RealFrac(..))
+ import Data.String(IsString(..), lines, unlines, words, unwords)
+-import Data.Traversable(Traversable(traverse, sequenceA))
++import Data.Traversable(Traversable(..))
+ import Data.Tuple(fst, snd, curry, uncurry)
+ import Data.Word.Word(Word)
+ import System.IO(IO, putChar, putStr, putStrLn, print, getChar, getLine, getContents, interact,
+diff --git a/base.cabal b/base.cabal
+--- a/base.cabal
++++ b/base.cabal
+@@ -41,6 +41,7 @@
+         Control.Exception
+         Control.Exception.Base
+         Control.Monad
++        Control.Monad.Internal
+         Control.Monad.Fail
+         Control.Monad.Fix
+         Control.Monad.IO.Class
+@@ -115,6 +116,7 @@
+         Data.Ix
+         Data.Kind
+         Data.List
++        Data.List.Internal
+         Data.List.NonEmpty
+         Data.Maybe
+         Data.Monoid

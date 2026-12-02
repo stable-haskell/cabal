@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE RoleAnnotations #-}
@@ -198,9 +199,19 @@ data AllowAbsolute
 --
 -- They are *symbolic*, which means we cannot perform any 'IO'
 -- until we interpret them (using e.g. 'interpretSymbolicPath').
+{- FOURMOLU_DISABLE -}
 newtype SymbolicPathX (allowAbsolute :: AllowAbsolute) (from :: Type) (to :: FileOrDir)
   = SymbolicPath FilePath
+#ifdef __MHS__
+  deriving (Generic, Show, Eq, Ord, Data)
+
+instance Read (SymbolicPathX allowAbsolute from to) where
+  readsPrec d = readParen (d > 10) $ \r ->
+    [(SymbolicPath fp, rest) | ("SymbolicPath", r1) <- lex r, (fp, rest) <- readsPrec 11 r1]
+#else
   deriving (Generic, Show, Read, Eq, Ord, Data)
+#endif
+{- FOURMOLU_ENABLE -}
 
 type role SymbolicPathX nominal nominal nominal
 
