@@ -49,6 +49,8 @@ module Data.Binary
   , module Data.Word
   ) where
 
+import Prelude
+
 import Data.Bits (shiftL, shiftR, xor, (.&.), (.|.))
 import Data.Char (chr)
 import Data.Int (Int16, Int32, Int64, Int8)

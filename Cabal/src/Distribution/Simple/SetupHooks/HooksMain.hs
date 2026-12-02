@@ -155,11 +155,7 @@ data CabalABI = CabalABI
   }
   deriving stock (Generic)
 
-#ifdef __MHS__
-instance Structured CabalABI
-#else
 deriving anyclass instance Structured CabalABI
-#endif
 
 -- | Tracks the parts of the Hooks API relevant to its binary interface.
 data HooksABI = HooksABI
@@ -319,10 +315,6 @@ hooksMain setupHooks = runHooksM $ do
 {- FOURMOLU_DISABLE -}
     -- Get the communication handles and the name of the hook to run
     getHooksMainArgs :: HooksM ((Handle, Handle), String)
-#ifdef __MHS__
-    getHooksMainArgs =
-      error "Distribution.Simple.SetupHooks.HooksMain: build-type 'Hooks' is not supported in this MHS build of Cabal."
-#else
     getHooksMainArgs =
       liftIO getArgs >>= \case
         inputFdRef : outputFdRef : hookNm : _ ->
@@ -336,7 +328,6 @@ hooksMain setupHooks = runHooksM $ do
             (_, Nothing) ->
               throwE $ NoHandle (Just $ "hook output communication handle '" ++ outputFdRef ++ "'")
         _ -> throwE $ NoHandle Nothing
-#endif
 {- FOURMOLU_ENABLE -}
 
 type HooksM = ExceptT SetupHooksExeException IO

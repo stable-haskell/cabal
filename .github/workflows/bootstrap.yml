@@ -106,6 +106,9 @@ jobs:
           path: _build/mhs-cache
           key: mhs-cache-${{ steps.get-osver.outputs.osver }}-0.17.3.0-${{ hashFiles('bootstrap/mhs/**', 'mhs-compat-shims/**', 'Cabal-syntax/src/**', 'Cabal/src/**', 'hooks-exe/**', 'cabal-install-solver/src/**', 'cabal-install/src/**', 'cabal-install/main/**') }}
 
+      - name: Install alex
+        run: sudo apt-get update && sudo apt-get install -y alex
+
       - name: Build MicroHs 0.17.3.0 toolchain and packages
         run: bash bootstrap/mhs/build-cabal-mhs.sh toolchain
 

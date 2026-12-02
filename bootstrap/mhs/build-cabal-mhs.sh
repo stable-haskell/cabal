@@ -104,8 +104,7 @@ build_toolchain() {
       CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )
   elif ! compgen -G "$MHS_PKG_DIR/ghc-compat-*.pkg" >/dev/null; then
-    echo "Install the stage1 ghc-compat overlay or set MHS_GHC_COMPAT_SRC." >&2
-    return 1
+    CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" -r install ghc-compat
   fi
 
   # 5. Build and install mhs-compat-shims-0.1.0.0.pkg from mhs-compat-shims/
@@ -137,35 +136,27 @@ build_toolchain() {
   ls -lh "$MHS_PKG_DIR"/*.pkg
 }
 
+write_paths_module() {
+  local module="$1"
+  cat > "$MHS_AUTOGEN_DIR/$module.hs" <<EOF
+module $module (version, getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir) where
+import Data.Version (Version(..))
+version :: Version
+version = Version [3,19,0,0] []
+getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir :: IO FilePath
+getBinDir = return "$MHS_PREFIX/bin"
+getLibDir = return "$MHS_PREFIX/lib"
+getDynLibDir = return "$MHS_PREFIX/lib"
+getDataDir = return "$MHS_PREFIX/data"
+getLibexecDir = return "$MHS_PREFIX/libexec"
+getSysconfDir = return "$MHS_PREFIX/etc"
+EOF
+}
+
 generate_autogen() {
   mkdir -p "$MHS_AUTOGEN_DIR"
-  cat > "$MHS_AUTOGEN_DIR/Paths_Cabal.hs" <<'EOF'
-module Paths_Cabal (version, getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir) where
-import Data.Version (Version(..))
-version :: Version
-version = Version [3,19,0,0] []
-getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir :: IO FilePath
-getBinDir = return "/private/tmp/mhs-lane-c/bin"
-getLibDir = return "/private/tmp/mhs-lane-c/lib"
-getDynLibDir = return "/private/tmp/mhs-lane-c/lib"
-getDataDir = return "/private/tmp/mhs-lane-c/data"
-getLibexecDir = return "/private/tmp/mhs-lane-c/libexec"
-getSysconfDir = return "/private/tmp/mhs-lane-c/etc"
-EOF
-
-  cat > "$MHS_AUTOGEN_DIR/Paths_cabal_install.hs" <<'EOF'
-module Paths_cabal_install (version, getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir) where
-import Data.Version (Version(..))
-version :: Version
-version = Version [3,19,0,0] []
-getBinDir, getLibDir, getDynLibDir, getDataDir, getLibexecDir, getSysconfDir :: IO FilePath
-getBinDir = return "/private/tmp/mhs-lane-e/bin"
-getLibDir = return "/private/tmp/mhs-lane-e/lib"
-getDynLibDir = return "/private/tmp/mhs-lane-e/lib"
-getDataDir = return "/private/tmp/mhs-lane-e/data"
-getLibexecDir = return "/private/tmp/mhs-lane-e/libexec"
-getSysconfDir = return "/private/tmp/mhs-lane-e/etc"
-EOF
+  write_paths_module Paths_Cabal
+  write_paths_module Paths_cabal_install
 }
 
 build_cabal_mhs() {
@@ -187,9 +178,7 @@ build_cabal_mhs() {
     fi
   )
 
-  local flags=(
-    -v
-    "-C$active_cache"
+  local common_flags=(
     -iCabal-syntax/src -iCabal/src -ihooks-exe/cli -ihooks-exe/src
     -icabal-install-solver/src -icabal-install-solver/src-assertion
     -icabal-install/src -icabal-install/main
@@ -199,17 +188,8 @@ build_cabal_mhs() {
     -DBOOTSTRAPPED_CABAL=1
   )
 
-  local flags_ro=(
-    -v
-    "-CR$active_cache"
-    -iCabal-syntax/src -iCabal/src -ihooks-exe/cli -ihooks-exe/src
-    -icabal-install-solver/src -icabal-install-solver/src-assertion
-    -icabal-install/src -icabal-install/main
-    "-i$MHS_AUTOGEN_DIR"
-    -ICabal-syntax/src -ICabal/src -Icabal-install/src
-    -Imhs-compat-shims/cbits
-    -DBOOTSTRAPPED_CABAL=1
-  )
+  local flags=(-v "-C$active_cache" "${common_flags[@]}")
+  local flags_ro=(-v "-CR$active_cache" "${common_flags[@]}")
 
   step_mhs() {
     local name="$1"

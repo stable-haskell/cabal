@@ -30,6 +30,8 @@ module Data.Binary.Put
   , putStringUtf8
   ) where
 
+import Prelude
+
 import Data.Bits (shiftR, (.&.))
 import Data.Char (ord)
 import Data.Int (Int16, Int32, Int64, Int8)

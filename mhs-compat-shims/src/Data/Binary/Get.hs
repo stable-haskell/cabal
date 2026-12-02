@@ -35,6 +35,8 @@ module Data.Binary.Get
   , getRemainingLazyByteString
   ) where
 
+import Prelude
+
 import Control.Applicative (Alternative (..))
 import Control.Monad (MonadPlus (..))
 import Control.Monad.Fail (MonadFail (..))
