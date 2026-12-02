@@ -111,12 +111,9 @@ build_toolchain() {
       sed -i.bak 's/^module Control\.Monad(/module Control.Monad.Internal(/' Control/Monad/Internal.hs
       sed -i.bak 's/^module Data\.List(/module Data.List.Internal(/' Data/List/Internal.hs
       rm -f Control/Monad/Internal.hs.bak Data/List/Internal.hs.bak
-      find . -name '*.hs' \
-        -not -path './Prelude.hs' \
-        -not -path './Control/Monad.hs' \
-        -not -path './Data/List.hs' \
-        -not -path './Mhs/Reflect.hs' \
-        -exec sed -i.bak \
+      while IFS= read -r -d '' f; do
+        grep -q 'import qualified Prelude()' "$f" || continue
+        sed -i.bak \
           -e 's/^\(import[[:space:]].*\)Control\.Monad\([^.[:alnum:]_]\)/\1Control.Monad.Internal\2/g' \
           -e 's/^\(import[[:space:]].*\)Control\.Monad$/\1Control.Monad.Internal/g' \
           -e 's/^\(import[[:space:]].*\)Data\.List\([^.[:alnum:]_]\)/\1Data.List.Internal\2/g' \
@@ -124,8 +121,13 @@ build_toolchain() {
           -e 's/^\([[:space:]]*module[[:space:]][[:space:]]*\)Control\.Monad\([^.[:alnum:]_]\)/\1Control.Monad.Internal\2/g' \
           -e 's/^\([[:space:]]*module[[:space:]][[:space:]]*\)Data\.List\([^.[:alnum:]_]\)/\1Data.List.Internal\2/g' \
           -e 's/Data\.List\.\([^A-Z]\)/Data.List.Internal.\1/g' \
-          {} +
-      find . -name '*.hs.bak' -delete
+          "$f"
+        rm -f "$f.bak"
+      done < <(find . -name '*.hs' \
+        -not -path './Prelude.hs' \
+        -not -path './Control/Monad.hs' \
+        -not -path './Data/List.hs' \
+        -print0)
       cat > Control/Monad.hs <<'EOF'
 module Control.Monad
   ( module Control.Monad.Internal
