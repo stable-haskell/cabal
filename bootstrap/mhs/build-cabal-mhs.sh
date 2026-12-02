@@ -95,9 +95,10 @@ build_toolchain() {
     # Data.ByteString.hGetSome APIs cabal-install needs, so patch them in.
     echo "=== [toolchain] Building uncompressed base-$MHS_VERSION.pkg ==="
     (
+      git -C "$MHS_SRC_DIR" apply --directory=lib --check "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
+      git -C "$MHS_SRC_DIR" apply --directory=lib "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
+      grep -q openBinaryTempFileWithDefaultPermissions "$MHS_SRC_DIR/lib/System/IO.hs"
       cd "$MHS_SRC_DIR/lib"
-      git apply --check "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
-      git apply "$REPO_ROOT/bootstrap/mhs/base-compat.patch"
       rm -f "$MHS_PKG_DIR/base-$MHS_VERSION.pkg"
       MHSDIR="$MHS_SRC_DIR" CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
     )

@@ -323,7 +323,7 @@ showCommandForUser cmd args = unwords (map translate (cmd : args))
       | otherwise = '\'' : foldr escape "'" str
     escape '\'' = showString "'\\''"
     escape c = showChar c
-    goodChar c = isAlphaNum c || c `elem` "-_.,/"
+    goodChar c = isAlphaNum c || c `elem` ("-_.,/" :: String)
 
 #else
 
