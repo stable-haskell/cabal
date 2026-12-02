@@ -93,9 +93,11 @@ build_toolchain() {
     -i"$REPO_ROOT/mhs-compat-shims/src" \
     -I"$REPO_ROOT/mhs-compat-shims/cbits" \
     Data.Binary Data.Binary.Get Data.Binary.Put \
-    Text.PrettyPrint \
+    Text.PrettyPrint Text.PrettyPrint.HughesPJ Text.EditDistance \
     Network.URI \
-    Data.Text.Encoding.Error Data.Text.Internal.Encoding.Utf8 Data.Text.Lazy.Encoding \
+    Control.Exception.Safe Data.ByteString.Base16 System.Semaphore \
+    GHC.Clock GHC.Conc GHC.Conc.Sync GHC.Environment GHC.Fingerprint GHC.IO.Encoding GHC.ResponseFile GHC.Stack \
+    Data.Text.Encoding Data.Text.Encoding.Error Data.Text.Internal.Encoding.Utf8 Data.Text.Lazy.Encoding \
     Distribution.Compat.MhsInstances \
     Distribution.Compat.Internal.MhsPosix \
     Distribution.Compat.Internal.MhsProcess \
@@ -227,6 +229,7 @@ build_cabal_mhs() {
   fi
 
   "$MHS_BIN" +RTS -H350M -K32M -RTS "${flags_ro[@]}" \
+    mhs-compat-shims/cbits/mhs_clock.c \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \
     mhs-compat-shims/cbits/mhs_handle.c \
@@ -258,6 +261,7 @@ run_smoke_tests() {
     "-CR$active_cache" \
     -iCabal-syntax/src -iCabal/src -iCabal/tests \
     -ICabal-syntax/src -ICabal/src -Imhs-compat-shims/cbits \
+    mhs-compat-shims/cbits/mhs_clock.c \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \
     mhs-compat-shims/cbits/mhs_handle.c \

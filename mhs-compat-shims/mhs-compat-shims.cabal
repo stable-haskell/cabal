@@ -20,6 +20,7 @@ extra-doc-files:
   ChangeLog.md
 
 extra-source-files:
+  cbits/mhs_clock.h
   cbits/mhs_handle.h
   cbits/mhs_posix.h
   cbits/mhs_sha256.h
@@ -56,27 +57,44 @@ library
     , base       >= 4.18     && < 5
     , bytestring >= 0.10.4.0 && < 0.13
     , containers >= 0.5.2    && < 0.9
+    , deepseq    >= 1.4      && < 1.6
     , directory  >= 1.2.7    && < 1.4
     , filepath   >= 1.4.301  && < 1.6
     , text       >= 1.2.3.0  && < 2.2
     , time       >= 1.4.0.1  && < 1.17
 
   exposed-modules:
+    Control.Exception.Safe
     Data.Binary
     Data.Binary.Get
     Data.Binary.Put
+    Data.ByteString.Base16
     Distribution.Client.Compat.Base16
     Distribution.Compat.Internal.MhsPosix
     Distribution.Compat.Internal.MhsProcess
     Distribution.Compat.MhsInstances
     Network.URI
+    System.Semaphore
+    Text.EditDistance
     Text.PrettyPrint
+    Text.PrettyPrint.HughesPJ
 
   if !impl(ghc)
+    c-sources: cbits/mhs_clock.c
+    install-includes: mhs_clock.h
     exposed-modules:
+      Data.Text.Encoding
       Data.Text.Encoding.Error
       Data.Text.Internal.Encoding.Utf8
       Data.Text.Lazy.Encoding
+      GHC.Clock
+      GHC.Conc
+      GHC.Conc.Sync
+      GHC.Environment
+      GHC.Fingerprint
+      GHC.IO.Encoding
+      GHC.ResponseFile
+      GHC.Stack
 
   ghc-options:
     -Wall

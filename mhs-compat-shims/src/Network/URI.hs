@@ -23,6 +23,7 @@ module Network.URI
   , isUnreserved
   ) where
 
+import Control.DeepSeq (NFData (..))
 import Data.Char (isAlpha, isAlphaNum, isDigit)
 
 -- | A Uniform Resource Identifier reference.
@@ -32,14 +33,21 @@ data URI = URI
   , uriPath :: String
   , uriQuery :: String
   , uriFragment :: String
-  } deriving (Eq)
+  } deriving (Eq, Ord, Read)
 
 -- | Authority component of a 'URI'.
 data URIAuth = URIAuth
   { uriUserInfo :: String
   , uriRegName :: String
   , uriPort :: String
-  } deriving (Eq)
+  } deriving (Eq, Ord, Read)
+
+instance NFData URI where
+  rnf (URI scheme authority path query fragment) =
+    rnf scheme `seq` rnf authority `seq` rnf path `seq` rnf query `seq` rnf fragment
+
+instance NFData URIAuth where
+  rnf (URIAuth user host port) = rnf user `seq` rnf host `seq` rnf port
 
 -- | Show renders the URI in string form (as @network-uri@ does),
 -- not record syntax: error messages and cache paths rely on this.

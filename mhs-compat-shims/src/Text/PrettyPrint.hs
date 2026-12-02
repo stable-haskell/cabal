@@ -33,6 +33,7 @@ module Text.PrettyPrint
   , ($$)
   , ($+$)
   , nest
+  , hang
   , sep
   , cat
   , fsep
@@ -194,6 +195,11 @@ punctuate p (x : xs) = go x xs
 -- | Indent a document by the given number of positions.
 nest :: Int -> Doc -> Doc
 nest k p = mkNest k (reduceDoc p)
+
+-- | Lay out the second document beside the first when it fits, or
+-- below it with the requested indentation.
+hang :: Doc -> Int -> Doc -> Doc
+hang header indentation body = sep [header, nest indentation body]
 
 -- ---------------------------------------------------------------------------
 -- Structural operations

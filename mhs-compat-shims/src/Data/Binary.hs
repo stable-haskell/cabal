@@ -1,4 +1,9 @@
 {-# LANGUAGE DefaultSignatures #-}
+{-# LANGUAGE EmptyCase #-}
+{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeOperators #-}
 -- | Byte-identical reimplementation of @Data.Binary@ from
 -- @binary-0.8.9.3@ for MicroHs: the 'Binary' class, its base instances
 -- and the top-level encode\/decode helpers.
@@ -18,17 +23,8 @@
 -- * strict and lazy 'Text' are an 'Int' UTF-8 byte count followed by the
 --   raw UTF-8 bytes.
 --
--- Deliberate deviations from GHC's @binary@: the generic-derivation
--- support ('GBinaryGet', 'GBinaryPut') is absent because MicroHs does
--- not implement @GHC.Generics@ ('GHC.Generics.from'\/'to' throw
--- @"MicroHs does not implement Generic yet"@ at runtime).  Instead the
--- 'Binary' methods have 'Show'\/'Read'-based 'DefaultSignatures'
--- defaults ('showPut'\/'readGet'), so the many empty
--- @instance Binary T@ declarations throughout @Cabal-syntax@, @Cabal@
--- and @cabal-install@ keep working under MicroHs without per-type
--- boilerplate.  The encoding is self-consistent (MicroHs writes and
--- reads its own @setup-config@ and 'FileMonitor' caches) but is NOT
--- byte-compatible with GHC's @binary@ generic encoding.
+-- Generic instances encode fields in declaration order and prefix sums
+-- with the zero-based constructor index, as in @binary@.
 -- 'Float'\/'Double' instances are absent because MicroHs @base@ does
 -- not export @encodeFloat@\/@decodeFloat@.  'runGet', 'runGetOrFail'
 -- and 'ByteOffset' are additionally re-exported here for convenience
@@ -42,8 +38,6 @@ module Data.Binary
   , runGetOrFail
   , putWord8
   , getWord8
-  , showPut
-  , readGet
   , encode
   , decode
   , decodeOrFail
@@ -54,12 +48,16 @@ module Data.Binary
   ) where
 
 import Data.Bits (shiftL, shiftR, xor, (.&.), (.|.))
-import Data.Char (chr, ord)
+import Data.Char (chr)
 import Data.Int (Int16, Int32, Int64, Int8)
+import Data.Monoid (Last (..))
+import Data.Proxy (Proxy (..))
 import Data.Word
+import GHC.Generics (Generic (..), K1 (..), M1 (..), U1 (..), V1, (:+:) (..), (:*:) (..))
 
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
+import qualified Data.ByteString.Short as SBS
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as T
@@ -71,42 +69,92 @@ import Data.Binary.Put
 
 -- | The 'Binary' class provides 'put' and 'get', methods to encode and
 -- decode a Haskell value to a lazy 'ByteString'.
---
--- Under MicroHs the methods have 'Show'\/'Read'-based defaults
--- ('showPut'\/'readGet'): empty @instance Binary T@ declarations keep
--- compiling and round-trip as long as @T@ has 'Show' and 'Read'
--- instances.  Polymorphic instances whose context lacks 'Show'\/'Read'
--- constraints additionally name the element type under @__MHS__@
--- (e.g. @instance (Binary c, Show c, Read c) => Binary (Condition c)@
--- in @Distribution.Types.Condition@) so the defaults resolve.
 class Binary t where
   -- | Encode a value in the 'Put' monad.
   put :: t -> Put
-  default put :: Show t => t -> Put
-  put = showPut
+  default put :: (Generic t, GBinary (Rep t)) => t -> Put
+  put = gput . from
   -- | Decode a value in the 'Get' monad.
   get :: Get t
-  default get :: Read t => Get t
-  get = readGet
+  default get :: (Generic t, GBinary (Rep t)) => Get t
+  get = to <$> gget
   -- | Encode a list of values.  The default may be overridden for
   -- efficiency but must keep the same encoding format.
   putList :: [t] -> Put
   putList xs = put (length xs) <> mapM_ put xs
 
--- | Encode a value via its 'Show' instance, as a length-prefixed 'String'.
--- Used as the 'DefaultSignatures' fallback for 'put' under MicroHs.
-showPut :: Show a => a -> Put
-showPut x = put (show x :: String)
+class GBinary f where
+  gput :: f p -> Put
+  gget :: Get (f p)
 
--- | Decode a value via its 'Read' instance, requiring the whole
--- 'String' to be consumed.  Used as the 'DefaultSignatures' fallback
--- for 'get' under MicroHs.
-readGet :: Read a => Get a
-readGet = do
-  (s :: String) <- get
-  case [x | (x, "") <- reads s] of
-    [x] -> return x
-    _ -> fail "Data.Binary.readGet: could not parse Show-encoded value"
+instance GBinary V1 where
+  gput x = case x of {}
+  gget = fail "Data.Binary: empty datatype"
+
+instance GBinary U1 where
+  gput U1 = pure ()
+  gget = pure U1
+
+instance Binary a => GBinary (K1 i a) where
+  gput (K1 x) = put x
+  gget = K1 <$> get
+
+instance GBinary f => GBinary (M1 i meta f) where
+  gput (M1 x) = gput x
+  gget = M1 <$> gget
+
+instance (GBinary f, GBinary g) => GBinary (f :*: g) where
+  gput (x :*: y) = gput x <> gput y
+  gget = (:*:) <$> gget <*> gget
+
+instance forall f g. (GBinarySum f, GBinarySum g) => GBinary (f :+: g) where
+  gput x = putTag count tag <> fields
+    where
+      count = constructorCount (Proxy :: Proxy (f :+: g))
+      (tag, fields) = putConstructor x
+  gget = do
+    let count = constructorCount (Proxy :: Proxy (f :+: g))
+    tag <- getTag count
+    if tag < count
+      then getConstructor tag
+      else fail "Data.Binary: invalid constructor tag"
+
+class GBinarySum f where
+  constructorCount :: Proxy f -> Word64
+  putConstructor :: f p -> (Word64, Put)
+  getConstructor :: Word64 -> Get (f p)
+
+instance GBinary f => GBinarySum (M1 i meta f) where
+  constructorCount _ = 1
+  putConstructor x = (0, gput x)
+  getConstructor _ = gget
+
+instance forall f g. (GBinarySum f, GBinarySum g) => GBinarySum (f :+: g) where
+  constructorCount _ =
+    constructorCount (Proxy :: Proxy f) + constructorCount (Proxy :: Proxy g)
+  putConstructor (L1 x) = putConstructor x
+  putConstructor (R1 x) =
+    let (tag, fields) = putConstructor x
+     in (constructorCount (Proxy :: Proxy f) + tag, fields)
+  getConstructor tag
+    | tag < leftCount = L1 <$> getConstructor tag
+    | otherwise = R1 <$> getConstructor (tag - leftCount)
+    where
+      leftCount = constructorCount (Proxy :: Proxy f)
+
+putTag :: Word64 -> Word64 -> Put
+putTag count tag
+  | count <= 0x100 = putWord8 (fromIntegral tag)
+  | count <= 0x10000 = putWord16be (fromIntegral tag)
+  | count <= 0x100000000 = putWord32be (fromIntegral tag)
+  | otherwise = putWord64be tag
+
+getTag :: Word64 -> Get Word64
+getTag count
+  | count <= 0x100 = fromIntegral <$> getWord8
+  | count <= 0x10000 = fromIntegral <$> getWord16be
+  | count <= 0x100000000 = fromIntegral <$> getWord32be
+  | otherwise = getWord64be
 
 -- | Encode a list of values with an 'Int' length prefix, without
 -- blowing the stack.
@@ -308,6 +356,18 @@ instance (Binary a, Binary b, Binary c, Binary d, Binary e) => Binary (a, b, c, 
     e <- get
     return (a, b, c, d, e)
 
+instance (Binary a, Binary b, Binary c, Binary d, Binary e, Binary f) => Binary (a, b, c, d, e, f) where
+  put (a, b, c, d, e, f) = put a <> put b <> put c <> put d <> put e <> put f
+  get = (,,,,,) <$> get <*> get <*> get <*> get <*> get <*> get
+
+instance (Binary a, Binary b, Binary c, Binary d, Binary e, Binary f, Binary g) => Binary (a, b, c, d, e, f, g) where
+  put (a, b, c, d, e, f, g) = put a <> put b <> put c <> put d <> put e <> put f <> put g
+  get = (,,,,,,) <$> get <*> get <*> get <*> get <*> get <*> get <*> get
+
+instance Binary a => Binary (Last a) where
+  put = put . getLast
+  get = Last <$> get
+
 -- | 'Set's are an 'Int' size prefix followed by the ascending elements.
 -- Matches GHC's @binary@ ('Set.size', 'Set.toAscList',
 -- 'Set.fromDistinctAscList').
@@ -332,6 +392,10 @@ instance Binary BS.ByteString where
   get = do
     n <- (get :: Get Int)
     getByteString n
+
+instance Binary SBS.ShortByteString where
+  put = put . SBS.fromShort
+  get = SBS.toShort <$> get
 
 -- | Lazy 'ByteString's are an 'Int' length prefix plus the raw bytes.
 instance Binary LBS.ByteString where

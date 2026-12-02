@@ -10,6 +10,7 @@ module Data.Text.Encoding.Error
   , strictDecode
   , UnicodeException (..)
   , decodeUtf8With
+  , decodeUtf8'
   ) where
 
 import qualified Data.ByteString as BS
@@ -44,7 +45,19 @@ data UnicodeException
 -- U+10FFFF, lone continuation bytes and truncated input.
 -- Each reported byte advances past one byte and decoding resumes.
 decodeUtf8With :: OnDecodeError -> BS.ByteString -> T.Text
-decodeUtf8With onErr = T.pack . decode . map fromIntegral . BS.unpack
+decodeUtf8With onErr = T.pack . decodeUtf8CharsWith onErr
+
+decodeUtf8' :: BS.ByteString -> Either UnicodeException T.Text
+decodeUtf8' bytes =
+  case break (== invalid) (decodeUtf8CharsWith (\_ _ -> Just invalid) bytes) of
+    (_, _ : _) -> Left (DecodeError "Data.Text.Encoding.decodeUtf8': invalid UTF-8" Nothing)
+    (chars, []) -> Right (T.pack chars)
+  where
+    -- The decoder rejects surrogate code points in well-formed input.
+    invalid = '\xD800'
+
+decodeUtf8CharsWith :: OnDecodeError -> BS.ByteString -> String
+decodeUtf8CharsWith onErr = decode . map fromIntegral . BS.unpack
   where
     decode :: [Int] -> String
     decode [] = []
