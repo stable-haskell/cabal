@@ -29,7 +29,9 @@ import qualified Text.PrettyPrint as Disp
 
 -- | UNIX timestamp (expressed in seconds since unix epoch, i.e. 1970).
 data Timestamp = NoTimestamp | TS Int64
-  deriving (Eq, Ord, NFData, Show, Generic)
+  deriving (Eq, Ord, Show, Generic)
+
+instance NFData Timestamp
 
 epochTimeToTimestamp :: Int64 -> Timestamp
 epochTimeToTimestamp = TS
