@@ -115,6 +115,7 @@ build_toolchain() {
         -not -path './Prelude.hs' \
         -not -path './Control/Monad.hs' \
         -not -path './Data/List.hs' \
+        -not -path './Mhs/Reflect.hs' \
         -exec sed -i.bak \
           -e 's/^\(import[[:space:]].*\)Control\.Monad\([^.[:alnum:]_]\)/\1Control.Monad.Internal\2/g' \
           -e 's/^\(import[[:space:]].*\)Control\.Monad$/\1Control.Monad.Internal/g' \
