@@ -235,54 +235,54 @@ pattern LocalBuildInfo
       LBC.LocalBuildDescr
         { packageBuildDescr =
           LBC.PackageBuildDescr
-            { configFlags
-            , flagAssignment
-            , componentEnabledSpec
-            , compiler
-            , hostPlatform
-            , localPkgDescr
-            , installDirTemplates
-            , withPackageDB
-            , pkgDescrFile
-            , extraCoverageFor
+            { configFlags = configFlags
+            , flagAssignment = flagAssignment
+            , componentEnabledSpec = componentEnabledSpec
+            , compiler = compiler
+            , hostPlatform = hostPlatform
+            , localPkgDescr = localPkgDescr
+            , installDirTemplates = installDirTemplates
+            , withPackageDB = withPackageDB
+            , pkgDescrFile = pkgDescrFile
+            , extraCoverageFor = extraCoverageFor
             }
         , componentBuildDescr =
           LBC.ComponentBuildDescr
-            { componentGraph
-            , componentNameMap
-            , promisedPkgs
-            , installedPkgs
+            { componentGraph = componentGraph
+            , componentNameMap = componentNameMap
+            , promisedPkgs = promisedPkgs
+            , installedPkgs = installedPkgs
             }
         }
     , localBuildConfig =
       LBC.LocalBuildConfig
-        { extraConfigArgs
-        , withPrograms
+        { extraConfigArgs = extraConfigArgs
+        , withPrograms = withPrograms
         , withBuildOptions =
           LBC.BuildOptions
-            { withVanillaLib
-            , withProfLib
-            , withProfLibShared
-            , withSharedLib
-            , withStaticLib
-            , withBytecodeLib
-            , withDynExe
-            , withFullyStaticExe
-            , withProfExe
-            , withProfLibDetail
-            , withProfExeDetail
-            , withOptimization
-            , withDebugInfo
-            , withGHCiLib
-            , splitSections
-            , splitObjs
-            , stripExes
-            , stripLibs
-            , exeCoverage
-            , libCoverage
-            , relocatable
-            , programPrefix
-            , programSuffix
+            { withVanillaLib = withVanillaLib
+            , withProfLib = withProfLib
+            , withProfLibShared = withProfLibShared
+            , withSharedLib = withSharedLib
+            , withStaticLib = withStaticLib
+            , withBytecodeLib = withBytecodeLib
+            , withDynExe = withDynExe
+            , withFullyStaticExe = withFullyStaticExe
+            , withProfExe = withProfExe
+            , withProfLibDetail = withProfLibDetail
+            , withProfExeDetail = withProfExeDetail
+            , withOptimization = withOptimization
+            , withDebugInfo = withDebugInfo
+            , withGHCiLib = withGHCiLib
+            , splitSections = splitSections
+            , splitObjs = splitObjs
+            , stripExes = stripExes
+            , stripLibs = stripLibs
+            , exeCoverage = exeCoverage
+            , libCoverage = libCoverage
+            , relocatable = relocatable
+            , programPrefix = programPrefix
+            , programSuffix = programSuffix
             }
         }
     }
