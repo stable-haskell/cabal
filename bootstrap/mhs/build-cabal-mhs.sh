@@ -234,7 +234,7 @@ EOF
         "$MHS_PKG_DIR"/uri-mhs-*.pkg \
         "$MHS_PKG_DIR"/binary-mhs-*.pkg \
         "$MHS_PKG_DIR"/text-encoding-mhs-*.pkg
-  "$MHS_BIN" +RTS -H350M -K32M -RTS -Pmhs-compat-shims-0.1.0.0 \
+  "$MHS_BIN" +RTS -H600M -K64M -RTS -Pmhs-compat-shims-0.1.0.0 \
     -i"$REPO_ROOT/mhs-compat-shims/src" \
     -I"$REPO_ROOT/mhs-compat-shims/cbits" \
     Codec.Archive.Tar Codec.Archive.Tar.Entry Codec.Archive.Tar.Index \
@@ -325,7 +325,7 @@ build_cabal_mhs() {
     else
       rm -f "$active_cache"
     fi
-    "$MHS_BIN" +RTS -H350M -K32M -RTS "${flags[@]}" -c -o "$MHS_WORK_DIR/${name}.c" "$mod"
+    "$MHS_BIN" +RTS -H600M -K64M -RTS "${flags[@]}" -c -o "$MHS_WORK_DIR/${name}.c" "$mod"
     if [ -s "$active_cache" ]; then
       mv "$active_cache" "$last_good"
       touch "$done_stamp"
@@ -369,7 +369,7 @@ build_cabal_mhs() {
     link_opts+=(-optl -lcrypto)
   fi
 
-  "$MHS_BIN" +RTS -H350M -K32M -RTS "${flags_ro[@]}" \
+  "$MHS_BIN" +RTS -H600M -K64M -RTS "${flags_ro[@]}" \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \
     mhs-compat-shims/cbits/mhs_handle.c \
@@ -397,7 +397,7 @@ run_smoke_tests() {
   if [ -s "$last_good" ]; then
     cp "$last_good" "$active_cache"
   fi
-  "$MHS_BIN" +RTS -H350M -K32M -RTS \
+  "$MHS_BIN" +RTS -H600M -K64M -RTS \
     "-CR$active_cache" \
     -iCabal-syntax/src -iCabal/src -iCabal/tests "-i$MHS_AUTOGEN_DIR" \
     -ICabal-syntax/src -ICabal/src -Imhs-compat-shims/cbits \
