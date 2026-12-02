@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 module Distribution.Parsec.Source
   ( PSource (..)
   , CabalFileSource (..)

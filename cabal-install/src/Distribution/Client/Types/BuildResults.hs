@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 module Distribution.Client.Types.BuildResults
   ( BuildOutcome
   , BuildOutcomes

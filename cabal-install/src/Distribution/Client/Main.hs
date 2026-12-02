@@ -1579,6 +1579,7 @@ userConfigAction ucflags extraArgs globalFlags = do
 
 -- | Used as an entry point when cabal-install needs to invoke itself
 -- as a setup script. This can happen e.g. when doing parallel builds.
+{- FOURMOLU_DISABLE -}
 actAsSetupAction :: ActAsSetupFlags -> [String] -> Action
 actAsSetupAction actAsSetupFlags args _globalFlags =
   let bt = fromFlag (actAsSetupBuildType actAsSetupFlags)
@@ -1598,6 +1599,7 @@ actAsSetupAction actAsSetupFlags args _globalFlags =
         Make -> unsupportedBuildType
         Hooks -> unsupportedBuildType
         Custom -> unsupportedBuildType
+{- FOURMOLU_ENABLE -}
   where
     verbosity = mkVerbosity defaultVerbosityHandles normal
     unsupportedBuildType = do

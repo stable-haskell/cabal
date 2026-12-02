@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- |
@@ -126,9 +127,23 @@ data RepoIndexState
     IndexStateHead
   | -- | Use all entries that existed at the specified time
     IndexStateTime !Timestamp
-  deriving (Eq, Generic, Read, Show)
+  deriving (Eq, Generic, Show)
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary RepoIndexState where
+  put IndexStateHead = putWord8 0
+  put (IndexStateTime t) = putWord8 1 >> put t
+  get = do
+    tag <- getWord8
+    case tag of
+      0 -> return IndexStateHead
+      1 -> IndexStateTime <$> get
+      _ -> fail "Binary RepoIndexState: invalid tag"
+#else
 instance Binary RepoIndexState
+#endif
+{- FOURMOLU_ENABLE -}
 instance Structured RepoIndexState
 instance NFData RepoIndexState
 

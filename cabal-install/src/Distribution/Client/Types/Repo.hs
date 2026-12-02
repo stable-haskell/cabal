@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 module Distribution.Client.Types.Repo
   ( -- * Remote repository
     RemoteRepo (..)
@@ -71,7 +72,7 @@ data RemoteRepo = RemoteRepo
   -- This field is not currently stored in the config file, but is filled
   -- in automagically for known repos.
   }
-  deriving (Read, Show, Eq, Ord, Generic)
+  deriving (Show, Eq, Ord, Generic)
 
 #ifdef __MHS__
 instance Binary RemoteRepo where
@@ -207,7 +208,7 @@ data Repo
       { repoRemote :: RemoteRepo
       , repoLocalDir :: FilePath
       }
-  deriving (Read, Show, Eq, Ord, Generic)
+  deriving (Show, Eq, Ord, Generic)
 
 #ifdef __MHS__
 instance Binary Repo where

@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 module Distribution.Types.TargetInfo
   ( TargetInfo (..)
   ) where
