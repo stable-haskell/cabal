@@ -6,6 +6,7 @@
 #
 # Environment variables:
 #   MHS_COMMIT     MicroHs revision with real Generic derivation and the Wave 3 base changes
+#   MHS_GHC_COMPAT_SRC  Source directory for the stage1 ghc-compat overlay (optional if installed)
 #   MHS_PREFIX     Installation directory for MicroHs + packages (default: $HOME/.mcabal)
 #   MHS_SRC_DIR    Checkout directory for stable-haskell/MicroHs (default: _build/mhs-src)
 #   MHS_CACHE_DIR  Directory for staged .mhscache checkpoints (default: _build/mhs-cache)
@@ -82,9 +83,25 @@ build_toolchain() {
     touch "$TOOLCHAIN_STAMP"
   fi
 
+  mkdir -p "$MHS_WORK_DIR"
+
+  # The stage1 overlay provides Cabal's GHC-specific compatibility modules.
+  if [ -n "${MHS_GHC_COMPAT_SRC:-}" ]; then
+    (
+      local overlay_build
+      overlay_build="$(mktemp -d "$MHS_WORK_DIR/ghc-compat.XXXXXX")"
+      trap 'rm -rf "$overlay_build"' EXIT
+      cp -R "$MHS_GHC_COMPAT_SRC/." "$overlay_build/"
+      cd "$overlay_build"
+      CABALDIR="$MHS_PREFIX" "$MCABAL_BIN" install
+    )
+  elif ! compgen -G "$MHS_PKG_DIR/ghc-compat-*.pkg" >/dev/null; then
+    echo "Install the stage1 ghc-compat overlay or set MHS_GHC_COMPAT_SRC." >&2
+    return 1
+  fi
+
   # 5. Build and install mhs-compat-shims-0.1.0.0.pkg from mhs-compat-shims/
   echo "=== [toolchain] Building and installing mhs-compat-shims-0.1.0.0.pkg ==="
-  mkdir -p "$MHS_WORK_DIR"
   local mhs_dir="$MHS_PREFIX/mhs-$MHS_VERSION"
   rm -f "$MHS_PKG_DIR"/pretty-mhs-*.pkg \
         "$MHS_PKG_DIR"/uri-mhs-*.pkg \
@@ -97,7 +114,7 @@ build_toolchain() {
     Text.PrettyPrint Text.PrettyPrint.HughesPJ Text.EditDistance \
     Network.URI \
     Control.Exception.Safe Data.ByteString.Base16 System.Semaphore \
-    GHC.Clock GHC.Conc GHC.Conc.Sync GHC.Environment GHC.Fingerprint GHC.IO.Encoding GHC.ResponseFile GHC.Stack \
+    GHC.IO.Encoding GHC.ResponseFile GHC.Stack \
     Data.Text.Encoding Data.Text.Encoding.Error Data.Text.Internal.Encoding.Utf8 Data.Text.Lazy.Encoding \
     Distribution.Compat.MhsInstances \
     Distribution.Compat.Internal.MhsPosix \
@@ -230,7 +247,6 @@ build_cabal_mhs() {
   fi
 
   "$MHS_BIN" +RTS -H350M -K32M -RTS "${flags_ro[@]}" \
-    mhs-compat-shims/cbits/mhs_clock.c \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \
     mhs-compat-shims/cbits/mhs_handle.c \
@@ -262,7 +278,6 @@ run_smoke_tests() {
     "-CR$active_cache" \
     -iCabal-syntax/src -iCabal/src -iCabal/tests \
     -ICabal-syntax/src -ICabal/src -Imhs-compat-shims/cbits \
-    mhs-compat-shims/cbits/mhs_clock.c \
     mhs-compat-shims/cbits/mhs_posix.c \
     mhs-compat-shims/cbits/mhs_spawn.c \
     mhs-compat-shims/cbits/mhs_handle.c \

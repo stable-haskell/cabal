@@ -28,14 +28,7 @@ import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString as StrictBS
 import qualified Data.ByteString.Lazy as BS
 import qualified Distribution.Compat.Process as Process
-import System.Directory
-  ( getTemporaryDirectory
-  , removeFile
-  )
-import Distribution.Compat.Internal.TempFile (openBinaryTempFile)
-import System.IO
-  ( hClose
-  )
+import System.IO (IOMode (ReadMode), hClose, hGetContents, openFile)
 import System.IO.Error (userError)
 import System.IO.Unsafe (unsafePerformIO)
 
@@ -70,90 +63,31 @@ hasGzipMagic :: ByteString -> Bool
 hasGzipMagic bs = BS.take 2 bs == BS.pack [0x1f, 0x8b]
 
 -- | Decompress gzip data using the external @gzip -dc@ program.
---
--- The input is staged through a temporary file so that the child only
--- ever reads from the file and writes to its stdout pipe; this avoids
--- any stdin/stdout pipe deadlock. Corrupt input (or a missing @gzip@
--- program) raises an 'IOException'. The staging handle is binary:
--- 'BS.hPut' on a text-mode handle would re-encode every byte
--- @0x80..0xFF@ as two UTF-8 bytes.
 gunzip :: ByteString -> IO ByteString
-gunzip input =
-  bracket
-    ( do
-        tmpDir <- getTemporaryDirectory
-        (path, h) <- openBinaryTempFile tmpDir "cabal-gunzip.gz"
-        BS.hPut h input
-        hClose h
-        return path
-    )
-    (\path -> removeFile path `catchIO` \_ -> return ())
-    runGzip
+gunzip = runGzip ["-dc"]
 
 -- | Compress bytes with the external @gzip -n -c@ program (no embedded
 -- file name or timestamp, so the output is deterministic).
 gzipCompress :: ByteString -> IO ByteString
-gzipCompress input =
+gzipCompress = runGzip ["-n", "-c"]
+
+runGzip :: [String] -> ByteString -> IO ByteString
+runGzip args input =
   bracket
-    ( do
-        tmpDir <- getTemporaryDirectory
-        (path, h) <- openBinaryTempFile tmpDir "cabal-gzip.tar"
-        BS.hPut h input
-        hClose h
-        return path
+    (Process.captureProcess (Process.proc "gzip" args) (Process.BinaryInput input))
+    (Process.capturedRelease . snd)
+    (\(code, captured) -> case code of
+      ExitSuccess -> BS.fromStrict <$> StrictBS.readFile (Process.capturedOutPath captured)
+      ExitFailure n -> bracket (openFile (Process.capturedErrPath captured) ReadMode) hClose $ \handle -> do
+        err <- hGetContents handle
+        _ <- evaluate (length err)
+        throwIO $
+          userError $
+            unwords ("gzip" : args)
+              ++ " failed with exit code "
+              ++ show n
+              ++ (if null err then "" else ": " ++ err)
     )
-    (\path -> removeFile path `catchIO` \_ -> return ())
-    runGzipCompress
-
-runGzipCompress :: FilePath -> IO ByteString
-runGzipCompress path = do
-  -- Capture discipline: the child is reaped before its outputs are
-  -- read, so temporary-file redirection is complete by construction.
-  -- Outputs are read with strict 'StrictBS.readFile' (raw 'c_readb'):
-  -- lazy 'BS.readFile' needs 'hGetSome', which MicroHs does not
-  -- implement.
-  (code, captured) <-
-    Process.captureProcess
-      (Process.proc "gzip" ["-n", "-c", path])
-      Process.NoInput
-  out <- BS.fromStrict <$> StrictBS.readFile (Process.capturedOutPath captured)
-  _ <- evaluate (BS.length out)
-  err <- readFile (Process.capturedErrPath captured)
-  _ <- evaluate (length err)
-  Process.capturedRelease captured
-  case code of
-    ExitSuccess -> return out
-    ExitFailure n ->
-      throwIO $
-        userError $
-          "gzip -n -c failed with exit code "
-            ++ show n
-            ++ (if null err then "" else ": " ++ err)
-
-runGzip :: FilePath -> IO ByteString
-runGzip path = do
-  -- Capture discipline: the child is reaped before its outputs are
-  -- read, so temporary-file redirection is complete by construction.
-  -- Outputs are read with strict 'StrictBS.readFile' (raw 'c_readb'):
-  -- lazy 'BS.readFile' needs 'hGetSome', which MicroHs does not
-  -- implement.
-  (code, captured) <-
-    Process.captureProcess
-      (Process.proc "gzip" ["-dc", path])
-      Process.NoInput
-  out <- BS.fromStrict <$> StrictBS.readFile (Process.capturedOutPath captured)
-  _ <- evaluate (BS.length out)
-  err <- readFile (Process.capturedErrPath captured)
-  _ <- evaluate (length err)
-  Process.capturedRelease captured
-  case code of
-    ExitSuccess -> return out
-    ExitFailure n ->
-      throwIO $
-        userError $
-          "gzip -dc failed with exit code "
-            ++ show n
-            ++ (if null err then "" else ": " ++ err)
 
 #else
 

@@ -52,6 +52,7 @@ library
   if flag(mhs)
     build-depends:
       array-mhs        >= 0.5.8 && < 0.6,
+      ghc-compat       ^>= 0.5.11,
       mhs-compat-shims ^>= 0.1
   else
     build-depends:

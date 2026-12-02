@@ -11,7 +11,7 @@ It collects the `Data.Binary`, `Text.PrettyPrint`, `Network.URI`, and
 text-encoding shims (previously under `bootstrap/mhs/shims/`), the
 `Distribution.Compat` MHS helpers (`MhsInstances`, `MhsPosix`,
 `MhsProcess`), the `Distribution.Client.Compat.Base16` shim, and the
-small C helpers in `cbits/` (`mhs_clock`, `mhs_posix`, `mhs_spawn`, `mhs_handle`,
+small C helpers in `cbits/` (`mhs_posix`, `mhs_spawn`, `mhs_handle`,
 `mhs_sha256`).
 
 Building Cabal with these shims requires a MicroHs compiler with real

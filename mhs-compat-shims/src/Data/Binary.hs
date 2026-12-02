@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DefaultSignatures #-}
 {-# LANGUAGE EmptyCase #-}
 {-# LANGUAGE FlexibleContexts #-}
@@ -55,7 +56,7 @@ import qualified Data.List.NonEmpty as NE
 import Data.Monoid (Last (..))
 import Data.Proxy (Proxy (..))
 import Data.Word
-import GHC.Generics (Generic (..), K1 (..), M1 (..), U1 (..), V1, (:*:) (..), (:+:) (..))
+import GHC.Generics (Generic (from, to), K1 (..), M1 (..), Rep, U1 (..), V1, (:*:) (..), (:+:) (..))
 
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
@@ -63,7 +64,12 @@ import qualified Data.ByteString.Short as SBS
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Encoding as TE (encodeUtf8)
+#ifdef __MHS__
+import qualified Data.Text.Encoding.Error as TE (decodeUtf8')
+#else
+import qualified Data.Text.Encoding as TE (decodeUtf8')
+#endif
 import qualified Data.Text.Lazy as LT
 
 import Data.Binary.Get
@@ -423,26 +429,13 @@ instance Binary LBS.ByteString where
 -- bytes, exactly like @text@'s 'Binary' instance.
 instance Binary T.Text where
   put t = put (TE.encodeUtf8 t)
-  get = do
-    bs <- (get :: Get BS.ByteString)
-    let t = TE.decodeUtf8 bs
-    -- Reject non-canonical input the way @text@\'s decoder does: valid
-    -- UTF-8 re-encodes to itself.
-    if TE.encodeUtf8 t == bs
-      then return t
-      else fail ("Data.Binary.Text: cannot decode byte sequence")
+  get = either (fail . show) return . TE.decodeUtf8' =<< get
 
 -- | Lazy 'Text' is an 'Int' UTF-8 byte count plus the raw UTF-8 bytes,
 -- exactly like @text@'s lazy 'Binary' instance.
 instance Binary LT.Text where
   put t = put (LBS.fromChunks (map TE.encodeUtf8 (LT.toChunks t)))
-  get = do
-    bs <- (get :: Get LBS.ByteString)
-    let strict = LBS.toStrict bs
-        t = TE.decodeUtf8 strict
-    if TE.encodeUtf8 t == strict
-      then return (LT.fromStrict t)
-      else fail ("Data.Binary.Text: cannot decode byte sequence")
+  get = either (fail . show) (return . LT.fromStrict) . TE.decodeUtf8' . LBS.toStrict =<< get
 
 -- | Encode a value to a lazy 'ByteString'.
 encode :: Binary a => a -> LBS.ByteString

@@ -263,6 +263,7 @@ library
     if flag(mhs)
       build-depends:
         , array-mhs        >= 0.5.8 && < 0.6
+        , ghc-compat ^>= 0.5.11
         , mhs-compat-shims ^>= 0.1
         , random-mhs       >= 1.2   && < 1.4
     else
@@ -386,6 +387,7 @@ test-suite unit-tests
       , Cabal-QuickCheck
       , Cabal-tests
       , containers
+      , directory
       , filepath
       , mtl
       , network-uri >= 2.6.2.0 && <2.7
@@ -416,6 +418,7 @@ test-suite parser-tests
     build-depends:
       , cabal-install
       , containers
+      , directory
       , filepath
       , network-uri >= 2.6.2.0 && <2.7
       , tasty >= 1.2.3 && <1.6
@@ -467,6 +470,7 @@ test-suite integration-tests2
     , bytestring
     , cabal-install
     , containers
+    , directory
     , filepath
     , tasty >= 1.5.4 && <1.6
     , tasty-hunit >= 0.10
@@ -501,6 +505,7 @@ test-suite long-tests
     , Cabal-tests
     , cabal-install
     , containers
+    , directory
     , filepath
     , mtl
     , network-uri >= 2.6.2.0 && <2.7

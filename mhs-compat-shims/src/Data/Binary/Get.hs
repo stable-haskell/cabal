@@ -159,22 +159,29 @@ lookAhead (Get m) = Get (\lbs pos ->
 label :: String -> Get a -> Get a
 label _ m = m
 
--- | Run a decoder on a fixed @n@-byte window.  Fails if the window is
--- not fully available or the inner decoder reads past it.  Unconsumed
--- window bytes are skipped.
+-- | Run a decoder on a fixed @n@-byte window. The decoder must
+-- consume the entire window. Its 'bytesRead' starts at zero.
 isolate :: Int -> Get a -> Get a
 isolate n (Get m)
   | n < 0 = fail ("Data.Binary.Get.isolate: negative length: " ++ show n)
-  | otherwise = Get (\lbs pos ->
-      let n64 = fromIntegral n :: Int64
-      in if LBS.length lbs < n64
-           then Left (lbs, pos, "not enough bytes")
-           else let (window, rest) = LBS.splitAt n64 lbs
-                in case m window pos of
-                     Left (_, pos', msg) -> Left (lbs, pos', msg)
-                     Right (a, leftover, _) ->
-                       let consumed = n64 - LBS.length leftover
-                       in Right (a, rest, pos + consumed))
+  | otherwise = Get $ \lbs pos ->
+      let n64 = fromIntegral n
+          (window, rest) = LBS.splitAt n64 lbs
+       in case m window 0 of
+            Left (leftover, consumed, msg) ->
+              Left (leftover <> rest, pos + consumed, msg)
+            Right (a, leftover, consumed)
+              | consumed == n64 -> Right (a, rest, pos + n64)
+              | otherwise ->
+                  Left
+                    ( leftover <> rest
+                    , pos + consumed
+                    , "isolate: the decoder consumed "
+                        ++ show consumed
+                        ++ " bytes which is less than the expected "
+                        ++ show n
+                        ++ " bytes"
+                    )
 
 -- | Read one byte.
 getWord8 :: Get Word8

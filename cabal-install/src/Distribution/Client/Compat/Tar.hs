@@ -36,11 +36,15 @@ module Distribution.Client.Compat.Tar
 import Distribution.Client.Compat.Prelude
 import Prelude ()
 
+import Control.Exception (throw)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Char8 as BSChar8
 import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy as LBS
 import Data.Char (digitToInt)
+import qualified Data.Text as Text
+import qualified Data.Text.Encoding as Text (encodeUtf8)
+import Data.Text.Encoding.Error (decodeUtf8With, lenientDecode)
 
 import System.Directory
   ( createDirectoryIfMissing
@@ -53,19 +57,11 @@ import System.FilePath
   , splitDirectories
   , (</>)
   )
-import System.IO
-  ( Handle
-  , SeekMode (AbsoluteSeek)
-#ifndef __MHS__
-  , hSeek
-#endif
-  )
-#ifdef __MHS__
+import System.IO (Handle, SeekMode (AbsoluteSeek))
 import Foreign.C.Error (throwErrnoIfMinus1_)
 import Foreign.C.Types (CInt (..))
 import Foreign.Ptr (Ptr)
 import System.IO.Internal (BFILE, withHandleAny)
-#endif
 import System.IO.Error (userError)
 
 -- | A validated path inside a tar archive: relative, without @..@
@@ -175,7 +171,6 @@ read = go Nothing
                       let name = fromMaybe rawName _longName
                        in Next (Entry (TarPath name) (mkContent typeCode body size) perms mtime) (go Nothing rest)
 
-#ifdef __MHS__
 foreign import ccall "mhs_handle.h mhs_handle_seek"
   c_handleSeek :: Ptr BFILE -> CInt -> Int64 -> IO CInt
 
@@ -184,7 +179,6 @@ hSeek h mode off =
   withHandleAny h $ \p ->
     throwErrnoIfMinus1_ "hSeek" $
       c_handleSeek p (fromIntegral (fromEnum mode)) (fromIntegral off)
-#endif
 
 -- | Read a single entry at the given 512-byte block offset.
 --
@@ -221,7 +215,10 @@ mkContent typeCode body size
   | otherwise = OtherEntryType typeCode body size
 
 normaliseLongName :: LBS.ByteString -> FilePath
-normaliseLongName = normalise . BSChar8.unpack . BS.concat . LBS.toChunks . fst . LBS.span (/= 0)
+normaliseLongName = normalise . decodeName . LBS.toStrict . LBS.takeWhile (/= 0)
+
+decodeName :: BS.ByteString -> FilePath
+decodeName = Text.unpack . decodeUtf8With lenientDecode
 
 isZeroBlock :: LBS.ByteString -> Bool
 isZeroBlock = LBS.all (== 0)
@@ -244,7 +241,7 @@ parseHeader blk
       return (path, size, typeCode, mode `mod` 4096, fromIntegral mtime)
   where
     fieldString off len =
-      BSChar8.unpack (BS.takeWhile (/= 0) (BS.take len (BS.drop off blk)))
+      decodeName (BS.takeWhile (/= 0) (BS.take len (BS.drop off blk)))
 
 -- | Parse an octal (or base-256) numeric header field.
 parseNumberField :: BS.ByteString -> Int -> Int -> Either FormatError Int
@@ -306,75 +303,81 @@ putEntry entry = LBS.concat (longHeader ++ [hdr, content, pad])
 
 -- | Split a path for the ustar name/prefix fields, falling back to a GNU
 -- longname entry. Returns @(prefix, name, extraHeaders)@.
-encodeName :: FilePath -> (String, String, [ByteString])
-encodeName name
-  | length name <= 100 = ("", name, [])
+encodeName :: FilePath -> (BS.ByteString, BS.ByteString, [ByteString])
+encodeName path
+  | BS.length name <= 100 = (BS.empty, name, [])
   | Just (prefix, base) <- splitUstarName name = (prefix, base, [])
   | otherwise =
-      let content = LBS.fromStrict (BSChar8.pack (name ++ "\0"))
-          longSize = length name + 1
-          hdr = LBS.fromStrict (encodeHeader "././@LongLink" "" longSize 0 0 'L')
+      let content = LBS.fromStrict (BS.snoc name 0)
+          longSize = BS.length name + 1
+          placeholder = BSChar8.pack "././@LongLink"
+          hdr = LBS.fromStrict (encodeHeader placeholder BS.empty longSize 0 0 'L')
           pad = LBS.replicate (fromIntegral ((512 - longSize `mod` 512) `mod` 512)) 0
-       in ("", take 100 name, [LBS.concat [hdr, content, pad]])
+       in (BS.empty, placeholder, [LBS.concat [hdr, content, pad]])
+  where
+    name = Text.encodeUtf8 (Text.pack path)
 
 -- | Split a long path at a @/@ so that the prefix fits in 155 bytes and
 -- the remainder in 100 bytes, preferring the longest such prefix.
-splitUstarName :: FilePath -> Maybe (String, String)
+splitUstarName :: BS.ByteString -> Maybe (BS.ByteString, BS.ByteString)
 splitUstarName name =
   listToMaybe
-    [ (prefix, rest)
-    | i <- reverse [1 .. length name - 1]
-    , name !! i == '/'
-    , let prefix = take i name
-    , let rest = drop (i + 1) name
-    , not (null rest)
-    , length prefix <= 155
-    , length rest <= 100
+    [ (BS.take i name, BS.drop (i + 1) name)
+    | i <- reverse (BSChar8.elemIndices '/' name)
+    , i > 0
+    , i <= 155
+    , let restLength = BS.length name - i - 1
+    , restLength > 0
+    , restLength <= 100
     ]
 
 -- | Encode a single 512-byte ustar header block.
-encodeHeader :: FilePath -> FilePath -> Int -> Permissions -> EpochTime -> TypeCode -> BS.ByteString
-encodeHeader name prefix size perms mtime typeCode = BSChar8.pack withChecksum
+encodeHeader :: BS.ByteString -> BS.ByteString -> Int -> Permissions -> EpochTime -> TypeCode -> BS.ByteString
+encodeHeader name prefix size perms mtime typeCode =
+  BS.concat [BS.take 148 raw, chkField, BS.drop 156 raw]
   where
     raw =
-      padField name 100
-        ++ octalField 8 perms
-        ++ octalField 8 0 -- uid
-        ++ octalField 8 0 -- gid
-        ++ octalField 12 size
-        ++ octalField 12 (fromIntegral mtime)
-        ++ replicate 8 ' ' -- checksum placeholder
-        ++ [typeCode]
-        ++ padField "" 100 -- linkname
-        ++ "ustar\0"
-        ++ "00"
-        ++ padField "" 32 -- uname
-        ++ padField "" 32 -- gname
-        ++ octalField 8 0 -- devmajor
-        ++ octalField 8 0 -- devminor
-        ++ padField prefix 155
-        ++ replicate 12 '\0'
-    chk = sum (map ord raw)
-    chkField = let s = toOctal chk in replicate (6 - length s) '0' ++ s ++ "\0 "
-    withChecksum = take 148 raw ++ chkField ++ drop 156 raw
+      BS.concat
+        [ padField name 100
+        , octalField 8 (toInteger perms)
+        , octalField 8 0 -- uid
+        , octalField 8 0 -- gid
+        , octalField 12 (toInteger size)
+        , octalField 12 (toInteger mtime)
+        , BS.replicate 8 32 -- checksum placeholder
+        , BSChar8.singleton typeCode
+        , BS.replicate 100 0 -- linkname
+        , BSChar8.pack "ustar\0" <> BSChar8.pack "00"
+        , BS.replicate 64 0 -- uname, gname
+        , octalField 8 0 -- devmajor
+        , octalField 8 0 -- devminor
+        , padField prefix 155
+        , BS.replicate 12 0
+        ]
+    chk = BS.foldl' (\acc byte -> acc + toInteger byte) 0 raw
+    chkField = octalField 7 chk <> BSChar8.singleton ' '
 
--- | A NUL-padded string field of the given width.
-padField :: String -> Int -> String
-padField s w = take w (s ++ repeat '\0')
+-- | A NUL-padded byte field of the given width.
+padField :: BS.ByteString -> Int -> BS.ByteString
+padField s w = s <> BS.replicate (w - BS.length s) 0
 
 -- | An octal numeric field of the given width, NUL-terminated.
-octalField :: Int -> Int -> String
-octalField w v = replicate (w - 1 - length s) '0' ++ s ++ "\0"
+octalField :: Int -> Integer -> BS.ByteString
+octalField w v
+  | length s >= w = throw (FormatError "tar numeric field exceeds header width")
+  | otherwise = BSChar8.pack (replicate (w - 1 - length s) '0' ++ s ++ "\0")
   where
     s = toOctal v
 
 -- | Render a non-negative number in octal.
-toOctal :: Int -> String
-toOctal 0 = "0"
-toOctal n = reverse (go n)
+toOctal :: Integer -> String
+toOctal n
+  | n < 0 = throw (FormatError "negative tar numeric field")
+  | n == 0 = "0"
+  | otherwise = reverse (go n)
   where
     go 0 = []
-    go x = "01234567" !! (x `mod` 8) : go (x `div` 8)
+    go x = "01234567" !! fromIntegral (x `mod` 8) : go (x `div` 8)
 
 readExactly :: Handle -> Int -> IO BS.ByteString
 readExactly h n = BS.concat <$> readExactlyChunks h n

@@ -20,9 +20,9 @@
 -- * The @close_fds@, @create_group@, @detach_console@,
 --   @create_new_console@, @new_session@, @child_group@, @child_user@
 --   and @use_process_jobs@ fields of 'CreateProcess' are accepted but
---   ignored.  The @cwd@ and @env@ fields are honoured by temporarily
---   changing the current directory and environment around the spawn,
---   which is not safe against concurrent spawns from other threads.
+--   ignored. The @cwd@ field temporarily changes the working directory
+--   during spawn, so concurrent spawns with different directories can
+--   interfere. The @env@ field is passed directly to the child.
 -- * @UseHandle@ accepts the standard streams, 'Handle's created by
 --   'newStagedInput' (or registered by an internal pipe stream), and
 --   ordinary file 'Handle's (redirected via a temporary file that is
@@ -77,10 +77,11 @@ import Distribution.Compat.Internal.MhsProcess
   )
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
-import Control.Exception (throwIO)
+import Control.Exception (bracket, bracketOnError, finally, throwIO)
 import System.Exit (ExitCode (..))
 import Distribution.Compat.Internal.TempFile (openTempFile)
-import System.IO (Handle, IOMode (..), hClose, hPutStr, openFile, stderr, stdin, stdout)
+import System.IO (Handle, IOMode (..), hClose, hGetContents, hPutStr, openFile, stderr, stdin, stdout)
+import System.IO.Error (catchIOError)
 
 -- | How to start a process: a shell command line or a raw executable
 -- with arguments.
@@ -265,26 +266,32 @@ data CapturedOutputs = CapturedOutputs
 -- command, arguments, working directory and environment are
 -- honoured.  Passing 'CreatePipe' there is pointless but harmless.
 captureProcess :: CreateProcess -> StagedInput -> IO (ExitCode, CapturedOutputs)
-captureProcess cp staged = do
-  (redirIn, inTmp) <- case staged of
-    NoInput -> pure (MhsNull, Nothing)
-    TextInput input -> do
-      tmp <- mhsTempFile
-      writeFile tmp input
-      pure (MhsFile tmp, Just tmp)
-    BinaryInput input -> do
-      tmp <- mhsTempFile
-      LBS.writeFile tmp input
-      pure (MhsFile tmp, Just tmp)
-  outTmp <- mhsTempFile
-  errTmp <- mhsTempFile
-  let (prog, args) = case cmdspec cp of
-        RawCommand path as -> (path, as)
-        ShellCommand command -> ("/bin/sh", ["-c", command])
-      temps = catMaybes [inTmp, Just outTmp, Just errTmp]
-  child <- mhsSpawn prog args (cwd cp) (env cp) redirIn (MhsFile outTmp) (MhsFile errTmp) temps []
-  exit <- mhsJoin child
-  pure (exit, CapturedOutputs outTmp errTmp (mhsRelease child))
+captureProcess cp staged =
+  bracketOnError newInput (maybe (pure ()) removeTemp) $ \inTmp ->
+    bracketOnError mhsTempFile removeTemp $ \outTmp ->
+      bracketOnError mhsTempFile removeTemp $ \errTmp ->
+        bracketOnError (spawn inTmp outTmp errTmp) abort $ \child -> do
+          exit <- mhsJoin child
+          pure (exit, CapturedOutputs outTmp errTmp (mhsRelease child))
+  where
+    newInput = case staged of
+      NoInput -> pure Nothing
+      TextInput input -> stage (\path -> writeFile path input)
+      BinaryInput input -> stage (\path -> LBS.writeFile path input)
+    stage writeInput =
+      bracketOnError mhsTempFile removeTemp $ \path -> do
+        writeInput path
+        pure (Just path)
+    spawn inTmp outTmp errTmp =
+      mhsSpawn prog args (cwd cp) (env cp) (maybe MhsNull MhsFile inTmp)
+        (MhsFile outTmp) (MhsFile errTmp) (catMaybes [inTmp, Just outTmp, Just errTmp]) []
+    (prog, args) = case cmdspec cp of
+      RawCommand path as -> (path, as)
+      ShellCommand command -> ("/bin/sh", ["-c", command])
+    abort child =
+      (mhsTerminate child `catchIOError` const (pure ()) >> mhsJoin child)
+        `finally` mhsRelease child
+    removeTemp path = removeFile path `catchIOError` const (pure ())
 
 -- | Start a child with the default failure context.
 createProcess :: CreateProcess -> IO (Maybe Handle, Maybe Handle, Maybe Handle, ProcessHandle)
@@ -311,13 +318,19 @@ waitForProcess (ProcessHandle child) = mhsWait child
 -- decoded, like 'System.IO.hGetContents') after reap, so
 -- temporary-file redirection is complete by construction.
 readCreateProcessWithExitCode :: CreateProcess -> String -> IO (ExitCode, String, String)
-readCreateProcessWithExitCode cp input = do
-  (exit, captured) <- captureProcess (cp {std_in = NoStream, std_out = NoStream, std_err = NoStream}) (TextInput input)
-  out <- readFile (capturedOutPath captured)
-  err <- readFile (capturedErrPath captured)
-  length out `seq` length err `seq` return ()
-  capturedRelease captured
-  return (exit, out, err)
+readCreateProcessWithExitCode cp input =
+  bracket
+    (captureProcess cp (TextInput input))
+    (capturedRelease . snd)
+    (\(exit, captured) -> do
+      out <- readCaptured (capturedOutPath captured)
+      err <- readCaptured (capturedErrPath captured)
+      pure (exit, out, err)
+    )
+  where
+    readCaptured path = bracket (openFile path ReadMode) hClose $ \handle -> do
+      contents <- hGetContents handle
+      length contents `seq` pure contents
 
 -- | 'System.Process.readProcessWithExitCode' equivalent built on
 -- 'readCreateProcessWithExitCode'.
@@ -382,10 +395,11 @@ module Distribution.Compat.Process
   , CapturedOutputs (..)
   ) where
 
+import Control.Exception (bracket, bracketOnError, finally)
 import qualified Data.ByteString.Lazy as LBS
 import System.Directory (getTemporaryDirectory, removeFile)
 import System.Exit (ExitCode (..))
-import System.IO (Handle, IOMode (..), hClose, hPutStr, openFile, openTempFile)
+import System.IO (Handle, IOMode (..), SeekMode (AbsoluteSeek), hClose, hPutStr, hSeek, openBinaryTempFile, openFile, openTempFile)
 import System.Process hiding (proc)
 import qualified System.Process as Process
 
@@ -463,44 +477,28 @@ data CapturedOutputs = CapturedOutputs
 captureProcess :: CreateProcess -> StagedInput -> IO (ExitCode, CapturedOutputs)
 captureProcess cp staged = do
   tmpDir <- getTemporaryDirectory
-  -- `put` must return IO (). A polymorphic result is discarded here, and
-  -- validate builds with -Werror, so -Wunused-do-bind rejects it.
-  let stage :: (Handle -> IO ()) -> IO (StdStream, FilePath)
-      stage put = do
-        (p, h) <- openTempFile tmpDir "cabal-captured-in"
-        put h
-        hClose h
-        inH <- openFile p ReadMode
-        return (UseHandle inH, p)
-  mIn <- case staged of
-    NoInput -> pure Nothing
-    TextInput s -> Just <$> stage (`hPutStr` s)
-    BinaryInput b -> Just <$> stage (`LBS.hPutStr` b)
-  let inStd = case mIn of
-        Nothing -> NoStream
-        Just (h, _) -> h
-  (outTmp, outH) <- openTempFile tmpDir "cabal-captured-out"
-  (errTmp, errH) <- openTempFile tmpDir "cabal-captured-err"
-  hClose outH
-  hClose errH
-  outW <- openFile outTmp WriteMode
-  errW <- openFile errTmp WriteMode
-  (_, _, _, ph) <-
-    Process.createProcess
-      cp
-        { Process.std_in = inStd
-        , Process.std_out = UseHandle outW
-        , Process.std_err = UseHandle errW
-        }
-  case mIn of
-    Just (UseHandle h, _) -> hClose h
-    _ -> return ()
-  hClose outW
-  hClose errW
-  exit <- Process.waitForProcess ph
-  Process.cleanupProcess (Nothing, Nothing, Nothing, ph)
-  case mIn of
-    Just (_, p) -> removeFile p
-    Nothing -> return ()
-  return (exit, CapturedOutputs outTmp errTmp (removeFile outTmp >> removeFile errTmp))
+  let openOutput name = openBinaryTempFile tmpDir name
+      closeAndRemove (path, handle) = hClose handle `finally` removeFile path
+      withInput action = case staged of
+        NoInput -> action NoStream
+        TextInput input -> stage openTempFile (`hPutStr` input) action
+        BinaryInput input -> stage openBinaryTempFile (`LBS.hPutStr` input) action
+      stage open writeInput action =
+        bracket (open tmpDir "cabal-captured-in") closeAndRemove $ \(_, handle) -> do
+          writeInput handle
+          hSeek handle AbsoluteSeek 0
+          action (UseHandle handle)
+  bracketOnError (openOutput "cabal-captured-out") closeAndRemove $ \(outTmp, outH) ->
+    bracketOnError (openOutput "cabal-captured-err") closeAndRemove $ \(errTmp, errH) -> do
+      exit <- withInput $ \inStd ->
+        Process.withCreateProcess
+          cp
+            { Process.std_in = inStd
+            , Process.std_out = UseHandle outH
+            , Process.std_err = UseHandle errH
+            }
+          (\_ _ _ ph -> Process.waitForProcess ph)
+      hClose outH
+      hClose errH
+      pure (exit, CapturedOutputs outTmp errTmp (removeFile outTmp `finally` removeFile errTmp))
 #endif

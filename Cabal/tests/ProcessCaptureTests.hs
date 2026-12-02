@@ -21,12 +21,13 @@
 -- * T5 exit codes and stdout/stderr separation
 -- * T6 public 'CreatePipe' is rejected under MHS, works under GHC
 -- * T7 failing output handle surfaces an error (no silent success)
+-- * T8 capture removes its staged files after a failed spawn
 module Main where
 
-import System.Directory (getTemporaryDirectory, removeFile)
 import Distribution.Compat.Process qualified as Process
+import System.Directory (createDirectory, getTemporaryDirectory, listDirectory, removeFile, removePathForcibly)
 
-import Control.Exception (SomeException, evaluate, try)
+import Control.Exception (SomeException, bracket, evaluate, try)
 import Control.Monad (unless)
 import Data.ByteString qualified as BS
 import Data.List (isInfixOf)
@@ -368,6 +369,33 @@ tFailingHandle = do
     Left (_ :: SomeException) -> check "T7 failing handle raises" True
     Right _ -> check "T7 failing handle raises" False
 
+tCaptureSpawnFailure :: IO (Maybe Failure)
+tCaptureSpawnFailure =
+  bracket makeTempDirectory removePathForcibly $ \dir ->
+    bracket (lookupEnv "TMPDIR") (maybe (unsetEnv "TMPDIR") (setEnv "TMPDIR")) $ \_ -> do
+      setEnv "TMPDIR" dir
+      tmp <- getTemporaryDirectory
+      result <-
+        try $
+          Process.captureProcess
+            (Process.proc (dir ++ "/missing-executable") [])
+            (Process.TextInput "stage before spawn")
+      case result of
+        Left (_ :: IOError) -> do
+          files <- listDirectory dir
+          check "T8 failed spawn releases capture files" (tmp == dir && null files)
+        Right (_, captured) -> do
+          Process.capturedRelease captured
+          check "T8 failed spawn releases capture files" False
+  where
+    makeTempDirectory = do
+      parent <- getTemporaryDirectory
+      (path, handle) <- openTempFile parent "t8-capture"
+      hClose handle
+      removeFile path
+      createDirectory path
+      pure path
+
 main :: IO ()
 main = do
   mark ("backend=" ++ backend)
@@ -384,6 +412,7 @@ main = do
       , tExitStreams
       , tCreatePipe
       , tFailingHandle
+      , tCaptureSpawnFailure
       ]
   let failures = catMaybes results
   unless (null failures) $ do

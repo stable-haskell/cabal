@@ -112,7 +112,11 @@ import Data.Time.Clock.POSIX (getCurrentTime)
 import Data.Time.LocalTime (getCurrentTimeZone, localDay)
 import Distribution.Simple.PackageDescription (readGenericPackageDescription)
 import Distribution.Types.GenericPackageDescription (GenericPackageDescription)
+#ifdef __MHS__
+import GHC.Conc.Sync (numCapabilities)
+#else
 import GHC.Conc.Sync (getNumProcessors)
+#endif
 #ifndef __MHS__
 import GHC.IO.Encoding
   ( TextEncoding (TextEncoding)
@@ -231,7 +235,11 @@ logDirChange l (Just d) m = do
 -- The number of processors is not going to change during the duration of the
 -- program, so unsafePerformIO is safe here.
 numberOfProcessors :: Int
+#ifdef __MHS__
+numberOfProcessors = numCapabilities
+#else
 numberOfProcessors = unsafePerformIO getNumProcessors
+#endif
 {-# NOINLINE numberOfProcessors #-}
 
 -- | Determine the number of jobs to use given the value of the '-j' flag.
