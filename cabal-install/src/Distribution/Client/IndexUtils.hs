@@ -1367,7 +1367,7 @@ data Cache = Cache
   -- 'cacheEntries'
   , cacheEntries :: [IndexCacheEntry]
   }
-  deriving (Read, Show, Generic)
+  deriving (Show, Generic)
 
 instance NFData Cache where
   rnf = rnf . cacheEntries
@@ -1390,7 +1390,7 @@ data IndexCacheEntry
   | CachePreference Dependency !BlockNo !Timestamp
   | CacheBuildTreeRef !BuildTreeRefType !BlockNo
   -- NB: CacheBuildTreeRef is irrelevant for 01-index & v2-build
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
 
 data NoIndexCacheEntry
   = CacheGPD GenericPackageDescription !BSS.ByteString
@@ -1414,8 +1414,28 @@ cacheEntryTimestamp (CachePackageId _ _ ts) = ts
 ----------------------------------------------------------------------------
 -- new binary 01-index.cache format
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary Cache where
+  put (Cache ts es) = put ts >> put es
+  get = Cache <$> get <*> get
+
+instance Binary IndexCacheEntry where
+  put (CachePackageId p b t) = put (0 :: Word8) >> put p >> put b >> put t
+  put (CachePreference d b t) = put (1 :: Word8) >> put d >> put b >> put t
+  put (CacheBuildTreeRef r b) = put (2 :: Word8) >> put r >> put b
+  get = do
+    tag :: Word8 <- get
+    case tag of
+      0 -> CachePackageId <$> get <*> get <*> get
+      1 -> CachePreference <$> get <*> get <*> get
+      2 -> CacheBuildTreeRef <$> get <*> get
+      _ -> fail "IndexCacheEntry: invalid tag"
+#else
 instance Binary Cache
 instance Binary IndexCacheEntry
+#endif
+{- FOURMOLU_ENABLE -}
 instance Binary NoIndexCache
 
 instance Structured Cache
