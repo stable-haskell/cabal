@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE GADTs #-}
 
 -- | @since 2.2.0
@@ -60,9 +61,16 @@ data IODataMode mode where
   IODataModeText :: IODataMode String
   IODataModeBinary :: IODataMode LBS.ByteString
 
+hSetBinaryMode :: System.IO.Handle -> Bool -> Prelude.IO ()
+#ifdef __MHS__
+hSetBinaryMode _ _ = return ()
+#else
+hSetBinaryMode = System.IO.hSetBinaryMode
+#endif
+
 instance a ~ Char => KnownIODataMode [a] where
   hGetIODataContents h = do
-    System.IO.hSetBinaryMode h False
+    hSetBinaryMode h False
     System.IO.hGetContents h
 
   toIOData = IODataText
@@ -70,7 +78,7 @@ instance a ~ Char => KnownIODataMode [a] where
 
 instance KnownIODataMode LBS.ByteString where
   hGetIODataContents h = do
-    System.IO.hSetBinaryMode h True
+    hSetBinaryMode h True
     LBS.hGetContents h
 
   toIOData = IODataBinary
@@ -86,10 +94,10 @@ instance KnownIODataMode LBS.ByteString where
 -- @since 2.2
 hPutContents :: System.IO.Handle -> IOData -> Prelude.IO ()
 hPutContents h (IODataText c) = do
-  System.IO.hSetBinaryMode h False
+  hSetBinaryMode h False
   System.IO.hPutStr h c
   System.IO.hClose h
 hPutContents h (IODataBinary c) = do
-  System.IO.hSetBinaryMode h True
+  hSetBinaryMode h True
   LBS.hPutStr h c
   System.IO.hClose h

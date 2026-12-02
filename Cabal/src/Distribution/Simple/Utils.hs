@@ -306,7 +306,9 @@ import System.IO
   , hGetContents
   , hPutStr
   , hPutStrLn
+#ifndef __MHS__
   , hSetBinaryMode
+#endif
   , hSetBuffering
   , openFile
   , stderr
@@ -1291,7 +1293,9 @@ rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ 
     flip Exception.finally (hClose inh >> hClose outh >> hClose errh) $ do
       -- output mode depends on what the caller wants
       -- but the errors are always assumed to be text (in the current locale)
+#ifndef __MHS__
       hSetBinaryMode errh False
+#endif
 
       -- fork off a couple threads to pull on the stderr and stdout
       -- so if the process writes to stderr we do not block.
