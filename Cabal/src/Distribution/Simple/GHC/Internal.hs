@@ -1,3 +1,5 @@
+{-# LANGUAGE DataKinds #-}
+
 -- |
 -- Module      :  Distribution.Simple.GHC.Internal
 -- Copyright   :  Isaac Jones 2003-2007

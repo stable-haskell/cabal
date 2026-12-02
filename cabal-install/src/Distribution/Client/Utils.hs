@@ -84,8 +84,7 @@ import Distribution.Simple.Setup (Flag, pattern Flag, pattern NoFlag)
 import Distribution.Simple.Utils (dieWithException, findPackageDesc, noticeNoWrap, removeFileForcibly)
 import Distribution.Utils.Path
   ( CWD
-  , Dir
-  , File
+  , FileOrDir (..)
   , Pkg
   , RelativePath
   , SymbolicPath

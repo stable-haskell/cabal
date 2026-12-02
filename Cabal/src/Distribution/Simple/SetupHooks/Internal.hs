@@ -122,9 +122,7 @@ import Distribution.Verbosity
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
 import Data.Coerce (coerce)
-#ifndef __MHS__
 import Data.Either (fromRight)
-#endif
 import qualified Data.Graph as Graph
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
 import qualified Data.List.NonEmpty as NE
@@ -136,11 +134,6 @@ import qualified Data.Text as Text
 import Distribution.Compat.Directory (doesFileExist, getModificationTime)
 import qualified System.FilePath as FilePath
 
-#ifdef __MHS__
-fromRight :: b -> Either a b -> b
-fromRight _ (Right x) = x
-fromRight d (Left _) = d
-#endif
 
 --------------------------------------------------------------------------------
 -- SetupHooks
@@ -543,20 +536,20 @@ emptyComponentDiff :: ComponentName -> ComponentDiff
 emptyComponentDiff name = ComponentDiff $
   case name of
     CLibName{} -> CLib emptyLibrary
-    CFLibName _ -> CFLib emptyForeignLib
-    CExeName _ -> CExe emptyExecutable
-    CTestName _ -> CTest emptyTestSuite
-    CBenchName _ -> CBench emptyBenchmark
+    CFLibName{} -> CFLib emptyForeignLib
+    CExeName{} -> CExe emptyExecutable
+    CTestName{} -> CTest emptyTestSuite
+    CBenchName{} -> CBench emptyBenchmark
 
 buildInfoComponentDiff :: ComponentName -> BuildInfo -> ComponentDiff
 buildInfoComponentDiff name bi = ComponentDiff $
   BI.buildInfo .~ bi $
     case name of
       CLibName{} -> CLib emptyLibrary
-      CFLibName _ -> CFLib emptyForeignLib
-      CExeName _ -> CExe emptyExecutable
-      CTestName _ -> CTest emptyTestSuite
-      CBenchName _ -> CBench emptyBenchmark
+      CFLibName{} -> CFLib emptyForeignLib
+      CExeName{} -> CExe emptyExecutable
+      CTestName{} -> CTest emptyTestSuite
+      CBenchName{} -> CBench emptyBenchmark
 
 applyLibraryDiff :: Verbosity -> Library -> LibraryDiff -> IO Library
 applyLibraryDiff verbosity lib diff =
@@ -1271,9 +1264,9 @@ hookedBuildInfoComponentDiff_maybe (mb_mainlib, exes) comp_nm =
     CExeName exe_nm ->
       let mb_exe = lookup exe_nm exes
        in return . ComponentDiff . CExe . buildInfoExecutableDiff <$> mb_exe
-    CFLibName _ -> Nothing
-    CTestName _ -> Nothing
-    CBenchName _ -> Nothing
+    CFLibName{} -> Nothing
+    CTestName{} -> Nothing
+    CBenchName{} -> Nothing
 
 buildInfoLibraryDiff :: BuildInfo -> LibraryDiff
 buildInfoLibraryDiff bi = emptyLibrary{libBuildInfo = bi}

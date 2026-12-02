@@ -236,7 +236,7 @@ build_setupHooks
       par_strat <-
         toFlag <$> case buildUseSemaphore flags of
           Flag sem_name -> case numJobs of
-            Flag _ -> do
+            Flag{} -> do
               warn verbosity "Ignoring -j due to --semaphore"
               return $ UseSem sem_name
             NoFlag -> return $ UseSem sem_name

@@ -44,10 +44,6 @@ module Distribution.Compat.Prelude
 
     -- * Data.Either
   , partitionEithers
-#ifdef __MHS__
-  , lefts
-  , rights
-#endif
 
     -- * Data.Maybe
   , catMaybes
@@ -265,13 +261,6 @@ import Control.Monad (MonadPlus (..), ap, filterM, foldM, guard, join, liftM, li
 import Data.Char (chr, isAlpha, isAlphaNum, isDigit, isSpace, isUpper, ord, toLower, toUpper)
 import Data.Data (Data)
 import Data.Either (partitionEithers)
-#ifdef __MHS__
-lefts :: [Either a b] -> [a]
-lefts xs = [x | Left x <- xs]
-
-rights :: [Either a b] -> [b]
-rights xs = [x | Right x <- xs]
-#endif
 import Data.Function (on)
 import Data.Functor.Identity (Identity (..))
 import Data.Int (Int16, Int32, Int64, Int8)
@@ -334,22 +323,13 @@ trace = Debug.Trace.trace
 
 {- FOURMOLU_DISABLE -}
 traceShowId :: Show a => a -> a
-#ifdef __MHS__
--- MicroHs's 'Debug.Trace' has no 'traceShow'.
-traceShowId x = Debug.Trace.trace (show x) x
-#else
 traceShowId x = Debug.Trace.traceShow x x
-#endif
 {- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShowId "Don't leave me in the code" #-}
 
 {- FOURMOLU_DISABLE -}
 traceShow :: Show a => a -> b -> b
-#ifdef __MHS__
-traceShow x y = Debug.Trace.trace (show x) y
-#else
 traceShow = Debug.Trace.traceShow
-#endif
 {- FOURMOLU_ENABLE -}
 {-# DEPRECATED traceShow "Don't leave me in the code" #-}
 

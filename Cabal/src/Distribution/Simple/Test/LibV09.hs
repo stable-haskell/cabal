@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE DataKinds #-}
 
 module Distribution.Simple.Test.LibV09
   ( runTest

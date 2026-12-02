@@ -3,7 +3,6 @@
 module Distribution.Client.Reconfigure (Check (..), reconfigure) where
 
 import Distribution.Client.Compat.Prelude
-import Prelude ()
 
 import Data.Monoid (Any (..))
 import Distribution.Compat.Directory (doesFileExist)

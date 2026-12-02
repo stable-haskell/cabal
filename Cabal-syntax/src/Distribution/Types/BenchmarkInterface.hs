@@ -1,3 +1,5 @@
+{-# LANGUAGE DataKinds #-}
+
 module Distribution.Types.BenchmarkInterface
   ( BenchmarkInterface (..)
   ) where

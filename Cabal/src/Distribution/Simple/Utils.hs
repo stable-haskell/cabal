@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE GADTs #-}
 #if MIN_VERSION_base(4,21,0)
 {-# LANGUAGE ImplicitParams #-}

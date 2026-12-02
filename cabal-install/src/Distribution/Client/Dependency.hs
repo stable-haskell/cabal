@@ -68,7 +68,6 @@ module Distribution.Client.Dependency
   ) where
 
 import Distribution.Client.Compat.Prelude
-import Prelude ()
 
 import Distribution.Client.Dependency.Types
   ( PackagesPreferenceDefault (..)

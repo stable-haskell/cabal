@@ -128,11 +128,9 @@ import Control.Exception
 import qualified Data.ByteString.Char8 as BSS
 import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy as BS
-#ifndef __MHS__
 import Data.Either
   ( rights
   )
-#endif
 import Data.List (stripPrefix)
 import qualified Data.Map as Map
 import qualified Data.Set as Set

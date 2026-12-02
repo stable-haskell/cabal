@@ -1,16 +1,14 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE RoleAnnotations #-}
-{-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module Distribution.Utils.Path
   ( -- * Symbolic path endpoints
-    FileOrDir
-  , File
-  , Dir
-  , AllowAbsolute
-  , OnlyRelative
+    FileOrDir (..)
+  , AllowAbsolute (..)
 
     -- ** Abstract directory locations
   , CWD
@@ -72,7 +70,6 @@ import Distribution.Compat.Prelude
 import Prelude ()
 
 import Data.Coerce
-import Data.Kind (Type)
 
 import Distribution.ModuleName (ModuleName)
 import qualified Distribution.ModuleName as ModuleName
@@ -87,6 +84,9 @@ import qualified Distribution.Compat.CharParsing as P
 import qualified Distribution.Compat.Directory as Directory
 import qualified System.FilePath as FilePath
 
+import Data.Kind
+  ( Type
+  )
 import Data.List
   ( stripPrefix
   )
@@ -100,6 +100,8 @@ import GHC.Stack
   ( HasCallStack
   )
 #endif
+  ( HasCallStack
+  )
 
 -------------------------------------------------------------------------------
 
@@ -167,19 +169,16 @@ In practice, we often use:
 
 Note [Symbolic relative paths]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-This module defines plain phantom marker types (no @DataKinds@
-promotion, so this module stays parsable by MicroHs):
+This module defines:
 
-  data File
-  data Dir (dir :: Type)
-  data AllowAbsolute
-  data OnlyRelative
+  data kind AllowAbsolute = AllowAbsolute | OnlyRelative
+  data kind FileOrDir = File | Dir Symbol
 
-  newtype SymbolicPathX (allowAbsolute :: Type) (from :: Type) (to :: Type)
-    = SymbolicPath FilePath
+  type SymbolicPathX :: AllowAbsolute -> Symbol -> FileOrDir -> Type
+  newtype SymbolicPathX allowAbsolute from to = SymbolicPath FilePath
 
-  type RelativePath = SymbolicPathX OnlyRelative
-  type SymbolicPath = SymbolicPathX AllowAbsolute
+  type RelativePath = SymbolicPathX 'OnlyRelative
+  type SymbolicPath = SymbolicPathX 'AllowAbsolute
 
 A 'SymbolicPath' is thus a symbolic path that is allowed to be absolute, whereas
 a 'RelativePath' is a symbolic path that is additionally required to be relative.
@@ -188,60 +187,30 @@ This distinction allows us to keep track of which filepaths must be kept
 relative.
 -}
 
--- | Phantom marker for 'SymbolicPathX': the path refers to a file.
-data File deriving (Data)
+-- | A type-level symbolic name, to an abstract file or directory
+-- (e.g. the Cabal package directory).
+data FileOrDir
+  = -- | A file (with no further information).
+    File
+  | -- | The abstract name of a directory or category of directories,
+    -- e.g. the package directory or a source directory.
+    Dir Type
 
--- | Phantom marker for 'SymbolicPathX': the path refers to a
--- directory or category of directories, e.g. the package directory
--- or a source directory. The parameter names which directory.
-{- FOURMOLU_DISABLE -}
-data Dir (dir :: Type)
-#ifndef __MHS__
-  deriving Data
-#endif
-{- FOURMOLU_ENABLE -}
-
-#ifdef __MHS__
--- MicroHs cannot derive 'Data' for parameterised types (it drops the
--- required context), so the instance is spelled out explicitly.
-deriving instance Data dir => Data (Dir dir)
-#endif
-
--- | Phantom marker for 'SymbolicPathX': the path may be absolute,
--- or it may be relative.
-data AllowAbsolute deriving (Data)
-
--- | Phantom marker for 'SymbolicPathX': the path must be relative.
-data OnlyRelative deriving (Data)
-
--- | Compatibility shim: 'FileOrDir' used to be a datatype whose
--- constructors were promoted to the type level with @DataKinds@.
--- The markers are now the plain types above; this empty datatype is
--- kept so that existing @FileOrDir (..)@ imports keep working.
-data FileOrDir deriving (Data)
+-- | Is this symbolic path allowed to be absolute, or must it be relative?
+data AllowAbsolute
+  = -- | The path may be absolute, or it may be relative.
+    AllowAbsolute
+  | -- | The path must be relative.
+    OnlyRelative
 
 -- | A symbolic path, possibly relative to an abstract location specified
 -- by the @from@ type parameter.
 --
 -- They are *symbolic*, which means we cannot perform any 'IO'
 -- until we interpret them (using e.g. 'interpretSymbolicPath').
-{- FOURMOLU_DISABLE -}
-newtype SymbolicPathX (allowAbsolute :: Type) (from :: Type) (to :: Type)
+newtype SymbolicPathX (allowAbsolute :: AllowAbsolute) (from :: Type) (to :: FileOrDir)
   = SymbolicPath FilePath
-#ifdef __MHS__
-  deriving stock (Generic, Show, Read, Eq, Ord)
-#else
   deriving (Generic, Show, Read, Eq, Ord, Data)
-#endif
-{- FOURMOLU_ENABLE -}
-
-#ifdef __MHS__
--- MicroHs cannot derive 'Data' for parameterised types (it drops the
--- required context), so the instance is spelled out explicitly.
-deriving instance
-  (Data allowAbsolute, Data from, Data to) =>
-  Data (SymbolicPathX allowAbsolute from to)
-#endif
 
 type role SymbolicPathX nominal nominal nominal
 
@@ -250,15 +219,15 @@ type role SymbolicPathX nominal nominal nominal
 --
 -- They are *symbolic*, which means we cannot perform any 'IO'
 -- until we interpret them (using e.g. 'interpretSymbolicPath').
-type RelativePath = SymbolicPathX OnlyRelative
+type RelativePath = SymbolicPathX 'OnlyRelative
 
 -- | A symbolic path which is allowed to be absolute.
 --
 -- They are *symbolic*, which means we cannot perform any 'IO'
 -- until we interpret them (using e.g. 'interpretSymbolicPath').
-type SymbolicPath = SymbolicPathX AllowAbsolute
+type SymbolicPath = SymbolicPathX 'AllowAbsolute
 
-newtype AbsolutePath to = AbsolutePath (forall (from :: Type). SymbolicPath from to)
+newtype AbsolutePath (to :: FileOrDir) = AbsolutePath (forall from. SymbolicPath from to)
 
 unsafeMakeAbsolutePath :: FilePath -> AbsolutePath to
 unsafeMakeAbsolutePath fp = AbsolutePath (makeSymbolicPath fp)
@@ -376,11 +345,7 @@ interpretSymbolicPathAbsolute (AbsolutePath p) sym = interpretSymbolicPath (Just
 
 -- | Change what a symbolic path is pointing to.
 coerceSymbolicPath :: SymbolicPathX allowAbsolute from to1 -> SymbolicPathX allowAbsolute from to2
-#ifdef __MHS__
-coerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
-#else
 coerceSymbolicPath = coerce
-#endif
 
 -- | Does the second argument point to a sub-directory of the first one?
 -- If so, return the relative portion of the path, relative to the first argument.
@@ -402,11 +367,7 @@ relativePathMaybe base fp =
 --
 -- Avoid using this in new code.
 unsafeCoerceSymbolicPath :: SymbolicPathX allowAbsolute from1 to1 -> SymbolicPathX allowAbsolute from2 to2
-#ifdef __MHS__
-unsafeCoerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
-#else
 unsafeCoerceSymbolicPath = coerce
-#endif
 
 -- | Weakening: convert a relative symbolic path to a symbolic path,
 -- \"forgetting\" that it is relative.
@@ -441,7 +402,7 @@ tryMakeRelative mbWorkDir (SymbolicPath fp) = do
 
 -------------------------------------------------------------------------------
 
-instance Parsec (SymbolicPathX OnlyRelative from to) where
+instance Parsec (SymbolicPathX 'OnlyRelative from to) where
   parsec = do
     token <- parsecToken
     if null token
@@ -451,7 +412,7 @@ instance Parsec (SymbolicPathX OnlyRelative from to) where
           then P.unexpected "absolute FilePath"
           else return (SymbolicPath token)
 
-instance Parsec (SymbolicPathX AllowAbsolute from to) where
+instance Parsec (SymbolicPathX 'AllowAbsolute from to) where
   parsec = do
     token <- parsecToken
     if null token
@@ -477,7 +438,7 @@ class FileLike p where
 instance FileLike FilePath where
   (<.>) = (FilePath.<.>)
 
-instance FileLike (SymbolicPathX allowAbsolute dir File) where
+instance p ~ File => FileLike (SymbolicPathX allowAbsolute dir p) where
   SymbolicPath p <.> ext = SymbolicPath (p <.> ext)
 
 infixr 5 </>
@@ -495,7 +456,7 @@ instance PathLike FilePath FilePath FilePath where
 --
 -- (Recall that @a </> b = b@ whenever @b@ is absolute.)
 instance
-  (b1 ~ Dir b2, a3 ~ a1, c2 ~ c3, midAbsolute ~ OnlyRelative)
+  (b1 ~ 'Dir b2, a3 ~ a1, c2 ~ c3, midAbsolute ~ OnlyRelative)
   => PathLike
       (SymbolicPathX allowAbsolute a1 b1)
       (SymbolicPathX midAbsolute b2 c2)
@@ -504,7 +465,7 @@ instance
   SymbolicPath p1 </> SymbolicPath p2 = SymbolicPath (p1 </> p2)
 
 instance
-  (b1 ~ Dir b2, c2 ~ c3, midAbsolute ~ OnlyRelative)
+  (b1 ~ 'Dir b2, c2 ~ c3, midAbsolute ~ OnlyRelative)
   => PathLike
       (AbsolutePath b1)
       (SymbolicPathX midAbsolute b2 c2)
@@ -519,79 +480,79 @@ instance
 -- | Abstract directory: current working directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data CWD deriving (Data)
+data CWD
 
 -- | Abstract directory: package directory (e.g. a directory containing the @.cabal@ file).
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Pkg deriving (Data)
+data Pkg
 
 -- | Abstract directory: dist directory (e.g. @dist-newstyle@).
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Dist deriving (Data)
+data Dist
 
 -- | Abstract directory: source directory (a search directory for source files).
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Source deriving (Data)
+data Source
 
 -- | Abstract directory: include directory (a search directory for CPP includes like header files, e.g. with @ghc -I@).
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Include deriving (Data)
+data Include
 
 -- | Abstract directory: search directory for extra libraries.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Lib deriving (Data)
+data Lib
 
 -- | Abstract directory: MacOS framework directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Framework deriving (Data)
+data Framework
 
 -- | Abstract directory: build directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Build deriving (Data)
+data Build
 
 -- | Abstract directory: directory for build artifacts, such as documentation or @.hie@ files.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Artifacts deriving (Data)
+data Artifacts
 
 -- | Abstract directory: package database directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data PkgDB deriving (Data)
+data PkgDB
 
 -- | Abstract directory: data files directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data DataDir deriving (Data)
+data DataDir
 
 -- | Abstract directory: directory for HPC @.mix@ files.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Mix deriving (Data)
+data Mix
 
 -- | Abstract directory: directory for HPC @.tix@ files.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Tix deriving (Data)
+data Tix
 
 -- | Abstract directory: a temporary directory.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Tmp deriving (Data)
+data Tmp
 
 -- | Abstract directory: directory for response files.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data Response deriving (Data)
+data Response
 
 -- | Abstract directory: directory for pkg-config files.
 --
 -- See Note [Symbolic paths] in Distribution.Utils.Path.
-data PkgConf deriving (Data)
+data PkgConf

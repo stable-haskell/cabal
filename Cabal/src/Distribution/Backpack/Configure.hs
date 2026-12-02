@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE NondecreasingIndentation #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE NoMonoLocalBinds #-}
@@ -47,11 +46,9 @@ import Distribution.Types.MungedPackageName
 import Distribution.Utils.LogProgress
 import Distribution.Verbosity
 
-#ifndef __MHS__
 import Data.Either
   ( lefts
   )
-#endif
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Distribution.Pretty

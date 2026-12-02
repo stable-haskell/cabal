@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE LambdaCase #-}
 
 module Distribution.Simple.GHC.Build.Modules
@@ -107,7 +108,7 @@ buildHaskellModules
   -- ^ Optional path to a Haskell Main file to build
   -> [ModuleName]
   -- ^ The Haskell modules to build
-  -> SymbolicPath Pkg (Dir Artifacts)
+  -> SymbolicPath Pkg ('Dir Artifacts)
   -- ^ The path to the build directory for this target, which
   -- has already been created.
   -> [BuildWay]

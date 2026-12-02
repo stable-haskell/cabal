@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RecordWildCards #-}
 
@@ -71,9 +70,7 @@ import Prelude ()
 import Control.Monad ((<=<))
 
 import qualified Data.ByteString.Builder as BB
-#ifndef __MHS__
 import Data.Either (fromRight)
-#endif
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as Text
@@ -83,11 +80,6 @@ import System.IO
 
 import Distribution.Simple.Program.GHC (packageDbArgsDb)
 
-#ifdef __MHS__
-fromRight :: b -> Either a b -> b
-fromRight _ (Right x) = x
-fromRight d (Left _) = d
-#endif
 
 -----------------------------------------------------------------------------
 -- Writing plan.json files

@@ -84,8 +84,7 @@ import Distribution.ModuleName
 import Distribution.Simple.FileMonitor.Types
 import Distribution.Types.UnitId
 import Distribution.Utils.Path
-  ( Dir
-  , File
+  ( FileOrDir (..)
   , Pkg
   , RelativePath
   , SymbolicPath
@@ -442,15 +441,15 @@ dynamicRule _ _ _ _ _ =
 -- the positional equivalent (the field names are unused elsewhere).
 data Location where
   Location
-    :: !(SymbolicPath Pkg (Dir baseDir))
-    -> !(RelativePath baseDir File)
+    :: !(SymbolicPath Pkg ('Dir baseDir))
+    -> !(RelativePath baseDir 'File)
     -> Location
 #else
 data Location where
   Location
-    :: { locationBaseDir :: !(SymbolicPath Pkg (Dir baseDir))
+    :: { locationBaseDir :: !(SymbolicPath Pkg ('Dir baseDir))
         -- ^ Base directory.
-       , locationRelPath :: !(RelativePath baseDir File)
+       , locationRelPath :: !(RelativePath baseDir 'File)
         -- ^ File path relative to base directory (including file extension).
        }
     -> Location

@@ -60,7 +60,7 @@ import Distribution.Utils.Path
   , Dist
   , Pkg
   , SymbolicPath
-  , Dir
+  , FileOrDir(..)
   , interpretSymbolicPath
   )
 import Distribution.Verbosity

@@ -302,7 +302,7 @@ import Distribution.Types.LocalBuildConfig
 import Distribution.Types.TargetInfo
   ( TargetInfo(..) )
 import Distribution.Utils.Path
-  ( SymbolicPath, CWD, Pkg, Dir
+  ( SymbolicPath, CWD, Pkg, FileOrDir(..)
   , interpretSymbolicPath, makeRelativePathEx
   , RelativePath, Source, Build
   , getSymbolicPath, sameDirectory, moduleNameSymbolicPath
