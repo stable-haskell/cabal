@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -131,6 +132,9 @@ import Distribution.Compat.Graph (Graph)
 import qualified Distribution.Compat.Graph as Graph
 
 import qualified System.FilePath as FilePath (takeDirectory)
+#ifdef __MHS__
+import Data.Records (SetField (..))
+#endif
 
 -- | Data cached after configuration step.  See also
 -- 'Distribution.Simple.Setup.ConfigFlags'.
@@ -289,6 +293,40 @@ pattern LocalBuildInfo
 
 instance Binary LocalBuildInfo
 instance Structured LocalBuildInfo
+
+#ifdef __MHS__
+-- MicroHs does not synthesize 'SetField' instances for record pattern synonym
+-- fields, so forward record updates on the compatibility fields to the nested
+-- 'LocalBuildDescr'/'LocalBuildConfig' records.
+instance SetField "installedPkgs" LocalBuildInfo InstalledPackageIndex where
+  setField _ lbi x =
+    let lbd = localBuildDescr lbi
+        cbd = LBC.componentBuildDescr lbd
+     in lbi{localBuildDescr = lbd{componentBuildDescr = cbd{installedPkgs = x}}}
+
+instance SetField "localPkgDescr" LocalBuildInfo PackageDescription where
+  setField _ lbi x =
+    let lbd = localBuildDescr lbi
+        pbd = LBC.packageBuildDescr lbd
+     in lbi{localBuildDescr = lbd{packageBuildDescr = pbd{localPkgDescr = x}}}
+
+instance SetField "pkgDescrFile" LocalBuildInfo (Maybe (SymbolicPath Pkg File)) where
+  setField _ lbi x =
+    let lbd = localBuildDescr lbi
+        pbd = LBC.packageBuildDescr lbd
+     in lbi{localBuildDescr = lbd{packageBuildDescr = pbd{pkgDescrFile = x}}}
+
+instance SetField "withPackageDB" LocalBuildInfo PackageDBStack where
+  setField _ lbi x =
+    let lbd = localBuildDescr lbi
+        pbd = LBC.packageBuildDescr lbd
+     in lbi{localBuildDescr = lbd{packageBuildDescr = pbd{withPackageDB = x}}}
+
+instance SetField "withPrograms" LocalBuildInfo ProgramDb where
+  setField _ lbi x =
+    let lbc = localBuildConfig lbi
+     in lbi{localBuildConfig = lbc{withPrograms = x}}
+#endif
 
 -------------------------------------------------------------------------------
 -- Accessor functions
