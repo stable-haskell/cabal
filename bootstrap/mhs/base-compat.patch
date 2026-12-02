@@ -385,3 +385,16 @@ diff --git a/base.cabal b/base.cabal
          Data.List.NonEmpty
          Data.Maybe
          Data.Monoid
+diff --git a/Data/Foldable1.hs b/Data/Foldable1.hs
+--- a/Data/Foldable1.hs
++++ b/Data/Foldable1.hs
+@@ -28,7 +28,7 @@
+     minimumBy,
+     ) where
+-import Data.Foldable      (Foldable, foldlM, foldr)
+-import Data.List          ([](..), foldl, foldl')
++import Data.Foldable      (Foldable, foldl, foldlM, foldr)
++import Data.List.Internal ([](..), foldl')
+ import Data.List.NonEmpty (NonEmpty (..))
+ import Data.Maybe
+ import Data.Semigroup
