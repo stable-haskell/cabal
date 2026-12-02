@@ -122,6 +122,7 @@ build_toolchain() {
           -e 's/^\(import[[:space:]].*\)Data\.List$/\1Data.List.Internal/g' \
           -e 's/^\([[:space:]]*module[[:space:]][[:space:]]*\)Control\.Monad\([^.[:alnum:]_]\)/\1Control.Monad.Internal\2/g' \
           -e 's/^\([[:space:]]*module[[:space:]][[:space:]]*\)Data\.List\([^.[:alnum:]_]\)/\1Data.List.Internal\2/g' \
+          -e 's/Data\.List\.\([a-z]\)/Data.List.Internal.\1/g' \
           {} +
       find . -name '*.hs.bak' -delete
       cat > Control/Monad.hs <<'EOF'

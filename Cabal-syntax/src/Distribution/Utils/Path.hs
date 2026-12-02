@@ -200,17 +200,14 @@ data AllowAbsolute
 -- They are *symbolic*, which means we cannot perform any 'IO'
 -- until we interpret them (using e.g. 'interpretSymbolicPath').
 {- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+data SymbolicPathX (allowAbsolute :: AllowAbsolute) (from :: Type) (to :: FileOrDir)
+  = SymbolicPath !FilePath
+#else
 newtype SymbolicPathX (allowAbsolute :: AllowAbsolute) (from :: Type) (to :: FileOrDir)
   = SymbolicPath FilePath
-#ifdef __MHS__
-  deriving (Generic, Show, Eq, Ord, Data)
-
-instance Read (SymbolicPathX allowAbsolute from to) where
-  readsPrec d = readParen (d > 10) $ \r ->
-    [(SymbolicPath fp, rest) | ("SymbolicPath", r1) <- lex r, (fp, rest) <- readsPrec 11 r1]
-#else
-  deriving (Generic, Show, Read, Eq, Ord, Data)
 #endif
+  deriving (Generic, Show, Read, Eq, Ord, Data)
 {- FOURMOLU_ENABLE -}
 
 type role SymbolicPathX nominal nominal nominal
@@ -346,7 +343,11 @@ interpretSymbolicPathAbsolute (AbsolutePath p) sym = interpretSymbolicPath (Just
 
 -- | Change what a symbolic path is pointing to.
 coerceSymbolicPath :: SymbolicPathX allowAbsolute from to1 -> SymbolicPathX allowAbsolute from to2
+#ifdef __MHS__
+coerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
+#else
 coerceSymbolicPath = coerce
+#endif
 
 -- | Does the second argument point to a sub-directory of the first one?
 -- If so, return the relative portion of the path, relative to the first argument.
@@ -368,7 +369,11 @@ relativePathMaybe base fp =
 --
 -- Avoid using this in new code.
 unsafeCoerceSymbolicPath :: SymbolicPathX allowAbsolute from1 to1 -> SymbolicPathX allowAbsolute from2 to2
+#ifdef __MHS__
+unsafeCoerceSymbolicPath (SymbolicPath fp) = SymbolicPath fp
+#else
 unsafeCoerceSymbolicPath = coerce
+#endif
 
 -- | Weakening: convert a relative symbolic path to a symbolic path,
 -- \"forgetting\" that it is relative.
