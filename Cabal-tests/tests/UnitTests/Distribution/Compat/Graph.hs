@@ -1,4 +1,6 @@
 {-# OPTIONS_GHC -Wno-orphans #-}
+{-# LANGUAGE TypeFamilies #-}
+
 module UnitTests.Distribution.Compat.Graph
     ( tests
     , arbitraryGraph
@@ -19,35 +21,34 @@ import Data.Array ((!))
 import Data.Maybe
 import Data.List (sort)
 import Data.Proxy (Proxy (..))
-import Data.Typeable (Typeable)
 import Distribution.Utils.Structured (Structure (Nominal), Structured (..), nominalStructure)
 
 tests :: [TestTree]
 tests =
-    [ testProperty "arbitrary unbroken" (prop_arbitrary_unbroken :: Graph Int (Node Int ()) -> Bool)
-    , testProperty "nodes consistent" (prop_nodes_consistent :: Graph Int (Node Int ()) -> Bool)
-    , testProperty "edges consistent" (prop_edges_consistent :: Graph Int (Node Int ()) -> Property)
-    , testProperty "closure consistent" (prop_closure_consistent :: Graph Int (Node Int ()) -> Property)
+    [ testProperty "arbitrary unbroken" (prop_arbitrary_unbroken :: Graph (Node Int ()) -> Bool)
+    , testProperty "nodes consistent" (prop_nodes_consistent :: Graph (Node Int ()) -> Bool)
+    , testProperty "edges consistent" (prop_edges_consistent :: Graph (Node Int ()) -> Property)
+    , testProperty "closure consistent" (prop_closure_consistent :: Graph (Node Int ()) -> Property)
     , testProperty "structure tag" prop_structure_tag
     -- The properties above fix the key to the 'Node' payload index.
     -- Below they are re-run with 'TKey'/'TNode', where the key is a
     -- dedicated type independent of the node payload, plus unit
-    -- tests over a hand-built 'Graph TKey TNode'.
-    , testProperty "TKey arbitrary unbroken" (prop_arbitrary_unbroken :: Graph TKey TNode -> Bool)
-    , testProperty "TKey nodes consistent" (prop_nodes_consistent :: Graph TKey TNode -> Bool)
-    , testProperty "TKey edges consistent" (prop_edges_consistent :: Graph TKey TNode -> Property)
-    , testProperty "TKey closure consistent" (prop_closure_consistent :: Graph TKey TNode -> Property)
+    -- tests over a hand-built 'Graph TNode'.
+    , testProperty "TKey arbitrary unbroken" (prop_arbitrary_unbroken :: Graph TNode -> Bool)
+    , testProperty "TKey nodes consistent" (prop_nodes_consistent :: Graph TNode -> Bool)
+    , testProperty "TKey edges consistent" (prop_edges_consistent :: Graph TNode -> Property)
+    , testProperty "TKey closure consistent" (prop_closure_consistent :: Graph TNode -> Property)
     , testGroup "key parameter" keyParamTests
     ]
 
 -- Our arbitrary instance does not generate broken graphs
-prop_arbitrary_unbroken :: Graph k a -> Bool
+prop_arbitrary_unbroken :: Graph a -> Bool
 prop_arbitrary_unbroken g = Prelude.null (broken g)
 
 -- Every node from 'toList' maps to a vertex which
 -- is present in the constructed graph, and maps back
 -- to a node correctly.
-prop_nodes_consistent :: (Eq a, IsNode k a) => Graph k a -> Bool
+prop_nodes_consistent :: (Eq a, IsNode a) => Graph a -> Bool
 prop_nodes_consistent g = all p (toList g)
   where
     (_, vtn, ktv) = toGraph g
@@ -57,7 +58,7 @@ prop_nodes_consistent g = all p (toList g)
 
 -- A non-broken graph has the 'nodeNeighbors' of each node
 -- equal the recorded adjacent edges in the node graph.
-prop_edges_consistent :: IsNode k a => Graph k a -> Property
+prop_edges_consistent :: IsNode a => Graph a -> Property
 prop_edges_consistent g = Prelude.null (broken g) ==> all p (toList g)
   where
     (gr, vtn, ktv) = toGraph g
@@ -65,7 +66,7 @@ prop_edges_consistent g = Prelude.null (broken g) ==> all p (toList g)
        == sort (map (nodeKey . vtn) (gr ! fromJust (ktv (nodeKey n))))
 
 -- Closure is consistent with reachable
-prop_closure_consistent :: (Show a, IsNode k a) => Graph k a -> Property
+prop_closure_consistent :: (Show a, IsNode a) => Graph a -> Property
 prop_closure_consistent g =
     not (null g) ==>
     forAll (elements (toList g)) $ \n ->
@@ -86,7 +87,7 @@ hasNoDups = loop Set.empty
 -- | Produces a graph of size @len@.  We sample with 'suchThat'; if we
 -- dropped duplicate entries our size could be smaller.
 arbitraryGraph :: (Ord k, Show k, Arbitrary k, Arbitrary a)
-               => Int -> Gen (Graph k (Node k a))
+               => Int -> Gen (Graph (Node k a))
 arbitraryGraph len = do
     -- Careful! Assume k is much larger than size.
     ks <- vectorOf len arbitrary `suchThat` hasNoDups
@@ -98,7 +99,7 @@ arbitraryGraph len = do
     return (fromDistinctList ns)
 
 instance (Ord k, Show k, Arbitrary k, Arbitrary a)
-      => Arbitrary (Graph k (Node k a)) where
+      => Arbitrary (Graph (Node k a)) where
     arbitrary = sized $ \n -> do
         len <- choose (0, n)
         arbitraryGraph len
@@ -109,7 +110,7 @@ instance Arbitrary TKey where
 -- | Produces an unbroken graph over 'TNode's, mirroring
 -- 'arbitraryGraph' but with a key type independent of the node
 -- payload.
-arbitraryTGraph :: Int -> Gen (Graph TKey TNode)
+arbitraryTGraph :: Int -> Gen (Graph TNode)
 arbitraryTGraph len = do
     ks <- vectorOf len arbitrary `suchThat` hasNoDups
     nodes <- forM ks $ \k -> do
@@ -117,14 +118,14 @@ arbitraryTGraph len = do
         pure (TNode k ns)
     pure (fromDistinctList nodes)
 
-instance Arbitrary (Graph TKey TNode) where
+instance Arbitrary (Graph TNode) where
     arbitrary = sized $ \n -> do
         len <- choose (0, n)
         arbitraryTGraph len
 
 -- | A small hand-built graph with a dedicated key type:
 -- 1 -> {2, 3}, 2 -> {3}, 3 -> {}.
-keyGraph :: Graph TKey TNode
+keyGraph :: Graph TNode
 keyGraph = fromDistinctList
     [ TNode (TKey 1) [TKey 2, TKey 3]
     , TNode (TKey 2) [TKey 3]
@@ -132,13 +133,13 @@ keyGraph = fromDistinctList
     ]
 
 -- | A graph with a dangling reference: 1 -> {2}, with 2 missing.
-brokenKeyGraph :: Graph TKey TNode
+brokenKeyGraph :: Graph TNode
 brokenKeyGraph = fromDistinctList [TNode (TKey 1) [TKey 2]]
 
 keyParamTests :: [TestTree]
 keyParamTests =
     [ testCase "empty/null/size" $ do
-        null (empty :: Graph TKey TNode) @?= True
+        null (empty :: Graph TNode) @?= True
         null keyGraph @?= False
         size keyGraph @?= 3
         keys keyGraph @?= [TKey 1, TKey 2, TKey 3]
@@ -198,21 +199,16 @@ newtype TKey = TKey Int
 data TNode = TNode TKey [TKey]
   deriving (Eq, Ord, Show)
 
-instance IsNode TKey TNode where
+instance IsNode TNode where
+  type Key TNode = TKey
   nodeKey (TNode k _) = k
   nodeNeighbors (TNode _ ks) = ks
 
 instance Structured TNode where
   structure = nominalStructure
 
--- | Pin the 'Structured' instance context. 'Structured' has a 'Typeable'
--- superclass, so 'Structured (Graph k a)' needs 'Typeable k' as well as
--- 'Structured a'. 'structure' itself tags the node list, not @k@.
-graphStructureOf :: (Typeable k, Structured a) => Proxy (Graph k a) -> Structure
-graphStructureOf = structure
-
 prop_structure_tag :: Bool
 prop_structure_tag =
-  case graphStructureOf (Proxy :: Proxy (Graph TKey TNode)) of
+  case structure (Proxy :: Proxy (Graph TNode)) of
     Nominal _ 0 "Graph" [_] -> True
     _ -> False

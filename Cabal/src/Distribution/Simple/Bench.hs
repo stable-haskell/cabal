@@ -55,11 +55,11 @@ bench
   -> IO ()
 bench args verbHandles pkg_descr lbi flags = do
   curDir <- LBI.absoluteWorkingDirLBI lbi
-  let verbosity = mkVerbosity verbHandles (fromFlag $ setupVerbosity $ benchmarkCommonFlags flags)
+  let verbosity = mkVerbosity verbHandles (fromFlag $ benchmarkVerbosity flags)
       benchmarkNames = args
       pkgBenchmarks = PD.benchmarks pkg_descr
       enabledBenchmarks = LBI.enabledBenchLBIs pkg_descr lbi
-      mbWorkDir = flagToMaybe $ setupWorkingDir $ benchmarkCommonFlags flags
+      mbWorkDir = flagToMaybe $ benchmarkWorkingDir flags
       i = interpretSymbolicPath mbWorkDir -- See Note [Symbolic paths] in Distribution.Utils.Path
 
       -- Run the benchmark

@@ -1,6 +1,5 @@
 {-# LANGUAGE CPP #-}
-{-# LANGUAGE ScopedTypeVariables #-}
-{-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE TypeFamilies #-}
 
 -- |
 -- Module      :  Distribution.Client.InstallPlan
@@ -96,7 +95,6 @@ import Distribution.Package
   ( HasMungedPackageId (..)
   , HasUnitId (..)
   , Package (..)
-  , UnitId
   )
 import Distribution.Pretty (defaultStyle)
 import Distribution.Solver.Types.SolverPackage
@@ -180,10 +178,11 @@ data GenericPlanPackage ipkg srcpkg
   deriving (Eq, Read, Show, Generic)
 
 -- | @ipkg@ and @srcpkg@ are the two node types of a single graph: both are
--- 'IsNode's sharing a common key type @k@.
-type IsGraph k ipkg srcpkg = (IsNode k ipkg, IsNode k srcpkg)
+-- 'IsNode's sharing a common key type. The shared key is spelled @'Key' ipkg@.
+type IsGraph ipkg srcpkg = (IsNode ipkg, IsNode srcpkg, Key ipkg ~ Key srcpkg)
 
-instance IsGraph k ipkg srcpkg => IsNode k (GenericPlanPackage ipkg srcpkg) where
+instance IsGraph ipkg srcpkg => IsNode (GenericPlanPackage ipkg srcpkg) where
+  type Key (GenericPlanPackage ipkg srcpkg) = Key ipkg
   nodeKey (PreExisting ipkg) = nodeKey ipkg
   nodeKey (Configured spkg) = nodeKey spkg
   nodeKey (Installed spkg) = nodeKey spkg
@@ -241,7 +240,7 @@ instance
   configuredId (Configured spkg) = configuredId spkg
   configuredId (Installed spkg) = configuredId spkg
 
-displayGenericPlanPackage :: (IsGraph k ipkg srcpkg, Pretty k) => GenericPlanPackage ipkg srcpkg -> String
+displayGenericPlanPackage :: (IsGraph ipkg srcpkg, Pretty (Key ipkg)) => GenericPlanPackage ipkg srcpkg -> String
 displayGenericPlanPackage (PreExisting pkg) = "PreExisting " ++ prettyShow (nodeKey pkg)
 displayGenericPlanPackage (Configured pkg) = "Configured " ++ prettyShow (nodeKey pkg)
 displayGenericPlanPackage (Installed pkg) = "Installed " ++ prettyShow (nodeKey pkg)
@@ -259,7 +258,7 @@ foldPlanPackage f _ (PreExisting ipkg) = f ipkg
 foldPlanPackage _ g (Configured srcpkg) = g srcpkg
 foldPlanPackage _ g (Installed srcpkg) = g srcpkg
 
-depends :: IsNode k a => a -> [k]
+depends :: IsNode a => a -> [Key a]
 depends = nodeNeighbors
 
 type PlanPackage =
@@ -267,27 +266,26 @@ type PlanPackage =
     InstalledPackageInfo
     (ConfiguredPackage UnresolvedPkgLoc)
 
-data GenericInstallPlan k ipkg srcpkg = GenericInstallPlan
-  { planGraph :: !(Graph k (GenericPlanPackage ipkg srcpkg))
+data GenericInstallPlan ipkg srcpkg = GenericInstallPlan
+  { planGraph :: !(Graph (GenericPlanPackage ipkg srcpkg))
   , planIndepGoals :: !IndependentGoals
   }
 
 -- | 'GenericInstallPlan' specialised to most commonly used types.
 type InstallPlan =
   GenericInstallPlan
-    UnitId
     InstalledPackageInfo
     (ConfiguredPackage UnresolvedPkgLoc)
 
 -- | Smart constructor that deals with caching the 'Graph' representation.
 mkInstallPlan
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
      )
   => String
-  -> Graph k (GenericPlanPackage ipkg srcpkg)
+  -> Graph (GenericPlanPackage ipkg srcpkg)
   -> IndependentGoals
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
 mkInstallPlan loc graph indepGoals =
   assert
     (valid loc graph)
@@ -304,25 +302,24 @@ internalError loc msg =
       ++ if null msg then "" else ": " ++ msg
 
 instance
-  (Structured k, Structured ipkg, Structured srcpkg)
-  => Structured (GenericInstallPlan k ipkg srcpkg)
+  (Structured ipkg, Structured srcpkg)
+  => Structured (GenericInstallPlan ipkg srcpkg)
   where
   structure p =
     Nominal
       (typeRep p)
       0
       "GenericInstallPlan"
-      [ structure (Proxy :: Proxy k)
-      , structure (Proxy :: Proxy ipkg)
+      [ structure (Proxy :: Proxy ipkg)
       , structure (Proxy :: Proxy srcpkg)
       ]
 
 instance
-  ( IsGraph k ipkg srcpkg
+  ( IsGraph ipkg srcpkg
   , Binary ipkg
   , Binary srcpkg
   )
-  => Binary (GenericInstallPlan k ipkg srcpkg)
+  => Binary (GenericInstallPlan ipkg srcpkg)
   where
   put
     GenericInstallPlan
@@ -360,20 +357,20 @@ showPlanGraph graph =
 
 -- | Generic way to show a 'GenericInstallPlan' which elicits quite a lot of information
 showInstallPlan_gen
-  :: forall k ipkg srcpkg
+  :: forall ipkg srcpkg
    . (GenericPlanPackage ipkg srcpkg -> ShowPlanNode)
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
   -> String
 showInstallPlan_gen toShow = showPlanGraph . fmap toShow . Foldable.toList . planGraph
 
 showInstallPlan
-  :: forall k ipkg srcpkg
-   . ( IsGraph k ipkg srcpkg
+  :: forall ipkg srcpkg
+   . ( IsGraph ipkg srcpkg
      , Package ipkg
      , Package srcpkg
-     , Pretty k
+     , Pretty (Key ipkg)
      )
-  => GenericInstallPlan k ipkg srcpkg
+  => GenericInstallPlan ipkg srcpkg
   -> String
 showInstallPlan = showInstallPlan_gen toShow
   where
@@ -395,33 +392,33 @@ showPlanPackageTag (Installed _) = "Installed"
 
 -- | Build an installation plan from a valid set of resolved packages.
 new
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
      )
   => IndependentGoals
-  -> Graph k (GenericPlanPackage ipkg srcpkg)
-  -> GenericInstallPlan k ipkg srcpkg
+  -> Graph (GenericPlanPackage ipkg srcpkg)
+  -> GenericInstallPlan ipkg srcpkg
 new indepGoals graph = mkInstallPlan "new" graph indepGoals
 
 toGraph
-  :: GenericInstallPlan k ipkg srcpkg
-  -> Graph k (GenericPlanPackage ipkg srcpkg)
+  :: GenericInstallPlan ipkg srcpkg
+  -> Graph (GenericPlanPackage ipkg srcpkg)
 toGraph = planGraph
 
 toList
-  :: GenericInstallPlan k ipkg srcpkg
+  :: GenericInstallPlan ipkg srcpkg
   -> [GenericPlanPackage ipkg srcpkg]
 toList = Foldable.toList . planGraph
 
 toMap
-  :: GenericInstallPlan k ipkg srcpkg
-  -> Map k (GenericPlanPackage ipkg srcpkg)
+  :: GenericInstallPlan ipkg srcpkg
+  -> Map (Key ipkg) (GenericPlanPackage ipkg srcpkg)
 toMap = Graph.toMap . planGraph
 
-keys :: GenericInstallPlan k ipkg srcpkg -> [k]
+keys :: GenericInstallPlan ipkg srcpkg -> [Key ipkg]
 keys = Graph.keys . planGraph
 
-keysSet :: GenericInstallPlan k ipkg srcpkg -> Set k
+keysSet :: GenericInstallPlan ipkg srcpkg -> Set (Key ipkg)
 keysSet = Graph.keysSet . planGraph
 
 -- | Remove packages from the install plan. This will result in an
@@ -430,13 +427,13 @@ keysSet = Graph.keysSet . planGraph
 -- the dependencies of a package or set of packages without actually
 -- installing the package itself, as when doing development.
 remove
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
-     , Show k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
+     , Show (Key ipkg)
      )
   => (GenericPlanPackage ipkg srcpkg -> Bool)
-  -> GenericInstallPlan k ipkg srcpkg
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
 remove shouldRemove plan =
   mkInstallPlan "remove" newGraph (planIndepGoals plan)
   where
@@ -457,10 +454,10 @@ remove shouldRemove plan =
 -- an unfinished one (see Note [Store reuse and cross-machine dependencies]
 -- in "Distribution.Client.Store").
 installed
-  :: IsGraph k ipkg srcpkg
+  :: IsGraph ipkg srcpkg
   => (srcpkg -> Bool)
-  -> GenericInstallPlan k ipkg srcpkg
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
 installed shouldBeInstalled installPlan =
   foldl'
     markInstalled
@@ -470,18 +467,17 @@ installed shouldBeInstalled installPlan =
     , shouldBeInstalled pkg
     ]
   where
-    markInstalled plan pkg
-      | all isInstalled (directDeps plan (nodeKey pkg)) =
-          plan
-            { planGraph = Graph.insert (Installed pkg) (planGraph plan)
-            }
-      | otherwise = plan
+    markInstalled plan pkg =
+      assert (all isInstalled (directDeps plan (nodeKey pkg))) $
+        plan
+          { planGraph = Graph.insert (Installed pkg) (planGraph plan)
+          }
 
 -- | Lookup a package in the plan.
 lookup
-  :: IsGraph k ipkg srcpkg
-  => GenericInstallPlan k ipkg srcpkg
-  -> k
+  :: IsGraph ipkg srcpkg
+  => GenericInstallPlan ipkg srcpkg
+  -> Key ipkg
   -> Maybe (GenericPlanPackage ipkg srcpkg)
 lookup plan pkgid = Graph.lookup pkgid (planGraph plan)
 
@@ -489,8 +485,8 @@ lookup plan pkgid = Graph.lookup pkgid (planGraph plan)
 --
 -- Note that the package must exist in the plan or it is an error.
 directDeps
-  :: GenericInstallPlan k ipkg srcpkg
-  -> k
+  :: GenericInstallPlan ipkg srcpkg
+  -> Key ipkg
   -> [GenericPlanPackage ipkg srcpkg]
 directDeps plan pkgid =
   case Graph.neighbors (planGraph plan) pkgid of
@@ -501,8 +497,8 @@ directDeps plan pkgid =
 --
 -- Note that the package must exist in the plan or it is an error.
 revDirectDeps
-  :: GenericInstallPlan k ipkg srcpkg
-  -> k
+  :: GenericInstallPlan ipkg srcpkg
+  -> Key ipkg
   -> [GenericPlanPackage ipkg srcpkg]
 revDirectDeps plan pkgid =
   case Graph.revNeighbors (planGraph plan) pkgid of
@@ -517,15 +513,15 @@ revDirectDeps plan pkgid =
 -- and 'executionOrder' produce reverse topological orderings of the package
 -- dependency graph, it is not necessarily exactly the same order.
 reverseTopologicalOrder
-  :: GenericInstallPlan k ipkg srcpkg
+  :: GenericInstallPlan ipkg srcpkg
   -> [GenericPlanPackage ipkg srcpkg]
 reverseTopologicalOrder plan = Graph.revTopSort (planGraph plan)
 
 -- | Return the packages in the plan that are direct or indirect dependencies of
 -- the given packages.
 dependencyClosure
-  :: GenericInstallPlan k ipkg srcpkg
-  -> [k]
+  :: GenericInstallPlan ipkg srcpkg
+  -> [Key ipkg]
   -> [GenericPlanPackage ipkg srcpkg]
 dependencyClosure plan =
   fromMaybe []
@@ -534,8 +530,8 @@ dependencyClosure plan =
 -- | Return the packages in the plan that depend directly or indirectly on the
 -- given packages.
 reverseDependencyClosure
-  :: GenericInstallPlan k ipkg srcpkg
-  -> [k]
+  :: GenericInstallPlan ipkg srcpkg
+  -> [Key ipkg]
   -> [GenericPlanPackage ipkg srcpkg]
 reverseDependencyClosure plan =
   fromMaybe []
@@ -555,16 +551,16 @@ reverseDependencyClosure plan =
 -- because that's not enough information.
 
 fromSolverInstallPlan
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
-     , Show k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
+     , Show (Key ipkg)
      )
   => ( (SolverId -> [GenericPlanPackage ipkg srcpkg])
        -> SolverInstallPlan.SolverPlanPackage
        -> [GenericPlanPackage ipkg srcpkg]
      )
   -> SolverInstallPlan
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
 fromSolverInstallPlan f plan =
   mkInstallPlan
     "fromSolverInstallPlan"
@@ -598,16 +594,16 @@ fromSolverInstallPlan f plan =
 -- by the reverse top-sort (we assume the graph is not broken).
 
 fromSolverInstallPlanWithProgress
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
-     , Show k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
+     , Show (Key ipkg)
      )
   => ( (SolverId -> [GenericPlanPackage ipkg srcpkg])
        -> SolverInstallPlan.SolverPlanPackage
        -> LogProgress [GenericPlanPackage ipkg srcpkg]
      )
   -> SolverInstallPlan
-  -> LogProgress (GenericInstallPlan k ipkg srcpkg)
+  -> LogProgress (GenericInstallPlan ipkg srcpkg)
 fromSolverInstallPlanWithProgress f plan = do
   (_, _, pkgs'') <-
     foldM
@@ -736,9 +732,9 @@ data Processing key = Processing !(Set key) !(Set key) !(Set key)
 -- all the packages that are ready will now be processed and so we can consider
 -- them to be in the processing state.
 ready
-  :: IsGraph k ipkg srcpkg
-  => GenericInstallPlan k ipkg srcpkg
-  -> ([GenericReadyPackage srcpkg], Processing k)
+  :: IsGraph ipkg srcpkg
+  => GenericInstallPlan ipkg srcpkg
+  -> ([GenericReadyPackage srcpkg], Processing (Key ipkg))
 ready plan =
   assert (processingInvariant plan processing) (readyPackages, processing)
   where
@@ -762,12 +758,12 @@ isInstalled _ = False
 -- and return any packages that are newly in the processing state (ie ready to
 -- process), along with the updated 'Processing' state.
 completed
-  :: forall k ipkg srcpkg
-   . (IsGraph k ipkg srcpkg, Pretty k)
-  => GenericInstallPlan k ipkg srcpkg
-  -> Processing k
-  -> k
-  -> ([GenericReadyPackage srcpkg], Processing k)
+  :: forall ipkg srcpkg
+   . (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+  => GenericInstallPlan ipkg srcpkg
+  -> Processing (Key ipkg)
+  -> Key ipkg
+  -> ([GenericReadyPackage srcpkg], Processing (Key ipkg))
 completed plan (Processing processingSet completedSet failedSet) pkgid =
   assert (pkgid `Set.member` processingSet) $
     assert
@@ -799,11 +795,11 @@ completed plan (Processing processingSet completedSet failedSet) pkgid =
     asReadyPackage pkg = internalError "completed" $ "not in configured state: " ++ displayGenericPlanPackage pkg
 
 failed
-  :: (IsGraph k ipkg srcpkg, Pretty k)
-  => GenericInstallPlan k ipkg srcpkg
-  -> Processing k
-  -> k
-  -> ([srcpkg], Processing k)
+  :: (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+  => GenericInstallPlan ipkg srcpkg
+  -> Processing (Key ipkg)
+  -> Key ipkg
+  -> ([srcpkg], Processing (Key ipkg))
 failed plan (Processing processingSet completedSet failedSet) pkgid =
   assert (pkgid `Set.member` processingSet) $
     assert (all (`Set.notMember` processingSet) (drop 1 newlyFailedIds)) $
@@ -829,9 +825,9 @@ failed plan (Processing processingSet completedSet failedSet) pkgid =
     asConfiguredPackage pkg = internalError "failed" $ "not in configured state: " ++ displayGenericPlanPackage pkg
 
 processingInvariant
-  :: IsGraph k ipkg srcpkg
-  => GenericInstallPlan k ipkg srcpkg
-  -> Processing k
+  :: IsGraph ipkg srcpkg
+  => GenericInstallPlan ipkg srcpkg
+  -> Processing (Key ipkg)
   -> Bool
 processingInvariant plan (Processing processingSet completedSet failedSet) =
   -- All the packages in the three sets are actually in the graph
@@ -910,8 +906,8 @@ processingInvariant plan (Processing processingSet completedSet failedSet) =
 -- source packages in the dependency graph, albeit not necessarily exactly the
 -- same ordering as that produced by 'reverseTopologicalOrder'.
 executionOrder
-  :: (IsGraph k ipkg srcpkg, Pretty k)
-  => GenericInstallPlan k ipkg srcpkg
+  :: (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+  => GenericInstallPlan ipkg srcpkg
   -> [GenericReadyPackage srcpkg]
 executionOrder plan =
   let (newpkgs, processing) = ready plan
@@ -936,7 +932,7 @@ type BuildOutcomes key failure result = Map key (Either failure result)
 
 -- | Lookup the build result for a single package.
 lookupBuildOutcome
-  :: IsNode key pkg
+  :: (IsNode pkg, Key pkg ~ key)
   => pkg
   -> BuildOutcomes key failure result
   -> Maybe (Either failure result)
@@ -957,30 +953,31 @@ lookupBuildOutcome = Map.lookup . nodeKey
 -- possible after a failure then there may be packages which are skipped and
 -- these will have no 'BuildOutcome'.
 execute
-  :: forall m k ipkg srcpkg result failure
-   . ( IsGraph k ipkg srcpkg
+  :: forall m ipkg srcpkg result failure
+   . ( IsGraph ipkg srcpkg
      , Monad m
-     , Pretty k
+     , Pretty (Key srcpkg)
      )
-  => JobControl m (k, Either failure result)
+  => JobControl m (Key ipkg, Either failure result)
   -> Bool
   -- ^ Keep going after failure
   -> (srcpkg -> failure)
   -- ^ Value for dependents of failed packages
-  -> GenericInstallPlan k ipkg srcpkg
+  -> GenericInstallPlan ipkg srcpkg
   -> (GenericReadyPackage srcpkg -> m (Either failure result))
-  -> m (BuildOutcomes k failure result)
+  -> m (BuildOutcomes (Key ipkg) failure result)
 execute jobCtl keepGoing depFailure plan installPkg =
   let (newpkgs, processing) = ready plan
    in tryNewTasks mempty False False processing newpkgs
   where
     tryNewTasks
-      :: BuildOutcomes k failure result
+      :: Key srcpkg ~ key
+      => BuildOutcomes key failure result
       -> Bool
       -> Bool
-      -> Processing k
+      -> Processing key
       -> [GenericReadyPackage srcpkg]
-      -> m (BuildOutcomes k failure result)
+      -> m (BuildOutcomes key failure result)
 
     tryNewTasks !results tasksFailed tasksRemaining !processing newpkgs
       -- we were in the process of cancelling and now we're finished
@@ -1007,10 +1004,11 @@ execute jobCtl keepGoing depFailure plan installPkg =
             waitForTasks results tasksFailed processing
 
     waitForTasks
-      :: BuildOutcomes k failure result
+      :: Key srcpkg ~ key
+      => BuildOutcomes key failure result
       -> Bool
-      -> Processing k
-      -> m (BuildOutcomes k failure result)
+      -> Processing key
+      -> m (BuildOutcomes key failure result)
     waitForTasks !results tasksFailed !processing = do
       (pkgid, result) <- collectJob jobCtl
 
@@ -1054,29 +1052,29 @@ execute jobCtl keepGoing depFailure plan installPkg =
 --
 -- * if the result is @False@ use 'problems' to get a detailed list.
 valid
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
      )
   => String
-  -> Graph k (GenericPlanPackage ipkg srcpkg)
+  -> Graph (GenericPlanPackage ipkg srcpkg)
   -> Bool
 valid loc graph =
   case problems graph of
     [] -> True
     ps -> internalError loc ('\n' : unlines (map showPlanProblem ps))
 
-data PlanProblem k ipkg srcpkg
-  = PackageMissingDeps (GenericPlanPackage ipkg srcpkg) (NonEmpty k)
+data PlanProblem ipkg srcpkg
+  = PackageMissingDeps (GenericPlanPackage ipkg srcpkg) (NonEmpty (Key ipkg))
   | PackageCycle [GenericPlanPackage ipkg srcpkg]
   | PackageStateInvalid
       (GenericPlanPackage ipkg srcpkg)
       (GenericPlanPackage ipkg srcpkg)
 
 showPlanProblem
-  :: ( IsGraph k ipkg srcpkg
-     , Pretty k
+  :: ( IsGraph ipkg srcpkg
+     , Pretty (Key ipkg)
      )
-  => PlanProblem k ipkg srcpkg
+  => PlanProblem ipkg srcpkg
   -> String
 showPlanProblem (PackageMissingDeps pkg missingDeps) =
   "Package "
@@ -1101,9 +1099,9 @@ showPlanProblem (PackageStateInvalid pkg pkg') =
 -- error messages. This is mainly intended for debugging purposes.
 -- Use 'showPlanProblem' for a human readable explanation.
 problems
-  :: IsGraph k ipkg srcpkg
-  => Graph k (GenericPlanPackage ipkg srcpkg)
-  -> [PlanProblem k ipkg srcpkg]
+  :: IsGraph ipkg srcpkg
+  => Graph (GenericPlanPackage ipkg srcpkg)
+  -> [PlanProblem ipkg srcpkg]
 problems graph =
   [ PackageMissingDeps
     pkg

@@ -988,7 +988,7 @@ testAction (buildFlags, testFlags) extraArgs globalFlags = do
           { testCommonFlags =
               (testCommonFlags testFlags){setupDistPref = toFlag distPref}
           }
-      mbWorkDir = flagToMaybe $ setupWorkingDir $ testCommonFlags testFlags
+      mbWorkDir = flagToMaybe $ testWorkingDir testFlags
 
   -- The package was just configured, so the LBI must be available.
   names <-
@@ -1112,7 +1112,7 @@ benchmarkAction
                   { setupDistPref = toFlag distPref
                   }
             }
-        mbWorkDir = flagToMaybe $ setupWorkingDir $ benchmarkCommonFlags benchmarkFlags
+        mbWorkDir = flagToMaybe $ benchmarkWorkingDir benchmarkFlags
 
     -- The package was just configured, so the LBI must be available.
     names <-
@@ -1430,7 +1430,7 @@ uploadAction uploadFlags extraArgs globalFlags = do
         []
         globalFlags
       distPref <- findSavedDistPref config NoFlag
-      let mbWorkDir = flagToMaybe $ setupWorkingDir $ configCommonFlags $ savedConfigureFlags config
+      let mbWorkDir = flagToMaybe $ configWorkingDir $ savedConfigureFlags config
       pkg <- fmap LBI.localPkgDescr (getPersistBuildConfig mbWorkDir distPref)
       return $ getSymbolicPath distPref </> display (packageId pkg) ++ "-docs" <.> "tar.gz"
 

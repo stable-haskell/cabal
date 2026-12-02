@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE TypeFamilies #-}
 module Distribution.Solver.Types.ResolverPackage
     ( ResolverPackage(..)
     , solverId
@@ -63,7 +64,8 @@ resolverPackageExeDeps :: ResolverPackage loc -> CD.ComponentDeps [SolverId]
 resolverPackageExeDeps (PreExisting ipkg) = instSolverPkgExeDeps ipkg
 resolverPackageExeDeps (Configured spkg) = solverPkgExeDeps spkg
 
-instance IsNode SolverId (ResolverPackage loc) where
+instance IsNode (ResolverPackage loc) where
+  type Key (ResolverPackage loc) = SolverId
   nodeKey = solverId
   -- Use dependencies for ALL components
   nodeNeighbors pkg =

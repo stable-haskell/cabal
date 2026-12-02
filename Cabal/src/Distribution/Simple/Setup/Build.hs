@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -15,11 +14,7 @@
 --
 -- Definition of the build command-line options.
 -- See: @Distribution.Simple.Setup@
-{- FOURMOLU_DISABLE -}
 module Distribution.Simple.Setup.Build
-#ifdef __MHS__
-  ( BuildFlags (..)
-#else
   ( BuildFlags
       ( BuildCommonFlags
       , buildVerbosity
@@ -29,14 +24,12 @@ module Distribution.Simple.Setup.Build
       , buildTargets
       , ..
       )
-#endif
   , emptyBuildFlags
   , defaultBuildFlags
   , buildCommand
   , DumpBuildInfo (..)
   , buildOptions
   ) where
-{- FOURMOLU_ENABLE -}
 
 import Distribution.Compat.Prelude hiding (get)
 import Prelude ()
@@ -66,7 +59,6 @@ data BuildFlags = BuildFlags
   deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically BuildFlags
 
-#ifndef __MHS__
 pattern BuildCommonFlags
   :: Flag VerbosityFlags
   -> Flag (SymbolicPath Pkg (Dir Dist))
@@ -90,7 +82,6 @@ pattern BuildCommonFlags
         , setupTargets = buildTargets
         }
     )
-#endif
 
 instance Binary BuildFlags
 instance Structured BuildFlags

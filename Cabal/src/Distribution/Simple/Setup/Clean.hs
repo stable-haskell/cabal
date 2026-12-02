@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -15,11 +14,7 @@
 --
 -- Definition of the clean command-line options.
 -- See: @Distribution.Simple.Setup@
-{- FOURMOLU_DISABLE -}
 module Distribution.Simple.Setup.Clean
-#ifdef __MHS__
-  ( CleanFlags (..)
-#else
   ( CleanFlags
       ( CleanCommonFlags
       , cleanVerbosity
@@ -29,7 +24,6 @@ module Distribution.Simple.Setup.Clean
       , cleanTargets
       , ..
       )
-#endif
   , emptyCleanFlags
   , defaultCleanFlags
   , cleanCommand
@@ -57,7 +51,6 @@ data CleanFlags = CleanFlags
   deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically CleanFlags
 
-#ifndef __MHS__
 pattern CleanCommonFlags
   :: Flag VerbosityFlags
   -> Flag (SymbolicPath Pkg (Dir Dist))
@@ -81,7 +74,6 @@ pattern CleanCommonFlags
         , setupTargets = cleanTargets
         }
     )
-#endif
 
 instance Binary CleanFlags
 instance Structured CleanFlags

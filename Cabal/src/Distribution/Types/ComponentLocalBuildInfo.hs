@@ -1,3 +1,5 @@
+{-# LANGUAGE TypeFamilies #-}
+
 module Distribution.Types.ComponentLocalBuildInfo
   ( ComponentLocalBuildInfo (..)
   , componentIsIndefinite
@@ -111,7 +113,8 @@ data ComponentLocalBuildInfo
 instance Binary ComponentLocalBuildInfo
 instance Structured ComponentLocalBuildInfo
 
-instance IsNode UnitId ComponentLocalBuildInfo where
+instance IsNode ComponentLocalBuildInfo where
+  type Key ComponentLocalBuildInfo = UnitId
   nodeKey = componentUnitId
   nodeNeighbors = componentInternalDeps
 

@@ -609,7 +609,7 @@ cleanAction verbHandles globalFlags hooks flags args = do
       flags' =
         flags{cleanCommonFlags = common'}
 
-      mbWorkDirFlag = setupWorkingDir $ cleanCommonFlags flags'
+      mbWorkDirFlag = cleanWorkingDir flags'
       mbWorkDir = flagToMaybe mbWorkDirFlag
 
   pbi <- preClean hooks args flags'
@@ -667,7 +667,7 @@ installAction verbHandles globalFlags hooks flags args = do
 -- Since Cabal-3.4 UserHooks are completely ignored
 sdistAction :: VerbosityHandles -> GlobalFlags -> UserHooks -> SDistFlags -> Args -> IO ()
 sdistAction verbHandles _globalFlags _hooks flags _args = do
-  let mbWorkDir = flagToMaybe $ setupWorkingDir $ sDistCommonFlags flags
+  let mbWorkDir = flagToMaybe $ sDistWorkingDir flags
   (_, ppd) <- confPkgDescr emptyUserHooks verbosity mbWorkDir Nothing
   let pkg_descr = flattenPackageDescription ppd
   sdist verbHandles pkg_descr flags srcPref knownSuffixHandlers
@@ -1088,9 +1088,9 @@ autoconfSetupHooks =
           , SetupHooks.component = component
           }
         ) = do
-        let verbosity = mkVerbosity defaultVerbosityHandles (fromFlag $ setupVerbosity $ configCommonFlags cfg)
-            mbWorkDir = flagToMaybe $ setupWorkingDir $ configCommonFlags cfg
-            distPref = setupDistPref $ configCommonFlags cfg
+        let verbosity = mkVerbosity defaultVerbosityHandles (fromFlag $ configVerbosity cfg)
+            mbWorkDir = flagToMaybe $ configWorkingDir cfg
+            distPref = configDistPref cfg
         dist_dir <- findDistPrefOrDefault distPref
         -- Read the ".buildinfo" file and use that to update
         -- the components (main library + executables only).

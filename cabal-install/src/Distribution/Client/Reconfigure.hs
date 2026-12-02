@@ -123,7 +123,7 @@ reconfigure
       when frc $ configureAction flags extraArgs globalFlags
       return config'
     where
-      mbWorkDir = flagToMaybe $ setupWorkingDir $ configCommonFlags $ savedConfigureFlags config
+      mbWorkDir = flagToMaybe $ configWorkingDir $ savedConfigureFlags config
       -- Changing the verbosity does not require reconfiguration, but the new
       -- verbosity should be used if reconfiguring.
       checkVerb :: Check (ConfigFlags, b)

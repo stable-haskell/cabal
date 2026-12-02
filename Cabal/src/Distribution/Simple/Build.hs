@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE LambdaCase #-}
@@ -129,25 +128,6 @@ import qualified Data.Text as Text
 
 import System.FilePath (takeDirectory)
 
-#ifdef __MHS__
-buildVerbosity :: BuildFlags -> Flag VerbosityFlags
-buildVerbosity = setupVerbosity . buildCommonFlags
-
-buildDistPref :: BuildFlags -> Flag (SymbolicPath Pkg (Dir Dist))
-buildDistPref = setupDistPref . buildCommonFlags
-
-buildWorkingDir :: BuildFlags -> Flag (SymbolicPath CWD (Dir Pkg))
-buildWorkingDir = setupWorkingDir . buildCommonFlags
-
-buildTargets :: BuildFlags -> [String]
-buildTargets = setupTargets . buildCommonFlags
-
-replVerbosity :: ReplFlags -> Flag VerbosityFlags
-replVerbosity = setupVerbosity . replCommonFlags
-
-replDistPref :: ReplFlags -> Flag (SymbolicPath Pkg (Dir Dist))
-replDistPref = setupDistPref . replCommonFlags
-#endif
 
 -- -----------------------------------------------------------------------------
 

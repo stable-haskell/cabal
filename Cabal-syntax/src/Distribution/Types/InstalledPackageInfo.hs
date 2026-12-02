@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeFamilies #-}
 
 module Distribution.Types.InstalledPackageInfo
   ( InstalledPackageInfo (..)
@@ -112,7 +113,8 @@ instance Package.HasUnitId InstalledPackageInfo where
 instance Package.PackageInstalled InstalledPackageInfo where
   installedDepends = depends
 
-instance IsNode UnitId InstalledPackageInfo where
+instance IsNode InstalledPackageInfo where
+  type Key InstalledPackageInfo = UnitId
   nodeKey = installedUnitId
   nodeNeighbors = depends
 

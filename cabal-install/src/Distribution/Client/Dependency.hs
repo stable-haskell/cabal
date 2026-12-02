@@ -1045,7 +1045,7 @@ validateSolverResult toolchains indepGoals pkgs =
       Left problems -> fail (formatPlanProblems problems)
     problems -> fail (formatPkgProblems problems)
   where
-    graph :: Graph.Graph SolverId (ResolverPackage UnresolvedPkgLoc)
+    graph :: Graph.Graph (ResolverPackage UnresolvedPkgLoc)
     graph = Graph.fromDistinctList pkgs
 
     formatPkgProblems :: [PlanPackageProblem] -> String

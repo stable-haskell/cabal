@@ -184,7 +184,7 @@ targetAction flags@NixStyleFlags{..} ts globalFlags = do
   where
     verbosity =
       mkVerbosity defaultVerbosityHandles $
-        fromFlagOrDefault normal (setupVerbosity $ configCommonFlags configFlags)
+        fromFlagOrDefault normal (configVerbosity configFlags)
     targetStrings = if null ts then ["all"] else ts
     cliConfig =
       commandLineFlagsToProjectConfig

@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE TypeFamilies #-}
 
 module Distribution.Client.Types.ConfiguredPackage
   ( ConfiguredPackage (..)
@@ -58,7 +59,8 @@ instance HasConfiguredId (ConfiguredPackage loc) where
 instance PackageFixedDeps (ConfiguredPackage loc) where
   depends = fmap (map (newSimpleUnitId . confInstId)) . confPkgDeps
 
-instance IsNode UnitId (ConfiguredPackage loc) where
+instance IsNode (ConfiguredPackage loc) where
+  type Key (ConfiguredPackage loc) = UnitId
   nodeKey = newSimpleUnitId . confPkgId
 
   -- TODO: if we update ConfiguredPackage to support order-only

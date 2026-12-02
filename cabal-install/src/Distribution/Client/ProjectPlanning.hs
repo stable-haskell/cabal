@@ -3,6 +3,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE TupleSections #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE ViewPatterns #-}
 
 -- |
@@ -3242,7 +3243,7 @@ needsProfilingLibShared lookupFlag compiler pkgid =
 
 -- | The 'Machine' of a solver-plan node, read from its machine-carrying
 -- 'SolverId' graph key.
-solverNodeMachine :: Graph.IsNode SolverId a => a -> Machine
+solverNodeMachine :: (Graph.IsNode a, Graph.Key a ~ SolverId) => a -> Machine
 solverNodeMachine = solverMachine . Graph.nodeKey
 
 -- | Decide, for every @(machine, package)@ in the plan, which library ways it
@@ -3254,7 +3255,7 @@ solverNodeMachine = solverMachine . Graph.nodeKey
 -- over the whole plan partitions cleanly by machine.
 elaborateLibraryWays
   :: Toolchains
-  -> Graph.Graph SolverId NonSetupLibDepSolverPlanPackage
+  -> Graph.Graph NonSetupLibDepSolverPlanPackage
   -> (Machine -> PerPkgConfigFlag)
   -- ^ the per-package option lookup for a package of a given machine
   -> LibraryWays
@@ -4072,7 +4073,8 @@ instance Package PrunedPackage where
 instance HasUnitId PrunedPackage where
   installedUnitId (PrunedPackage elab _) = installedUnitId elab
 
-instance Graph.IsNode (WithMachine UnitId) PrunedPackage where
+instance Graph.IsNode PrunedPackage where
+  type Key PrunedPackage = WithMachine UnitId
   nodeKey (PrunedPackage elab _) = Graph.nodeKey elab
   nodeNeighbors (PrunedPackage _ deps) = deps
 
@@ -4168,7 +4170,7 @@ pruneInstallPlanPass1 pkgs
     pruned_packages :: [ElaboratedPlanPackage]
     pruned_packages = maybe [] (map (mapConfiguredPackage fromPrunedPackage)) (Graph.closure graph roots)
 
-    closed_graph :: Graph.Graph (WithMachine UnitId) ElaboratedPlanPackage
+    closed_graph :: Graph.Graph ElaboratedPlanPackage
     closed_graph = Graph.fromDistinctList pruned_packages
 
     -- whether any package has repl targets enabled, and we need to use multi-repl.
@@ -4623,10 +4625,10 @@ pruneInstallPlanToDependencies pkgTargets installPlan =
     -- if the remaining graph is broken or not, ie any packages with dangling
     -- dependencies. If there are then we cannot prune the given targets.
     checkBrokenDeps
-      :: Graph.Graph (WithMachine UnitId) ElaboratedPlanPackage
+      :: Graph.Graph ElaboratedPlanPackage
       -> Either
           CannotPruneDependencies
-          (Graph.Graph (WithMachine UnitId) ElaboratedPlanPackage)
+          (Graph.Graph ElaboratedPlanPackage)
     checkBrokenDeps graph =
       case Graph.broken graph of
         [] -> Right graph

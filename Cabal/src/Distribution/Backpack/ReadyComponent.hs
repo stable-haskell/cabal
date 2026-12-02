@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE TypeFamilies #-}
 
 -- | See <https://github.com/ezyang/ghc-proposals/blob/backpack/proposals/0000-backpack.rst>
 module Distribution.Backpack.ReadyComponent
@@ -165,7 +166,8 @@ instance Package ReadyComponent where
 instance HasUnitId ReadyComponent where
   installedUnitId = rc_uid
 
-instance IsNode UnitId ReadyComponent where
+instance IsNode ReadyComponent where
+  type Key ReadyComponent = UnitId
   nodeKey = rc_uid
   nodeNeighbors rc =
     ( case rc_i rc of

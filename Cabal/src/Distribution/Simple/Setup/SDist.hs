@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -15,11 +14,7 @@
 --
 -- Definition of the sdist command-line options.
 -- See: @Distribution.Simple.Setup@
-{- FOURMOLU_DISABLE -}
 module Distribution.Simple.Setup.SDist
-#ifdef __MHS__
-  ( SDistFlags (..)
-#else
   ( SDistFlags
       ( SDistCommonFlags
       , sDistVerbosity
@@ -29,12 +24,10 @@ module Distribution.Simple.Setup.SDist
       , sDistTargets
       , ..
       )
-#endif
   , emptySDistFlags
   , defaultSDistFlags
   , sdistCommand
   ) where
-{- FOURMOLU_ENABLE -}
 
 import Distribution.Compat.Prelude hiding (get)
 import Prelude ()
@@ -61,7 +54,6 @@ data SDistFlags = SDistFlags
   deriving (Show, Generic)
   deriving (Semigroup, Monoid) via Generically SDistFlags
 
-#ifndef __MHS__
 pattern SDistCommonFlags
   :: Flag VerbosityFlags
   -> Flag (SymbolicPath Pkg (Dir Dist))
@@ -85,7 +77,6 @@ pattern SDistCommonFlags
         , setupTargets = sDistTargets
         }
     )
-#endif
 
 defaultSDistFlags :: SDistFlags
 defaultSDistFlags =

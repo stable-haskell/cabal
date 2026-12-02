@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -15,11 +14,7 @@
 --
 -- Definition of the repl command-line options.
 -- See: @Distribution.Simple.Setup@
-{- FOURMOLU_DISABLE -}
 module Distribution.Simple.Setup.Repl
-#ifdef __MHS__
-  ( ReplFlags (..)
-#else
   ( ReplFlags
       ( ReplCommonFlags
       , replVerbosity
@@ -29,13 +24,11 @@ module Distribution.Simple.Setup.Repl
       , replTargets
       , ..
       )
-#endif
   , defaultReplFlags
   , replCommand
   , ReplOptions (..)
   , replOptions
   ) where
-{- FOURMOLU_ENABLE -}
 
 import Distribution.Compat.Prelude hiding (get)
 import Prelude ()
@@ -64,7 +57,6 @@ data ReplOptions = ReplOptions
   deriving (Read, Show, Generic)
   deriving (Semigroup) via Generically ReplOptions
 
-#ifndef __MHS__
 pattern ReplCommonFlags
   :: Flag VerbosityFlags
   -> Flag (SymbolicPath Pkg (Dir Dist))
@@ -88,7 +80,6 @@ pattern ReplCommonFlags
         , setupTargets = replTargets
         }
     )
-#endif
 
 instance Binary ReplOptions
 instance Structured ReplOptions

@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE TypeFamilies #-}
 
 -- |
 -- Module      :  Distribution.Client.SolverInstallPlan
@@ -82,7 +83,7 @@ import qualified Distribution.Compat.Graph as Graph
 
 type SolverPlanPackage = ResolverPackage UnresolvedPkgLoc
 
-type SolverPlanIndex = Graph SolverId SolverPlanPackage
+type SolverPlanIndex = Graph SolverPlanPackage
 
 data SolverInstallPlan = SolverInstallPlan
   { planIndex :: !SolverPlanIndex
@@ -293,7 +294,7 @@ nonSetupClosure
   -> SolverPlanIndex
 nonSetupClosure index pkgids0 = closure Graph.empty pkgids0
   where
-    closure :: Graph SolverId SolverPlanPackage -> [SolverId] -> SolverPlanIndex
+    closure :: Graph SolverPlanPackage -> [SolverId] -> SolverPlanIndex
     closure completed [] = completed
     closure completed (pkgid : pkgids) =
       case Graph.lookup pkgid index of

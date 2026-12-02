@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
@@ -16,11 +15,7 @@
 --
 -- Definition of the copy command-line options.
 -- See: @Distribution.Simple.Setup@
-{- FOURMOLU_DISABLE -}
 module Distribution.Simple.Setup.Copy
-#ifdef __MHS__
-  ( CopyFlags (..)
-#else
   ( CopyFlags
       ( CopyCommonFlags
       , copyVerbosity
@@ -30,12 +25,10 @@ module Distribution.Simple.Setup.Copy
       , copyTargets
       , ..
       )
-#endif
   , emptyCopyFlags
   , defaultCopyFlags
   , copyCommand
   ) where
-{- FOURMOLU_ENABLE -}
 
 import Distribution.Compat.Prelude hiding (get)
 import Prelude ()
@@ -63,7 +56,6 @@ data CopyFlags = CopyFlags
   deriving (Read, Show, Generic)
   deriving (Semigroup, Monoid) via Generically CopyFlags
 
-#ifndef __MHS__
 pattern CopyCommonFlags
   :: Flag VerbosityFlags
   -> Flag (SymbolicPath Pkg (Dir Dist))
@@ -87,7 +79,6 @@ pattern CopyCommonFlags
         , setupTargets = copyTargets
         }
     )
-#endif
 
 instance Binary CopyFlags
 instance Structured CopyFlags

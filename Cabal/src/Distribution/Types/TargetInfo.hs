@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+{-# LANGUAGE TypeFamilies #-}
 
 module Distribution.Types.TargetInfo
   ( TargetInfo (..)
@@ -38,6 +39,7 @@ instance Binary TargetInfo
 #endif
 instance Structured TargetInfo
 
-instance IsNode UnitId TargetInfo where
+instance IsNode TargetInfo where
+  type Key TargetInfo = UnitId
   nodeKey = nodeKey . targetCLBI
   nodeNeighbors = nodeNeighbors . targetCLBI

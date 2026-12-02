@@ -1,6 +1,7 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE RecordWildCards #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE NoMonoLocalBinds #-}
 
 module Distribution.Client.ProjectBuilding
@@ -269,21 +270,21 @@ rebuildTargetsDryRun distDirLayout@DistDirLayout{..} shared =
 -- visiting function is passed the results for all the immediate package
 -- dependencies. This can be used to propagate information from dependencies.
 foldMInstallPlanDepOrder
-  :: forall m k ipkg srcpkg b
-   . (Monad m, IsGraph k ipkg srcpkg)
+  :: forall m ipkg srcpkg b
+   . (Monad m, IsGraph ipkg srcpkg)
   => ( GenericPlanPackage ipkg srcpkg
        -> [b]
        -> m b
      )
-  -> GenericInstallPlan k ipkg srcpkg
-  -> m (Map k b)
+  -> GenericInstallPlan ipkg srcpkg
+  -> m (Map (Key ipkg) b)
 foldMInstallPlanDepOrder visit =
   go Map.empty . InstallPlan.reverseTopologicalOrder
   where
     go
-      :: Map k b
+      :: Map (Key ipkg) b
       -> [GenericPlanPackage ipkg srcpkg]
-      -> m (Map k b)
+      -> m (Map (Key ipkg) b)
     go !results [] = return results
     go !results (pkg : pkgs) = do
       -- we go in the right order so the results map has entries for all deps

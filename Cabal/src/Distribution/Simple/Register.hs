@@ -112,8 +112,8 @@ registerWithHandles verbHandles pkg_descr lbi0 flags = do
   -- when there was no public library.  But with per-component
   -- configure, we legitimately need to install internal libraries
   -- so that we can get them.  So just unconditionally install.
-  let verbosity = mkVerbosity verbHandles (fromFlag $ setupVerbosity $ registerCommonFlags flags)
-  targets <- readTargetInfos verbosity pkg_descr lbi0 $ setupTargets $ registerCommonFlags flags
+  let verbosity = mkVerbosity verbHandles (fromFlag $ registerVerbosity flags)
+  targets <- readTargetInfos verbosity pkg_descr lbi0 $ registerTargets flags
 
   -- It's important to register in build order, because ghc-pkg
   -- will complain if a dependency is not registered.

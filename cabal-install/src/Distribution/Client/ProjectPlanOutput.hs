@@ -521,7 +521,7 @@ data PostBuildProjectStatus = PostBuildProjectStatus
   -- or data file generation failing.
   --
   -- This is a subset of 'packagesInvalidByChangedLibDeps'.
-  , packagesLibDepGraph :: Graph (WithMachine UnitId) (Node (WithMachine UnitId) ElaboratedPlanPackage)
+  , packagesLibDepGraph :: Graph (Node (WithMachine UnitId) ElaboratedPlanPackage)
   -- ^ A subset of the plan graph, including only dependency-on-library
   -- edges. That is, dependencies /on/ libraries, not dependencies /of/
   -- libraries. This tells us all the libraries that packages link to.
@@ -644,7 +644,7 @@ postBuildProjectStatus
 
       -- The plan graph but only counting dependency-on-library edges. A
       -- library dependency is always on the same machine as the package.
-      packagesLibDepGraph :: Graph (WithMachine UnitId) (Node (WithMachine UnitId) ElaboratedPlanPackage)
+      packagesLibDepGraph :: Graph (Node (WithMachine UnitId) ElaboratedPlanPackage)
       packagesLibDepGraph =
         Graph.fromDistinctList
           [ Graph.N pkg (Graph.nodeKey pkg) libdeps

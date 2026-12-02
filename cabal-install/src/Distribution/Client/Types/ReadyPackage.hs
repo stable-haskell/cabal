@@ -31,7 +31,8 @@ newtype GenericReadyPackage srcpkg = ReadyPackage srcpkg -- see 'ConfiguredPacka
     )
 
 -- Can't newtype derive this
-instance IsNode k srcpkg => IsNode k (GenericReadyPackage srcpkg) where
+instance IsNode srcpkg => IsNode (GenericReadyPackage srcpkg) where
+  type Key (GenericReadyPackage srcpkg) = Key srcpkg
   nodeKey (ReadyPackage spkg) = nodeKey spkg
   nodeNeighbors (ReadyPackage spkg) = nodeNeighbors spkg
 

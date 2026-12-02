@@ -49,7 +49,8 @@ instance Structured a => Structured (WithMachine a)
 instance Package pkg => Package (WithMachine pkg) where
   packageId (WithMachine _machine pkg) = packageId pkg
 
-instance IsNode k a => IsNode (WithMachine k) (WithMachine a) where
+instance IsNode a => IsNode (WithMachine a) where
+  type Key (WithMachine a) = WithMachine (Key a)
   nodeKey = fmap nodeKey
   nodeNeighbors = traverse nodeNeighbors
 
