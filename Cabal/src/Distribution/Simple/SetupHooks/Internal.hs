@@ -535,20 +535,20 @@ emptyComponentDiff :: ComponentName -> ComponentDiff
 emptyComponentDiff name = ComponentDiff $
   case name of
     CLibName{} -> CLib emptyLibrary
-    CFLibName{} -> CFLib emptyForeignLib
-    CExeName{} -> CExe emptyExecutable
-    CTestName{} -> CTest emptyTestSuite
-    CBenchName{} -> CBench emptyBenchmark
+    CFLibName _ -> CFLib emptyForeignLib
+    CExeName _ -> CExe emptyExecutable
+    CTestName _ -> CTest emptyTestSuite
+    CBenchName _ -> CBench emptyBenchmark
 
 buildInfoComponentDiff :: ComponentName -> BuildInfo -> ComponentDiff
 buildInfoComponentDiff name bi = ComponentDiff $
   BI.buildInfo .~ bi $
     case name of
       CLibName{} -> CLib emptyLibrary
-      CFLibName{} -> CFLib emptyForeignLib
-      CExeName{} -> CExe emptyExecutable
-      CTestName{} -> CTest emptyTestSuite
-      CBenchName{} -> CBench emptyBenchmark
+      CFLibName _ -> CFLib emptyForeignLib
+      CExeName _ -> CExe emptyExecutable
+      CTestName _ -> CTest emptyTestSuite
+      CBenchName _ -> CBench emptyBenchmark
 
 applyLibraryDiff :: Verbosity -> Library -> LibraryDiff -> IO Library
 applyLibraryDiff verbosity lib diff =
@@ -1263,9 +1263,9 @@ hookedBuildInfoComponentDiff_maybe (mb_mainlib, exes) comp_nm =
     CExeName exe_nm ->
       let mb_exe = lookup exe_nm exes
        in return . ComponentDiff . CExe . buildInfoExecutableDiff <$> mb_exe
-    CFLibName{} -> Nothing
-    CTestName{} -> Nothing
-    CBenchName{} -> Nothing
+    CFLibName _ -> Nothing
+    CTestName _ -> Nothing
+    CBenchName _ -> Nothing
 
 buildInfoLibraryDiff :: BuildInfo -> LibraryDiff
 buildInfoLibraryDiff bi = emptyLibrary{libBuildInfo = bi}

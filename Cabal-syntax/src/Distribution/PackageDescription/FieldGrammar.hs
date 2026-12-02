@@ -290,12 +290,14 @@ executableFieldGrammar
   -> g Executable Executable
 executableFieldGrammar exeName = do
   -- main-is is optional as conditional blocks don't have it
-  modulePath <- optionalFieldDefAla "main-is" RelativePathNT L.modulePath (modulePath mempty)
+  modulePath <- optionalFieldDefAla "main-is" RelativePathNT L.modulePath defaultModulePath
   exeScope <-
     optionalFieldDef "scope" L.exeScope ExecutablePublic
       ^^^ availableSince CabalSpecV2_0 ExecutablePublic
   buildInfo <- blurFieldGrammar L.buildInfo buildInfoFieldGrammar
   pure Executable{..}
+  where
+    defaultModulePath = modulePath mempty
 {-# SPECIALIZE executableFieldGrammar :: UnqualComponentName -> ParsecFieldGrammar' Executable #-}
 {-# SPECIALIZE executableFieldGrammar :: UnqualComponentName -> PrettyFieldGrammar' Executable #-}
 
