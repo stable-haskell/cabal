@@ -111,6 +111,9 @@ build_toolchain() {
   "$MHS_BIN" +RTS -H350M -K32M -RTS -Pmhs-compat-shims-0.1.0.0 \
     -i"$REPO_ROOT/mhs-compat-shims/src" \
     -I"$REPO_ROOT/mhs-compat-shims/cbits" \
+    Codec.Archive.Tar Codec.Archive.Tar.Entry Codec.Archive.Tar.Index \
+    Codec.Compression.GZip Crypto.Hash.SHA256 \
+    Hackage.Security.Client Hackage.Security.Util.Checked Hackage.Security.Util.Path Hackage.Security.Util.Some \
     Data.Binary Data.Binary.Get Data.Binary.Put \
     Text.PrettyPrint Text.PrettyPrint.HughesPJ Text.EditDistance \
     Network.URI \

@@ -63,10 +63,11 @@ import System.FilePath
   , (</>)
   )
 
+import qualified Hackage.Security.Client as Sec
+
 #ifndef __MHS__
 import qualified Distribution.Client.Security.DNS as Sec.DNS
 import qualified Distribution.Client.Security.HTTP as Sec.HTTP
-import qualified Hackage.Security.Client as Sec
 import qualified Hackage.Security.Client.Repository.Cache as Sec
 import qualified Hackage.Security.Client.Repository.Local as Sec.Local
 import qualified Hackage.Security.Client.Repository.Remote as Sec.Remote
@@ -129,7 +130,6 @@ defaultGlobalFlags =
 -- ------------------------------------------------------------
 
 -- | Access to repositories
-{- FOURMOLU_DISABLE -}
 data RepoContext = RepoContext
   { repoContextRepos :: [Repo]
   -- ^ All user-specified repositories
@@ -146,38 +146,17 @@ data RepoContext = RepoContext
   , repoContextWithSecureRepo
       :: forall a
        . Repo
-#ifdef __MHS__
-      -> (SecureRepository SecureRepoTag -> IO a)
-#else
       -> (forall down. Sec.Repository down -> IO a)
-#endif
       -> IO a
   -- ^ Get the (initialized) secure repo
   --
-#ifdef __MHS__
-  -- Secure repositories are not supported in this MHS build: using this
-  -- accessor always fails with an error.
-  --
-#endif
   -- (the 'Repo' type itself is stateless and must remain so, because it
   -- must be serializable)
   , repoContextIgnoreExpiry :: Bool
   -- ^ Should we ignore expiry times (when checking security)?
   }
-{- FOURMOLU_ENABLE -}
 
-#ifdef __MHS__
--- | A secure repository handle.
---
--- Secure repositories are not supported in this build, so this type has
--- no constructors: 'repoContextWithSecureRepo' always fails.
-data SecureRepository down
-
--- | Tag for 'SecureRepository'. The stub accessor above is monomorphic
--- in the tag (instead of rank-2 as upstream) because GHC rejects
--- rank-2 record selectors used as functions.
-data SecureRepoTag
-#else
+#ifndef __MHS__
 -- | Wrapper around 'Repository', hiding the type argument
 data SecureRepo = forall down. SecureRepo (Sec.Repository down)
 #endif
@@ -225,10 +204,7 @@ withRepoContext'
             allRemoteRepos
               ++ allLocalNoIndexRepos
         , repoContextGetTransport = getTransport transportRef
-        , repoContextWithSecureRepo = \_ _ ->
-            throwIO $
-              userError
-                "Secure repositories are not supported in this build of cabal-install."
+        , repoContextWithSecureRepo = \_ callbackSecure -> Sec.withUnsupportedRepository callbackSecure
         , repoContextIgnoreExpiry = fromMaybe False ignoreExpiry
         }
 #else

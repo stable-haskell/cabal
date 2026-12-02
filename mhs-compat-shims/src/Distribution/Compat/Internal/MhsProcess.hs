@@ -1,4 +1,5 @@
 {-# LANGUAGE CPP #-}
+
 -- | Process spawning primitives for the MHS (MicroHs) build.
 --
 -- MicroHs has no @process@ or @unix@ packages and its 'Handle's are
@@ -21,10 +22,15 @@
 -- build installs), so this module compiles unchanged on both sides.
 -- It is shared plumbing for "Distribution.Compat.Process" and
 -- "Distribution.Compat.CreatePipe"; it is not part of the public API.
+{- FOURMOLU_DISABLE -}
 module Distribution.Compat.Internal.MhsProcess
   ( MhsRedirect (..)
   , MhsChild
   , mhsSpawn
+  , mhsCapture
+  , CapturedOutputs (..)
+  , StagedInput (..)
+  , readCapturedText
   , mhsWait
   , mhsTryWait
   , mhsJoin
@@ -40,10 +46,13 @@ module Distribution.Compat.Internal.MhsProcess
   , readBytes
 #endif
   ) where
+{- FOURMOLU_ENABLE -}
 
 import Control.Concurrent (threadDelay)
-import Control.Exception (bracket, catch)
+import Control.Exception (bracket, bracketOnError, catch, finally)
 import qualified Data.ByteString as BS
+import qualified Data.ByteString.Lazy as LBS
+import Data.Maybe (catMaybes)
 #ifdef __MHS__
 import Data.Char (chr, ord)
 import System.IO.Internal (BFILE, withHandleAny)
@@ -59,11 +68,11 @@ import Foreign.Ptr (Ptr, nullPtr)
 import Foreign.Storable (peek, pokeElemOff, sizeOf)
 import System.Directory (getCurrentDirectory, getTemporaryDirectory, removeFile, setCurrentDirectory)
 import System.Exit (ExitCode (..))
-import System.IO (BufferMode (..), Handle, IOMode (..), hSetBuffering, openFile
+import System.IO (BufferMode (..), Handle, IOMode (..), hClose, hGetContents, hSetBuffering, openFile)
 #ifdef __MHS__
-  , hGetContents, hPutStr
+import System.IO (hPutStr)
 #endif
-  )
+import System.IO.Error (catchIOError)
 import System.IO.Unsafe (unsafePerformIO)
 
 -- | How one standard stream of the child is wired up.
@@ -90,12 +99,15 @@ data MhsChild = MhsChild
   , mhsCopies :: [(FilePath, Handle)]
   }
 
-foreign import ccall "mhs_spawn.h mhs_spawn" c_mhs_spawn
-  :: CString -> Ptr CString -> CString -> CInt -> CString -> CInt -> CString -> CInt -> Ptr CString -> IO CInt
-foreign import ccall "mhs_spawn.h mhs_wait_exited" c_mhs_wait_exited
-  :: CInt -> Ptr CInt -> IO CInt
-foreign import ccall "mhs_spawn.h mhs_terminate" c_mhs_terminate
-  :: CInt -> IO CInt
+foreign import ccall "mhs_spawn.h mhs_spawn"
+  c_mhs_spawn
+    :: CString -> Ptr CString -> CString -> CInt -> CString -> CInt -> CString -> CInt -> Ptr CString -> IO CInt
+foreign import ccall "mhs_spawn.h mhs_wait_exited"
+  c_mhs_wait_exited
+    :: CInt -> Ptr CInt -> IO CInt
+foreign import ccall "mhs_spawn.h mhs_terminate"
+  c_mhs_terminate
+    :: CInt -> IO CInt
 
 -- | How often, in microseconds, 'mhsWait' polls @waitpid@.
 mhsPollMicros :: Int
@@ -153,6 +165,7 @@ mhsSpawn
   -> [(FilePath, Handle)]
   -- ^ @(path, handle)@ copies performed on reap (see 'MhsChild')
   -> IO MhsChild
+
 -- | Marshal an explicit environment for the child: 'Nothing' passes
 -- a null pointer (the child inherits the parent environment),
 -- @Just []@ passes an empty environment, and @Just pairs@ passes
@@ -204,17 +217,9 @@ mhsProbe (MhsChild pid _ _ _) =
 copyBack :: FilePath -> Handle -> IO (Maybe IOError)
 copyBack fp h = do
   exists <- doesFileExist fp
-  if not exists
-    then pure Nothing
-#ifdef __MHS__
-    -- The destination handle may be in text mode (e.g. a build log
-    -- opened with 'withFile'), where @c_writeb@ falls back to
-    -- per-byte @putb_utf8@ and would double-encode every byte above
-    -- 0x7F; 'copyBytes' picks the exact writer per handle mode.
-    else catch (BS.readFile fp >>= copyBytes h >> pure Nothing) (pure . Just)
-#else
-    else catch (BS.readFile fp >>= BS.hPutStr h >> pure Nothing) (pure . Just)
-#endif
+  if exists
+    then catch (BS.readFile fp >>= copyBytes h >> pure Nothing) (pure . Just)
+    else pure Nothing
 
 #ifdef __MHS__
 -- | Append bytes to a handle of either text or binary mode.
@@ -364,6 +369,9 @@ encodeCharUtf8 n
       , 0x80 + (n `div` 64) `mod` 64
       , 0x80 + n `mod` 64
       ]
+#else
+copyBytes :: Handle -> BS.ByteString -> IO ()
+copyBytes = BS.hPutStr
 #endif
 
 -- | Remove the temporary files of a reaped child.  Pending
@@ -441,6 +449,73 @@ mhsRelease = mhsCleanupChild
 mhsTerminate :: MhsChild -> IO ()
 mhsTerminate (MhsChild pid _ _ _) =
   throwErrnoIfMinus1_ "mhsTerminate" (c_mhs_terminate (fromIntegral pid))
+
+-- | Standard input staging for 'mhsCapture'.
+--
+-- 'TextInput' is staged with a locale-encoded text write (matching
+-- 'System.IO.hPutStr', never 'Data.ByteString.Lazy.Char8.pack', so
+-- non-ASCII text round-trips); 'BinaryInput' is staged byte-for-byte.
+data StagedInput
+  = NoInput
+  | TextInput String
+  | BinaryInput LBS.ByteString
+
+-- | Captured standard output of a finished child: the paths holding
+-- the complete outputs and a release action that removes the temporary
+-- files. Read the files before running 'capturedRelease'.
+data CapturedOutputs = CapturedOutputs
+  { capturedOutPath :: FilePath
+  , capturedErrPath :: FilePath
+  , capturedRelease :: IO ()
+  }
+
+-- | Run a command to completion, capturing its standard output and
+-- error to temporary files.  Capture discipline: the input (if any)
+-- is staged before spawn, and this function only returns after the
+-- child has been reaped, so reading the output paths afterwards is
+-- complete by construction and can never silently truncate.
+--
+-- The command, arguments, working directory and environment are passed
+-- through to the child.
+mhsCapture :: FilePath -> [String] -> Maybe FilePath -> Maybe [(String, String)] -> StagedInput -> IO (ExitCode, CapturedOutputs)
+mhsCapture prog args cwd env staged =
+  bracketOnError newInput (maybe (pure ()) removeTemp) $ \inTmp ->
+    bracketOnError mhsTempFile removeTemp $ \outTmp ->
+      bracketOnError mhsTempFile removeTemp $ \errTmp ->
+        bracketOnError (spawn inTmp outTmp errTmp) abort $ \child -> do
+          exit <- mhsJoin child
+          pure (exit, CapturedOutputs outTmp errTmp (mhsRelease child))
+  where
+    newInput = case staged of
+      NoInput -> pure Nothing
+      TextInput input -> stage (\path -> writeFile path input)
+      BinaryInput input -> stage (\path -> LBS.writeFile path input)
+    stage :: (FilePath -> IO ()) -> IO (Maybe FilePath)
+    stage writeInput =
+      bracketOnError mhsTempFile removeTemp $ \path -> do
+        writeInput path
+        pure (Just path)
+    spawn inTmp outTmp errTmp =
+      mhsSpawn
+        prog
+        args
+        cwd
+        env
+        (maybe MhsNull MhsFile inTmp)
+        (MhsFile outTmp)
+        (MhsFile errTmp)
+        (catMaybes [inTmp, Just outTmp, Just errTmp])
+        []
+    abort child =
+      (mhsTerminate child `catchIOError` const (pure ()) >> mhsJoin child)
+        `finally` mhsRelease child
+    removeTemp path = removeFile path `catchIOError` const (pure ())
+
+-- | Read the complete text output and close its handle before release.
+readCapturedText :: FilePath -> IO String
+readCapturedText path = bracket (openFile path ReadMode) hClose $ \handle -> do
+  contents <- hGetContents handle
+  length contents `seq` pure contents
 
 doesFileExist :: FilePath -> IO Bool
 doesFileExist fp = (== MhsPosix.MhsFile) <$> MhsPosix.mhsPathKind fp True

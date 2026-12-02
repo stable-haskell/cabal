@@ -62,13 +62,15 @@ import Data.Char (isAlphaNum)
 import Data.Maybe (catMaybes)
 import System.Directory (getTemporaryDirectory, removeFile)
 import Distribution.Compat.Internal.MhsProcess
-  ( MhsChild
+  ( CapturedOutputs (..)
+  , MhsChild
   , MhsRedirect (..)
-  , mhsJoin
+  , StagedInput (..)
+  , mhsCapture
   , readBytes
+  , readCapturedText
   , mhsLookupTemp
   , mhsRegisterTemp
-  , mhsRelease
   , mhsSpawn
   , mhsTempFile
   , mhsTerminate
@@ -76,12 +78,10 @@ import Distribution.Compat.Internal.MhsProcess
   , mhsWait
   )
 import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as LBS
-import Control.Exception (bracket, bracketOnError, finally, throwIO)
+import Control.Exception (bracket, throwIO)
 import System.Exit (ExitCode (..))
 import Distribution.Compat.Internal.TempFile (openTempFile)
-import System.IO (Handle, IOMode (..), hClose, hGetContents, hPutStr, openFile, stderr, stdin, stdout)
-import System.IO.Error (catchIOError)
+import System.IO (Handle, IOMode (..), hClose, hPutStr, openFile, stderr, stdin, stdout)
 
 -- | How to start a process: a shell command line or a raw executable
 -- with arguments.
@@ -233,65 +233,15 @@ newStagedInput input = do
   mhsRegisterTemp rh tmp
   pure (rh, hClose rh >> removeFile tmp)
 
--- | Standard input staging for 'captureProcess'.
---
--- 'TextInput' is staged with a locale-encoded text write (matching
--- 'System.IO.hPutStr', never 'Data.ByteString.Lazy.Char8.pack', so
--- non-ASCII text round-trips); 'BinaryInput' is staged byte-for-byte.
-data StagedInput
-  = NoInput
-  | TextInput String
-  | BinaryInput LBS.ByteString
-
--- | Captured standard output of a finished child: the paths holding
--- the complete outputs plus the release action that copies
--- 'UseHandle' redirections back and removes the temporary files.
--- Read the files (with the decoding of your choice) before running
--- 'capturedRelease'; reading before the child has been reaped
--- observes partial data.
-data CapturedOutputs = CapturedOutputs
-  { capturedOutPath :: FilePath
-  , capturedErrPath :: FilePath
-  , capturedRelease :: IO ()
-  }
-
--- | Run a command to completion, capturing its standard output and
--- error to temporary files.  Capture discipline: the input (if any)
--- is staged before spawn, and this function only returns after the
--- child has been reaped, so reading the output paths afterwards is
--- complete by construction and can never silently truncate.
---
--- The @std_in@, @std_out@ and @std_err@ fields of the 'CreateProcess'
--- are ignored (output always goes to the captured files); only the
--- command, arguments, working directory and environment are
--- honoured.  Passing 'CreatePipe' there is pointless but harmless.
+-- | Run a command to completion with captured output, ignoring the
+-- process specification's standard stream settings.
 captureProcess :: CreateProcess -> StagedInput -> IO (ExitCode, CapturedOutputs)
-captureProcess cp staged =
-  bracketOnError newInput (maybe (pure ()) removeTemp) $ \inTmp ->
-    bracketOnError mhsTempFile removeTemp $ \outTmp ->
-      bracketOnError mhsTempFile removeTemp $ \errTmp ->
-        bracketOnError (spawn inTmp outTmp errTmp) abort $ \child -> do
-          exit <- mhsJoin child
-          pure (exit, CapturedOutputs outTmp errTmp (mhsRelease child))
+captureProcess cp =
+  mhsCapture prog args (cwd cp) (env cp)
   where
-    newInput = case staged of
-      NoInput -> pure Nothing
-      TextInput input -> stage (\path -> writeFile path input)
-      BinaryInput input -> stage (\path -> LBS.writeFile path input)
-    stage writeInput =
-      bracketOnError mhsTempFile removeTemp $ \path -> do
-        writeInput path
-        pure (Just path)
-    spawn inTmp outTmp errTmp =
-      mhsSpawn prog args (cwd cp) (env cp) (maybe MhsNull MhsFile inTmp)
-        (MhsFile outTmp) (MhsFile errTmp) (catMaybes [inTmp, Just outTmp, Just errTmp]) []
     (prog, args) = case cmdspec cp of
       RawCommand path as -> (path, as)
       ShellCommand command -> ("/bin/sh", ["-c", command])
-    abort child =
-      (mhsTerminate child `catchIOError` const (pure ()) >> mhsJoin child)
-        `finally` mhsRelease child
-    removeTemp path = removeFile path `catchIOError` const (pure ())
 
 -- | Start a child with the default failure context.
 createProcess :: CreateProcess -> IO (Maybe Handle, Maybe Handle, Maybe Handle, ProcessHandle)
@@ -323,14 +273,10 @@ readCreateProcessWithExitCode cp input =
     (captureProcess cp (TextInput input))
     (capturedRelease . snd)
     (\(exit, captured) -> do
-      out <- readCaptured (capturedOutPath captured)
-      err <- readCaptured (capturedErrPath captured)
+      out <- readCapturedText (capturedOutPath captured)
+      err <- readCapturedText (capturedErrPath captured)
       pure (exit, out, err)
     )
-  where
-    readCaptured path = bracket (openFile path ReadMode) hClose $ \handle -> do
-      contents <- hGetContents handle
-      length contents `seq` pure contents
 
 -- | 'System.Process.readProcessWithExitCode' equivalent built on
 -- 'readCreateProcessWithExitCode'.

@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE PatternSynonyms #-}
 
 -- |
@@ -64,16 +63,13 @@ import Distribution.Solver.Types.PackageIndex (PackageIndex)
 import qualified Distribution.Solver.Types.PackageIndex as PackageIndex
 import Distribution.Solver.Types.SourcePackage
 
-#ifdef __MHS__
-import qualified Distribution.Client.Compat.Tar as Tar
-#else
 import qualified Codec.Archive.Tar as Tar
 import qualified Codec.Archive.Tar.Entry as Tar
-#endif
 import Distribution.Client.FetchUtils
 import Distribution.Client.GlobalFlags
   ( RepoContext (..)
   )
+import qualified Distribution.Client.Tar as Tar
 import Distribution.Client.Utils (tryReadGenericPackageDesc)
 import Distribution.Types.PackageVersionConstraint
   ( PackageVersionConstraint (..)
@@ -98,8 +94,8 @@ import Distribution.PackageDescription.Parsec
   ( parseGenericPackageDescriptionMaybe
   )
 
-import qualified Data.ByteString.Lazy as BS
 import qualified Data.Map as Map
+import qualified Distribution.Client.Compat.ByteString.Lazy as BS
 import Distribution.Client.Errors
 import qualified Distribution.Client.GZipUtils as GZipUtils
 import qualified Distribution.Compat.CharParsing as P
@@ -432,7 +428,7 @@ readPackageTarget verbosity = traverse modifyLocation
       either (dieWithException verbosity . ExtractTarballPackageErr . formatErr) return
         . check
         . accumEntryMap
-        . Tar.foldEntries (\e es -> if isCabalFile e then Tar.Next e es else es) Tar.Done Tar.Fail
+        . Tar.filterEntries isCabalFile
         . Tar.read
         . GZipUtils.maybeDecompress
         =<< BS.readFile tarballFile

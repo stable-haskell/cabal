@@ -29,12 +29,6 @@ import Distribution.Utils.Generic
 import Prelude ()
 
 import qualified Control.Exception as Exception
-#ifdef __MHS__
-import Distribution.Client.HashValue
-  ( hashValue
-  , unHashValue
-  )
-#endif
 import Distribution.Client.Types
   ( RemoteRepo (..)
   , unRepoName
@@ -143,15 +137,13 @@ import System.IO.Error
 #endif
 import System.Random (randomRIO)
 
-#ifndef __MHS__
 import qualified Crypto.Hash.SHA256 as SHA256
-#endif
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Base16 as Base16
 import qualified Data.ByteString.Char8 as BS8
-import qualified Data.ByteString.Lazy as LBS
 import qualified Data.ByteString.Lazy.Char8 as LBS8
 import qualified Data.Char as Char
+import qualified Distribution.Client.Compat.ByteString.Lazy as LBS
 import Distribution.Client.Errors
 import qualified Distribution.Compat.CharParsing as P
 
@@ -266,11 +258,7 @@ downloadURI transport verbosity uri path = do
         -- we know the hash, and target exists
         Right expected | targetExists -> do
           contents <- LBS.readFile path
-#ifdef __MHS__
-          let actual = unHashValue (hashValue contents)
-#else
           let actual = SHA256.hashlazy contents
-#endif
           if expected == actual
             then return Downloaded
             else return (NeedsDownload (Just expected))
@@ -319,11 +307,7 @@ downloadURI transport verbosity uri path = do
         -- if we have hash, we don't care about etag.
         (200, _) | Just expected <- sha256 -> do
           contents <- LBS.readFile tmpFile
-#ifdef __MHS__
-          let actual = unHashValue (hashValue contents)
-#else
           let actual = SHA256.hashlazy contents
-#endif
           unless (actual == expected) $
             dieWithException verbosity $
               MakeDownload uri expected actual

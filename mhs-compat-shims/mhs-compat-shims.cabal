@@ -24,7 +24,6 @@ extra-source-files:
   cbits/mhs_posix.h
   cbits/mhs_sha256.h
   cbits/mhs_spawn.h
-  src/Data/Text/Encoding/Error.hs
   src/Data/Text/Internal/Encoding/Utf8.hs
   src/Data/Text/Lazy/Encoding.hs
 
@@ -62,8 +61,16 @@ library
     , text       >= 1.2.3.0  && < 2.2
     , time       >= 1.4.0.1  && < 1.17
 
+  other-modules:
+    Codec.Archive.Tar.Internal
+
   exposed-modules:
+    Codec.Archive.Tar
+    Codec.Archive.Tar.Entry
+    Codec.Archive.Tar.Index
+    Codec.Compression.GZip
     Control.Exception.Safe
+    Crypto.Hash.SHA256
     Data.Binary
     Data.Binary.Get
     Data.Binary.Put
@@ -72,6 +79,10 @@ library
     Distribution.Compat.Internal.MhsPosix
     Distribution.Compat.Internal.MhsProcess
     Distribution.Compat.MhsInstances
+    Hackage.Security.Client
+    Hackage.Security.Util.Checked
+    Hackage.Security.Util.Path
+    Hackage.Security.Util.Some
     Network.URI
     System.Semaphore
     Text.EditDistance
@@ -87,7 +98,19 @@ library
       GHC.IO.Encoding
       GHC.ResponseFile
       GHC.Stack
+  else
+    other-modules:
+      Data.Text.Encoding
+      Data.Text.Encoding.Error
 
   ghc-options:
     -Wall
     -Wtabs
+
+test-suite compatibility-tests
+  type: exitcode-stdio-1.0
+  main-is: CompatibilityTests.hs
+  hs-source-dirs: tests
+  default-language: GHC2021
+
+  build-depends: base, bytestring, mhs-compat-shims, text

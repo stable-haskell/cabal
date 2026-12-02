@@ -91,6 +91,7 @@ library
     autogen-modules:
         Paths_cabal_install
     other-modules:
+        Distribution.Client.Compat.ByteString.Lazy
         Paths_cabal_install
     exposed-modules:
         -- this modules are moved from Cabal

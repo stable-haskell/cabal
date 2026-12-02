@@ -1,7 +1,7 @@
 /* SHA256 one-shot helper for the MicroHs (MHS) build of cabal-install.
  *
  * MicroHs cannot use the @cryptohash-sha256@ package, so
- * 'Distribution.Client.HashValue' calls 'cabal_sha256' through FFI
+ * 'Crypto.Hash.SHA256' calls 'cabal_sha256' through FFI
  * (see the @foreign import ccall@ there, which must be
  * header-qualified with this file, e.g.
  * @foreign import ccall "mhs_sha256.h cabal_sha256" ...@).
@@ -15,7 +15,8 @@
 #ifndef CABAL_MHS_SHA256_H
 #define CABAL_MHS_SHA256_H
 
-unsigned char *cabal_sha256(const void *data, unsigned long len,
-                            unsigned char *md);
+#include <stddef.h>
+
+unsigned char *cabal_sha256(const void *data, size_t len, unsigned char *md);
 
 #endif /* CABAL_MHS_SHA256_H */

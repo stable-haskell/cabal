@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -176,9 +175,7 @@ import Distribution.Utils.Path hiding
   , (</>)
   )
 
-#ifndef __MHS__
 import qualified Hackage.Security.Client as Sec
-#endif
 
 import Distribution.Solver.Types.ConstraintSource
 import Distribution.Solver.Types.GoalScope (Qualified (..), dispQPN)
@@ -1480,7 +1477,6 @@ getPackageSourceHashes
   -> (forall a. (RepoContext -> IO a) -> IO a)
   -> SolverInstallPlan
   -> Rebuild (Map PackageId PackageSourceHash)
-{- FOURMOLU_DISABLE -}
 getPackageSourceHashes verbosity withRepoCtx solverPlan = do
   -- Determine if and where to get the package's source hash from.
   --
@@ -1565,13 +1561,6 @@ getPackageSourceHashes verbosity withRepoCtx solverPlan = do
     if null repoTarballPkgsToDownload && null repoTarballPkgsWithMetadata
       then return (Map.empty, [])
       else liftIO $ withRepoCtx $ \repoctx -> do
-#ifdef __MHS__
-        -- Secure repositories (the only ones carrying hashes as part of
-        -- their repo metadata) are not supported in this build, so there
-        -- are never any hashes available from repo metadata. (Uses of
-        -- secure repositories fail earlier, in 'verifyFetchedTarballs'.)
-        let hashesFromRepoMetadata = Map.empty
-#else
         -- For tarballs from repos that do have hashes available as part of the
         -- repo metadata we now load up the index for each repo and retrieve
         -- the hashes for the packages
@@ -1602,7 +1591,6 @@ getPackageSourceHashes verbosity withRepoCtx solverPlan = do
                         $ repoTarballPkgsWithMetadata
                   ]
             )
-#endif
 
         -- For tarballs from repos that do not have hashes available, download
         -- the ones we previously determined we need.
@@ -1650,7 +1638,6 @@ getPackageSourceHashes verbosity withRepoCtx solverPlan = do
   return $!
     hashesFromRepoMetadata
       <> hashesFromTarballFiles
-{- FOURMOLU_ENABLE -}
 
 -- ------------------------------------------------------------
 

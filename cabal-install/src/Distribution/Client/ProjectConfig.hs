@@ -1,4 +1,3 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RecordWildCards #-}
@@ -216,23 +215,20 @@ import Distribution.Utils.NubList
 import Distribution.Verbosity
 import Distribution.Version
 
-#ifdef __MHS__
-import qualified Distribution.Client.Compat.Tar as Tar
-#else
 import qualified Codec.Archive.Tar as Tar
 import qualified Codec.Archive.Tar.Entry as Tar
-#endif
 import qualified Distribution.Client.GZipUtils as GZipUtils
+import qualified Distribution.Client.Tar as Tar
 
 import Control.Exception (handle)
 import Control.Monad.Trans (liftIO)
 import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as LBS
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 import qualified Data.Text.Encoding as Text
+import qualified Distribution.Client.Compat.ByteString.Lazy as LBS
 
 import Network.URI
   ( URI (..)
@@ -1816,7 +1812,7 @@ extractTarballPackageCabalFilePure
 extractTarballPackageCabalFilePure tarballFile =
   check
     . accumEntryMap
-    . Tar.foldEntries (\e es -> if isCabalFile e then Tar.Next e es else es) Tar.Done Tar.Fail
+    . Tar.filterEntries isCabalFile
     . Tar.read
     . GZipUtils.maybeDecompress
   where
