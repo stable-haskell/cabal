@@ -7,6 +7,7 @@
 --
 -- * Provides commonly used imports.
 {- FOURMOLU_DISABLE -}
+{- FOURMOLU_DISABLE -}
 module Distribution.Compat.Prelude
   ( -- * Prelude
 
@@ -24,7 +25,11 @@ module Distribution.Compat.Prelude
   , Generically (..)
   , NFData (..)
   , Binary (..)
+#ifdef __MHS__
+  , Structured (..)
+#else
   , Structured
+#endif
   , Alternative (..)
   , MonadPlus (..)
   , IsString (..)
@@ -182,6 +187,7 @@ module Distribution.Compat.Prelude
   , traceShowM
   ) where
 {- FOURMOLU_ENABLE -}
+{- FOURMOLU_ENABLE -}
 
 -- We also could hide few partial function
 {- FOURMOLU_DISABLE -}
@@ -251,7 +257,11 @@ import qualified Text.PrettyPrint as Disp
 
 import Distribution.Compat.Exception
 import Distribution.Compat.NonEmptySet (NonEmptySet)
+#ifdef __MHS__
+import Distribution.Utils.Structured (Structured (..))
+#else
 import Distribution.Utils.Structured (Structured)
+#endif
 
 import qualified Debug.Trace
 

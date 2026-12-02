@@ -33,6 +33,7 @@
 --
 -- Technically, 'Structured' is not related to 'Binary', and may
 -- be useful in other uses.
+{- FOURMOLU_DISABLE -}
 module Distribution.Utils.Structured
   ( -- * Encoding and decoding
 
@@ -69,6 +70,7 @@ module Distribution.Utils.Structured
   , typeVersion
   , typeName
   ) where
+{- FOURMOLU_ENABLE -}
 
 import Data.Functor ((<&>))
 import Data.Int (Int16, Int32, Int64, Int8)
