@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -2350,10 +2351,18 @@ data InstallFlags = InstallFlags
   , installOfflineMode :: Flag Bool
   , installBuildTimings :: Flag Bool
   }
-  deriving (Eq, Read, Show, Generic)
+  deriving (Eq, Show, Generic)
   deriving (Semigroup, Monoid) via Generically InstallFlags
 
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+instance Binary InstallFlags where
+  put _ = return ()
+  get = fail "Binary InstallFlags: FileMonitor cache disabled under __MHS__"
+#else
 instance Binary InstallFlags
+#endif
+{- FOURMOLU_ENABLE -}
 
 defaultInstallFlags :: InstallFlags
 defaultInstallFlags =
