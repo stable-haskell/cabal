@@ -84,6 +84,7 @@ import Distribution.Utils.Path
   )
 import Distribution.Version
 
+import Distribution.Compat.Internal.TempFile (openTempFile)
 import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
@@ -98,7 +99,6 @@ import System.IO
   , hGetEncoding
   , hSetEncoding
   )
-import Distribution.Compat.Internal.TempFile (openTempFile)
 import System.IO.Unsafe (unsafePerformIO)
 
 import qualified Data.Set as Set

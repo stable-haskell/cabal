@@ -449,6 +449,8 @@ instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5) => Structured (a1, a2, a3, a4, a5) where
   structure Proxy = structure @(STuple5 a1 a2 a3 a4 a5) Proxy
 
+#ifndef __MHS__
+-- MicroHs's Data.Typeable defines Typeable for tuples up to 5-tuples.
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6) => Structured (STuple6 a1 a2 a3 a4 a5 a6)
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6) => Structured (a1, a2, a3, a4, a5, a6) where
   structure Proxy = structure @(STuple6 a1 a2 a3 a4 a5 a6) Proxy
@@ -456,6 +458,7 @@ instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6, Structured a7) => Structured (STuple7 a1 a2 a3 a4 a5 a6 a7)
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6, Structured a7) => Structured (a1, a2, a3, a4, a5, a6, a7) where
   structure Proxy = structure @(STuple7 a1 a2 a3 a4 a5 a6 a7) Proxy
+#endif
 
 instance Structured BS.ByteString where structure = nominalStructure
 instance Structured LBS.ByteString where structure = nominalStructure
