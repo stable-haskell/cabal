@@ -7,6 +7,7 @@ import Prelude hiding (cycle)
 import qualified Data.Map as M
 import qualified Data.Set as S
 
+import Distribution.Compat.Graph (IsNode (..))
 import qualified Distribution.Compat.Graph as G
 import Distribution.Simple.Utils (ordNub)
 import Distribution.Solver.Modular.Dependency
@@ -110,7 +111,7 @@ findCycles pkg rdm =
 
 data RevDepMapNode = RevDepMapNode QPN [(Component, QPN)]
 
-instance G.IsNode RevDepMapNode where
+instance IsNode RevDepMapNode where
   type Key RevDepMapNode = QPN
   nodeKey (RevDepMapNode qpn _) = qpn
   nodeNeighbors (RevDepMapNode _ ns) = ordNub $ map snd ns

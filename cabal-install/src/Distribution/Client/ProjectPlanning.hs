@@ -247,6 +247,7 @@ import qualified Distribution.Simple.LocalBuildInfo as Cabal
 import qualified Distribution.Simple.Setup as Cabal
 import qualified Distribution.Solver.Types.ComponentDeps as CD
 
+import Distribution.Compat.Graph (IsNode (..))
 import qualified Distribution.Compat.Graph as Graph
 
 import Control.Exception (assert)
@@ -4041,7 +4042,7 @@ instance Package PrunedPackage where
 instance HasUnitId PrunedPackage where
   installedUnitId (PrunedPackage elab _) = installedUnitId elab
 
-instance Graph.IsNode PrunedPackage where
+instance IsNode PrunedPackage where
   type Key PrunedPackage = WithMachine UnitId
   nodeKey (PrunedPackage elab _) = Graph.nodeKey elab
   nodeNeighbors (PrunedPackage _ deps) = deps
