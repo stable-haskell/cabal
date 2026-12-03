@@ -49,6 +49,13 @@ int mhs_create_exclusive(const char *path, int mode)
   return -1;
 }
 
+int mhs_set_mtime(const char *path, long mtime_sec)
+{
+  (void) path; (void) mtime_sec;
+  errno = ENOSYS;
+  return -1;
+}
+
 #else /* POSIX */
 
 #define _POSIX_C_SOURCE 200809L
@@ -58,6 +65,7 @@ int mhs_create_exclusive(const char *path, int mode)
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <utime.h>
 
 /* Check the header declarations against these definitions in the
  * same translation unit.  Kept inside the POSIX branch: the header
@@ -123,6 +131,20 @@ mhs_path_mtime(const char *path, long *mtime_sec)
   }
   *mtime_sec = (long) st.st_mtime;
   return 0;
+}
+
+/* Set the access and modification times of @path@ to @mtime_sec@
+ * (whole seconds since the POSIX epoch), as for @utime@.
+ * Returns 0 on success, -1 with errno set.
+ */
+int
+mhs_set_mtime(const char *path, long mtime_sec)
+{
+  struct utimbuf times;
+
+  times.actime = (time_t) mtime_sec;
+  times.modtime = (time_t) mtime_sec;
+  return utime(path, &times);
 }
 
 /* Atomically create a regular file, failing if the path already exists

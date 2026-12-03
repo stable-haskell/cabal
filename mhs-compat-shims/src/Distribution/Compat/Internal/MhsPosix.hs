@@ -14,6 +14,7 @@ module Distribution.Compat.Internal.MhsPosix
   , mhsPathKind
   , mhsPathMode
   , mhsPathMtime
+  , mhsSetMtime
   , mhsChmod
   , mhsCreateExclusive
   ) where
@@ -42,6 +43,8 @@ foreign import ccall "mhs_posix.h mhs_path_mode" c_path_mode
   :: CString -> Ptr CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_path_mtime" c_path_mtime
   :: CString -> Ptr CLong -> IO CInt
+foreign import ccall "mhs_posix.h mhs_set_mtime" c_setMtime
+  :: CString -> CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_create_exclusive" c_createExclusive
   :: CString -> CInt -> IO CInt
 foreign import ccall "mhs_posix.h chmod" c_chmod
@@ -81,6 +84,12 @@ mhsPathMtime fp =
     alloca $ \pmtime -> do
       throwErrnoIfMinus1_ "mhsPathMtime" (c_path_mtime cfp pmtime)
       fromIntegral <$> peek pmtime
+
+-- | Set access and modification times to whole seconds since the POSIX epoch.
+mhsSetMtime :: FilePath -> Integer -> IO ()
+mhsSetMtime fp secs =
+  withCAString fp $ \cfp ->
+    throwErrnoIfMinus1_ "mhsSetMtime" (c_setMtime cfp (fromIntegral secs))
 
 -- | Set raw permission bits, as for @chmod@.
 mhsChmod :: FilePath -> Int -> IO ()

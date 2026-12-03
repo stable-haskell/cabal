@@ -65,7 +65,7 @@ index 5d12e0b..d3ce7a7 100644
  --  , getUserDocumentsDirectory
    , getTemporaryDirectory
  
-@@ -29,15 +29,15 @@ module System.Directory(
+@@ -29,22 +29,22 @@ module System.Directory(
  --  , copyFileWithMetadata
    , getFileSize
  
@@ -86,6 +86,22 @@ index 5d12e0b..d3ce7a7 100644
  --  , findExecutables
  --  , findExecutablesInDirectories
  --  , findFile
+ --  , findFiles
+ --  , findFileWith
+ --  , findFilesWith
+ --  , exeExtension
+ 
+---  , createFileLink
++  , createFileLink
+ --  , createDirectoryLink
+@@ -51,5 +51,5 @@ module System.Directory(
+ --  , removeDirectoryLink
+---  , pathIsSymbolicLink
++  , pathIsSymbolicLink
+---  , getSymbolicLinkTarget
++  , getSymbolicLinkTarget
+ 
+   , Permissions(..)
 @@ -73,15 +73,18 @@ module System.Directory(
  import qualified Prelude(); import MiniPrelude
  import Data.Int.Int64
@@ -107,7 +123,7 @@ index 5d12e0b..d3ce7a7 100644
  import System.Environment
  
  data DIR
-@@ -301,3 +304,131 @@ copyPermissions src dst = getPermissions src >>= setPermissions dst
+@@ -301,3 +304,151 @@ copyPermissions src dst = getPermissions src >>= setPermissions dst
  
  getFileSize :: FilePath -> IO Integer
  getFileSize fp = toInteger <$> withCAString fp (throwErrnoIfMinus1 "getFileSize" . c_getFileSize)
@@ -168,6 +184,7 @@ index 5d12e0b..d3ce7a7 100644
 +foreign import ccall "rmdir" c_rmdir :: CString -> IO CInt
 +foreign import ccall "unlink" c_unlink :: CString -> IO CInt
 +foreign import ccall "readlink" c_readlink :: CString -> CString -> CSize -> IO Int
++foreign import ccall "symlink" c_symlink :: CString -> CString -> IO CInt
 +
 +canonicalizePath :: FilePath -> IO FilePath
 +canonicalizePath path = makeAbsolute path >>= resolve
@@ -239,6 +256,25 @@ index 5d12e0b..d3ce7a7 100644
 +  withCAString old $ \c_old ->
 +    withCAString new $ \c_new ->
 +      throwErrnoIfMinus1_ "renameDirectory" (c_rename c_old c_new)
++
++pathIsSymbolicLink :: FilePath -> IO Bool
++pathIsSymbolicLink path =
++  withCAString path $ \cp -> allocaBytes 1 $ \byte ->
++    (throwErrnoIfMinus1 "pathIsSymbolicLink" (c_readlink cp byte 1) >> return True)
++      `catchIOError` \err ->
++        if isDoesNotExistError err then ioError err else return False
++
++getSymbolicLinkTarget :: FilePath -> IO FilePath
++getSymbolicLinkTarget path =
++  withCAString path $ \cp -> allocaBytes 4096 $ \buf -> do
++    len <- throwErrnoIfMinus1 "getSymbolicLinkTarget" (c_readlink cp buf 4096)
++    peekCAStringLen (buf, len)
++
++createFileLink :: FilePath -> FilePath -> IO ()
++createFileLink target link =
++  withCAString target $ \c_target ->
++    withCAString link $ \c_link ->
++      throwErrnoIfMinus1_ "createFileLink" (c_symlink c_target c_link)
 diff --git a/System/IO/Open.hs b/System/IO/Open.hs
 --- a/System/IO/Open.hs
 +++ b/System/IO/Open.hs

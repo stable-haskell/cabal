@@ -58,6 +58,9 @@ import Distribution.Client.Types
   , repoName
   , unRepoName
   )
+import Distribution.Compat.Time
+  ( setModificationTime
+  )
 import Distribution.Simple.Utils
   ( dieWithException
   , notice
@@ -70,9 +73,6 @@ import Distribution.Verbosity
   ( lessVerbose
   , modifyVerbosityFlags
   , normal
-  )
-import System.Directory
-  ( setModificationTime
   )
 
 import qualified Data.Maybe as Unsafe (fromJust)
