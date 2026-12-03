@@ -46,7 +46,8 @@ index 5d12e0b..d3ce7a7 100644
 +  , removeDirectory
 +  , removeDirectoryRecursive
 +  , removePathForcibly
- --  , renameDirectory
+---  , renameDirectory
++  , renameDirectory
    , listDirectory
    , getDirectoryContents
 @@ -12,11 +12,11 @@ module System.Directory(
@@ -106,7 +107,7 @@ index 5d12e0b..d3ce7a7 100644
  import System.Environment
  
  data DIR
-@@ -301,3 +304,125 @@ copyPermissions src dst = getPermissions src >>= setPermissions dst
+@@ -301,3 +304,131 @@ copyPermissions src dst = getPermissions src >>= setPermissions dst
  
  getFileSize :: FilePath -> IO Integer
  getFileSize fp = toInteger <$> withCAString fp (throwErrnoIfMinus1 "getFileSize" . c_getFileSize)
@@ -232,6 +233,12 @@ index 5d12e0b..d3ce7a7 100644
 +removePathForcibly :: FilePath -> IO ()
 +removePathForcibly path = removeTree path `catchIOError` \err ->
 +  unless (isDoesNotExistError err) (ioError err)
++
++renameDirectory :: FilePath -> FilePath -> IO ()
++renameDirectory old new =
++  withCAString old $ \c_old ->
++    withCAString new $ \c_new ->
++      throwErrnoIfMinus1_ "renameDirectory" (c_rename c_old c_new)
 diff --git a/System/IO/Open.hs b/System/IO/Open.hs
 --- a/System/IO/Open.hs
 +++ b/System/IO/Open.hs

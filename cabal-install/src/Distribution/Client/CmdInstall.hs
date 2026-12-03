@@ -1097,12 +1097,9 @@ environmentFileToSpecifiers
   -> ([PackageSpecifier a], [(PackageName, GhcEnvironmentFileEntry FilePath)])
 environmentFileToSpecifiers ipi = foldMap $ \case
   (GhcEnvFilePackageId unitId)
-    | Just
-        InstalledPackageInfo
-          { sourcePackageId = PackageIdentifier{..}
-          , installedUnitId
-          } <-
+    | Just InstalledPackageInfo{sourcePackageId, installedUnitId} <-
         PI.lookupUnitId ipi unitId
+    , let PackageIdentifier{..} = sourcePackageId
     , let pkgSpec =
             NamedPackage
               pkgName
