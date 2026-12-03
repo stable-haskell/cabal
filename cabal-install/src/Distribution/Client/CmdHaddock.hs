@@ -58,7 +58,9 @@ import Distribution.Simple.Program.Db
   )
 import Distribution.Simple.Setup
   ( HaddockFlags (..)
+  , flagToMaybe
   , fromFlagOrDefault
+  , maybeToFlag
   , trueArg
   )
 import Distribution.Simple.Utils
@@ -123,7 +125,7 @@ haddockOptions _ =
 mkConfigAbsolute :: ProjectConfig -> IO ProjectConfig
 mkConfigAbsolute relConfig = do
   let relPackageConfig = projectConfigLocalPackages relConfig
-  absHaddockOutputDir <- traverse makeAbsolute (packageConfigHaddockOutputDir relPackageConfig)
+  absHaddockOutputDir <- maybeToFlag <$> traverse makeAbsolute (flagToMaybe (packageConfigHaddockOutputDir relPackageConfig))
   return
     ( relConfig
         { projectConfigLocalPackages =
@@ -136,8 +138,8 @@ mkConfigAbsolute relConfig = do
 mkFlagsAbsolute :: NixStyleFlags ClientHaddockFlags -> IO (NixStyleFlags ClientHaddockFlags)
 mkFlagsAbsolute relFlags = do
   let relHaddockFlags = haddockFlags relFlags
-  absHaddockOutputDir <- traverse makeAbsolute (haddockOutputDir relHaddockFlags)
-  absHaddockCss <- traverse makeAbsolute (haddockCss relHaddockFlags)
+  absHaddockOutputDir <- maybeToFlag <$> traverse makeAbsolute (flagToMaybe (haddockOutputDir relHaddockFlags))
+  absHaddockCss <- maybeToFlag <$> traverse makeAbsolute (flagToMaybe (haddockCss relHaddockFlags))
   return (relFlags{haddockFlags = relHaddockFlags{haddockOutputDir = absHaddockOutputDir, haddockCss = absHaddockCss}})
 
 -- | The @haddock@ command is TODO.
