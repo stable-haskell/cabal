@@ -108,12 +108,8 @@ import Data.Time.Clock.POSIX (getCurrentTime)
 import Data.Time.LocalTime (getCurrentTimeZone, localDay)
 import Distribution.Simple.PackageDescription (readGenericPackageDescription)
 import Distribution.Types.GenericPackageDescription (GenericPackageDescription)
-#ifdef __MHS__
-import GHC.Conc.Sync (numCapabilities)
-#else
-import GHC.Conc.Sync (getNumProcessors)
-#endif
 #ifndef __MHS__
+import GHC.Conc.Sync (getNumProcessors)
 import GHC.IO.Encoding
   ( TextEncoding (TextEncoding)
   , recover
@@ -232,7 +228,7 @@ logDirChange l (Just d) m = do
 -- program, so unsafePerformIO is safe here.
 numberOfProcessors :: Int
 #ifdef __MHS__
-numberOfProcessors = numCapabilities
+numberOfProcessors = 1
 #else
 numberOfProcessors = unsafePerformIO getNumProcessors
 #endif
