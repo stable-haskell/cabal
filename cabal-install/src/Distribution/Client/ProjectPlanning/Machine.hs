@@ -46,8 +46,8 @@ instance Package pkg => Package (WithMachine pkg) where
 
 instance IsNode a => IsNode (WithMachine a) where
   type Key (WithMachine a) = WithMachine (Key a)
-  nodeKey = fmap nodeKey
-  nodeNeighbors = traverse nodeNeighbors
+  nodeKey (WithMachine m a) = WithMachine m (nodeKey a)
+  nodeNeighbors (WithMachine m a) = map (WithMachine m) (nodeNeighbors a)
 
 instance HasUnitId a => HasUnitId (WithMachine a) where
   installedUnitId (WithMachine _machine pkg) = installedUnitId pkg
