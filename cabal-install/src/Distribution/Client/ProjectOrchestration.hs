@@ -1076,7 +1076,7 @@ printPlan
 printPlan
   verbosity
   ProjectBaseContext
-    { buildSettings = BuildTimeSettings{buildSettingDryRun, buildSettingKeepTempFiles}
+    { buildSettings
     , projectConfig =
       ProjectConfig
         { projectConfigAllPackages =
@@ -1106,6 +1106,11 @@ printPlan
               : map showPkgAndReason pkgs
     | otherwise = return ()
     where
+      -- NB: flattened nested record pattern (MicroHs rejects
+      -- @BuildTimeSettings{..}@ nested inside @ProjectBaseContext{..}@).
+      BuildTimeSettings{buildSettingDryRun, buildSettingKeepTempFiles} =
+        buildSettings
+
       pkgs = InstallPlan.executionOrder elaboratedPlan
 
       ifVerbose s

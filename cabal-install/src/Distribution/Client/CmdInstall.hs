@@ -408,27 +408,29 @@ installAction flags@NixStyleFlags{extraFlags, configFlags, installFlags, project
   -- See #8637 and later #7297, #8909, #7236.
 
   let
+    -- NB: flattened nested record patterns (MicroHs rejects @..{..}@
+    -- nested inside @ProjectConfig{..}@).
     ProjectConfig
-      { projectConfigBuildOnly =
-        ProjectConfigBuildOnly
-          { projectConfigLogsDir
-          }
-      , projectConfigShared =
-        ProjectConfigShared
-          { projectConfigHcFlavor
-          , projectConfigHcPath
-          , projectConfigHcPkg
-          , projectConfigStoreDir
-          , projectConfigProgPathExtra
-          , projectConfigPackageDBs
-          }
-      , projectConfigLocalPackages =
-        PackageConfig
-          { packageConfigProgramPaths
-          , packageConfigProgramArgs
-          , packageConfigProgramPathExtra
-          }
+      { projectConfigBuildOnly
+      , projectConfigShared
+      , projectConfigLocalPackages
       } = config
+    ProjectConfigBuildOnly
+      { projectConfigLogsDir
+      } = projectConfigBuildOnly
+    ProjectConfigShared
+      { projectConfigHcFlavor
+      , projectConfigHcPath
+      , projectConfigHcPkg
+      , projectConfigStoreDir
+      , projectConfigProgPathExtra
+      , projectConfigPackageDBs
+      } = projectConfigShared
+    PackageConfig
+      { packageConfigProgramPaths
+      , packageConfigProgramArgs
+      , packageConfigProgramPathExtra
+      } = projectConfigLocalPackages
 
     hcFlavor = flagToMaybe projectConfigHcFlavor
     hcPath = flagToMaybe projectConfigHcPath

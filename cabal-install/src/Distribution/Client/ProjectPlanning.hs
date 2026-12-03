@@ -609,24 +609,27 @@ configureToolchains
   DistDirLayout
     { distProjectCacheFile
     }
-  ProjectConfig
-    { projectConfigShared =
-      ProjectConfigShared
-        { projectConfigHcFlavor
-        , projectConfigHcPath
-        , projectConfigHcPkg
-        , projectConfigBuildHcFlavor
-        , projectConfigBuildHcPath
-        , projectConfigBuildHcPkg
-        , projectConfigProgPathExtra
-        }
-    , projectConfigAllPackages
-    , projectConfigLocalPackages =
-      projectConfigLocalPackages@PackageConfig
-        { packageConfigProgramPathExtra = packageConfigProgramPathExtraLocal
-        }
-    , projectConfigMachinePackages
-    } = do
+  projectConfig = do
+    -- NB: flattened nested record patterns (MicroHs rejects @Shared{..}@
+    -- nested inside @ProjectConfig{..}@).
+    let ProjectConfig
+          { projectConfigShared
+          , projectConfigAllPackages
+          , projectConfigLocalPackages
+          , projectConfigMachinePackages
+          } = projectConfig
+        ProjectConfigShared
+          { projectConfigHcFlavor
+          , projectConfigHcPath
+          , projectConfigHcPkg
+          , projectConfigBuildHcFlavor
+          , projectConfigBuildHcPath
+          , projectConfigBuildHcPkg
+          , projectConfigProgPathExtra
+          } = projectConfigShared
+        PackageConfig
+          { packageConfigProgramPathExtra = packageConfigProgramPathExtraLocal
+          } = projectConfigLocalPackages
     progsearchpath <- liftIO getSystemSearchPath
 
     -- User-supplied program locations, per machine: the machine's own settings

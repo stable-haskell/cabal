@@ -412,17 +412,20 @@ resolveBuildTimeSettings
   CabalDirLayout
     { cabalLogsDirectory
     }
-  ProjectConfig
-    { projectConfigShared =
+  projectConfig =
+    BuildTimeSettings{..}
+    where
+      -- NB: flattened nested record pattern (MicroHs rejects
+      -- @ProjectConfigShared{..}@ nested inside @ProjectConfig{..}@).
+      ProjectConfig
+        { projectConfigShared
+        , projectConfigBuildOnly
+        } = projectConfig
       ProjectConfigShared
         { projectConfigRemoteRepos
         , projectConfigLocalNoIndexRepos
         , projectConfigProgPathExtra
-        }
-    , projectConfigBuildOnly
-    } =
-    BuildTimeSettings{..}
-    where
+        } = projectConfigShared
       buildSettingDryRun = fromFlag projectConfigDryRun
       buildSettingOnlyDeps = fromFlag projectConfigOnlyDeps
       buildSettingOnlyDownload = fromFlag projectConfigOnlyDownload
