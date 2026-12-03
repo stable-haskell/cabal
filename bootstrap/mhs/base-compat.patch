@@ -585,3 +585,16 @@ index 3a1b2c4..7e8d9f1 100644
 +-- | 'Data.ByteString.readInt' on 'Char' 'ByteString's (same representation).
 +readInt :: ByteString -> Maybe (Int, ByteString)
 +readInt = B.readInt
+diff --git a/Data/Typeable.hs b/Data/Typeable.hs
+--- a/Data/Typeable.hs
++++ b/Data/Typeable.hs
+@@ -226,7 +226,9 @@ instance Typeable (,)         where typeRep = _mkTyCon "Data.Tuple"          ","
+ instance Typeable (,)         where typeRep = _mkTyCon "Data.Tuple"          ","
+ instance Typeable (,,)        where typeRep = _mkTyCon "Data.Tuple"          ",,"
+ instance Typeable (,,,)       where typeRep = _mkTyCon "Data.Tuple"          ",,,"
+ instance Typeable (,,,,)      where typeRep = _mkTyCon "Data.Tuple"          ",,,,"
++instance Typeable (,,,,,)     where typeRep = _mkTyCon "Data.Tuple"          ",,,,,"
++instance Typeable (,,,,,,)    where typeRep = _mkTyCon "Data.Tuple"          ",,,,,,"
+ 
+ -- Type application
+ instance (Typeable f, Typeable a) => Typeable (f a) where
