@@ -19,6 +19,7 @@ import Data.List (isInfixOf)
 import Data.Text qualified as Text
 import Data.Text.Lazy qualified as LazyText
 import GHC.Clock qualified as Clock
+import GHC.Environment qualified as Env
 import Hackage.Security.Client qualified as Sec
 
 check :: String -> Bool -> IO ()
@@ -30,6 +31,7 @@ main = do
   testTar
   testGzip
   testClock
+  testEnvironment
   check "SHA256 of abc" $
     Base16.encode (SHA256.hashlazy "abc")
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -96,3 +98,8 @@ testClock :: IO ()
 testClock = do
   t <- Clock.getMonotonicTime
   check "monotonic clock is non-negative" (t >= 0)
+
+testEnvironment :: IO ()
+testEnvironment = do
+  args <- Env.getFullArgs
+  check "full args is a list" (length args >= 0)

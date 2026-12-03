@@ -96,6 +96,7 @@ library
       Data.Text.Internal.Encoding.Utf8
       Data.Text.Lazy.Encoding
       GHC.Clock
+      GHC.Environment
       GHC.IO.Encoding
       GHC.ResponseFile
       GHC.Stack
