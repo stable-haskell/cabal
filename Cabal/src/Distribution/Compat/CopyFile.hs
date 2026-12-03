@@ -27,7 +27,9 @@ import System.IO
   , withBinaryFile
   )
 
-#ifndef mingw32_HOST_OS
+#if !defined(mingw32_HOST_OS) && !defined(__MHS__) && !defined(MHS)
+-- MicroHs has no @unix@ package ('System.Posix.*' are absent), so the
+-- MHS build takes the fallback branch below, like Windows.
 import Control.Exception
          ( bracketOnError )
 import Data.Bits
@@ -53,6 +55,26 @@ import System.Posix.Types
 import System.Posix.Files
          ( getFileStatus, fileMode, setFileMode )
 
+#elif defined(__MHS__) || defined(MHS)
+
+import Control.Exception
+         ( bracketOnError )
+import Data.Bits ((.|.))
+import Distribution.Compat.Internal.MhsPosix (mhsChmod, mhsPathMode)
+import qualified Data.ByteString as BS
+import System.IO.Error
+         ( ioeSetLocation )
+import System.Directory
+  ( renameFile
+  , removeFile
+  )
+import Distribution.Compat.Internal.TempFile
+  ( openBinaryTempFile )
+import System.FilePath
+  ( takeDirectory )
+import System.IO
+  ( hClose )
+
 #else /* else mingw32_HOST_OS */
 
 import System.Directory
@@ -65,7 +87,7 @@ copyOrdinaryFile src dest = copyFile src dest >> setFileOrdinary dest
 copyExecutableFile src dest = copyFile src dest >> setFileExecutable dest
 
 setFileOrdinary, setFileExecutable, setDirOrdinary :: FilePath -> IO ()
-#ifndef mingw32_HOST_OS
+#if !defined(mingw32_HOST_OS) && !defined(__MHS__) && !defined(MHS)
 -- When running with a restrictive UMASK such as 0077 we still want to
 -- install files and directories that are accessible to other users.
 setFileOrdinary   path = addFileMode path 0o644 -- file perms -rw-r--r--
@@ -75,6 +97,15 @@ addFileMode :: FilePath -> FileMode -> IO ()
 addFileMode name m = do
   o <- fileMode <$> getFileStatus name
   setFileMode name (m .|. o)
+#elif defined(__MHS__) || defined(MHS)
+-- Preserve existing mode bits when making installed files accessible.
+setFileOrdinary   path = addFileMode path 0o644
+setFileExecutable path = addFileMode path 0o755
+
+addFileMode :: FilePath -> Int -> IO ()
+addFileMode path mode = do
+  oldMode <- mhsPathMode path
+  mhsChmod path (mode .|. oldMode)
 #else
 setFileOrdinary   _ = return ()
 setFileExecutable _ = return ()
@@ -85,7 +116,7 @@ setDirOrdinary = setFileExecutable
 -- | Copies a file to a new destination.
 -- Often you should use `copyFileChanged` instead.
 copyFile :: FilePath -> FilePath -> IO ()
-#ifndef mingw32_HOST_OS
+#if !defined(mingw32_HOST_OS) && !defined(__MHS__) && !defined(MHS)
 copyFile fromFPath toFPath =
   copy
     `catchIO` (\ioe -> throwIO (ioeSetLocation ioe "copyFile"))
@@ -128,6 +159,31 @@ openCopyTarget dir = getProcessID >>= \pid -> go (show pid) (0 :: Int)
           | isAlreadyExistsError ioe -> go pid (n + 1)
           | otherwise -> ioError ioe
     flags = defaultFileFlags{creat = Just 0o600, exclusive = True, cloexec = True}
+#elif defined(__MHS__) || defined(MHS)
+-- Atomic copy matching the POSIX branch above: stage the content in
+-- an exclusively-created temporary file in the destination directory
+-- (via 'openBinaryTempFile', which uses O_CREAT|O_EXCL so symlinks
+-- are never followed), then atomically rename over the destination.
+-- Renaming replaces a destination symlink instead of following it,
+-- and never leaves a truncated destination behind.
+-- Content is copied with strict 'Data.ByteString' handles: both
+-- 'BS.readFile' (via 'openBinaryFile' plus raw 'c_readb') and 'BS.hPut'
+-- (via raw 'c_writeb') bypass the UTF-8 transducer that text-mode
+-- MicroHs uses for text-mode handles, so arbitrary bytes round-trip
+-- unchanged.
+copyFile fromFPath toFPath =
+  copy
+    `catchIO` (\ioe -> throwIO (ioeSetLocation ioe "copyFile"))
+  where
+      copy = bracketOnError openTmp cleanTmp $ \(tmpFPath, hTmp) -> do
+               content <- BS.readFile fromFPath
+               BS.hPut hTmp content
+               hClose hTmp
+               renameFile tmpFPath toFPath
+      openTmp = openBinaryTempFile (takeDirectory toFPath) ".copyFile.tmp"
+      cleanTmp (tmpFPath, hTmp) = do
+        hClose hTmp          `catchIO` \_ -> return ()
+        removeFile tmpFPath  `catchIO` \_ -> return ()
 #else
 copyFile = copyFileWithMetadata
 #endif /* mingw32_HOST_OS */

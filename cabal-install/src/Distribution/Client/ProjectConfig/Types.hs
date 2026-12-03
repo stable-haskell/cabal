@@ -412,7 +412,9 @@ instance NFData PackageConfig
 -- | Newtype wrapper for 'Map' that provides a 'Monoid' instance that takes
 -- the last value rather than the first value for overlapping keys.
 newtype MapLast k v = MapLast {getMapLast :: Map k v}
-  deriving (Eq, Show, Functor, Generic, Binary)
+  deriving (Eq, Show, Functor, Generic)
+
+instance (Ord k, Binary k, Binary v) => Binary (MapLast k v)
 
 instance (Structured k, Structured v) => Structured (MapLast k v)
 
@@ -429,7 +431,9 @@ instance Ord k => Semigroup (MapLast k v) where
 -- | Newtype wrapper for 'Map' that provides a 'Semigroup' instance that
 -- combines values of overlapping keys with `(<>)` rather than taking the first.
 newtype MapMappend k v = MapMappend {getMapMappend :: Map k v}
-  deriving (Eq, Show, Functor, Generic, Binary)
+  deriving (Eq, Show, Functor, Generic)
+
+instance (Ord k, Binary k, Binary v) => Binary (MapMappend k v)
 
 instance (Structured k, Structured v) => Structured (MapMappend k v)
 

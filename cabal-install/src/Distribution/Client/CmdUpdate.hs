@@ -58,6 +58,9 @@ import Distribution.Client.Types
   , repoName
   , unRepoName
   )
+import Distribution.Compat.Time
+  ( setModificationTime
+  )
 import Distribution.Simple.Utils
   ( dieWithException
   , notice
@@ -71,16 +74,13 @@ import Distribution.Verbosity
   , modifyVerbosityFlags
   , normal
   )
-import System.Directory
-  ( setModificationTime
-  )
 
 import qualified Data.Maybe as Unsafe (fromJust)
 import qualified Distribution.Compat.CharParsing as P
 import qualified Text.PrettyPrint as Disp
 
-import qualified Data.ByteString.Lazy as BS
 import Data.Time (getCurrentTime)
+import qualified Distribution.Client.Compat.ByteString.Lazy as BS
 import Distribution.Client.GZipUtils (maybeDecompress)
 import Distribution.Simple.Command
   ( CommandUI (..)

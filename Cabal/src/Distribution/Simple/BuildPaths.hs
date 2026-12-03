@@ -361,7 +361,7 @@ testBuildDir lbi tst =
   buildDir lbi </> makeRelativePathEx testDir
   where
     testDir = case testInterface tst of
-      TestSuiteLibV09{} ->
+      TestSuiteLibV09 _ _ ->
         stubName tst </> stubName tst ++ "-tmp"
       _ -> nm </> nm ++ "-tmp"
     nm = unUnqualComponentName $ testName tst

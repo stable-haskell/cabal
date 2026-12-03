@@ -253,17 +253,28 @@ import Data.Kind
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime)
 import qualified Data.Version as DV
 import Distribution.Compat.Process (proc)
+import Distribution.Compat.Time (getModificationTime)
 import Foreign.C.Error (Errno (..), ePIPE)
 import qualified GHC.IO.Exception as GHC
-import GHC.IO.Handle.Lock (LockMode (..), hLock, hTryLock, hUnlock)
 import GHC.Stack (HasCallStack)
+#ifndef __MHS__
+import GHC.IO.Handle.Lock (LockMode (..), hLock, hTryLock, hUnlock)
+#else
+-- MicroHs ships no GHC.IO.Handle.Lock; file locking is best-effort there.
+data LockMode = ExclusiveLock deriving (Eq, Show)
+hLock :: Handle -> LockMode -> IO ()
+hLock _ _ = pure ()
+hTryLock :: Handle -> LockMode -> IO Bool
+hTryLock _ _ = pure True
+hUnlock :: Handle -> IO ()
+hUnlock _ = pure ()
+#endif
 import Numeric (showFFloat)
 import System.Directory
   ( Permissions (executable)
   , createDirectory
   , doesDirectoryExist
   , doesFileExist
-  , getModificationTime
   , getPermissions
   , getTemporaryDirectory
   , listDirectory
@@ -285,6 +296,7 @@ import System.FilePath as FilePath
   , stripExtension
   , takeDirectory
   )
+{- FOURMOLU_DISABLE -}
 import System.IO
   ( BufferMode (..)
   , Handle
@@ -294,19 +306,22 @@ import System.IO
   , hGetContents
   , hPutStr
   , hPutStrLn
+#ifndef __MHS__
   , hSetBinaryMode
+#endif
   , hSetBuffering
   , openFile
   , stderr
   , stdin
   , stdout
   )
+{- FOURMOLU_ENABLE -}
+import qualified Distribution.Compat.Process as Process
 import System.IO.Error
 import System.IO.Unsafe
   ( unsafeInterleaveIO
   )
 import qualified System.Info as SI
-import qualified System.Process as Process
 import qualified Text.PrettyPrint as Disp
 
 #ifdef GIT_REV
@@ -1212,6 +1227,57 @@ rawSystemStdInOut
   -- ^ iodata mode, acts as proxy
   -> IO (mode, String, ExitCode)
   -- ^ output, errors, exit
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+rawSystemStdInOut verbosity path args mcwd menv input iomode = withFrozenCallStack $ do
+  -- MHS: temporary files cannot emulate blocking pipes, so capture
+  -- sequentially (stage input, spawn, wait, read outputs) instead of
+  -- streaming.  Complete by construction; never silently truncates.
+  -- Text is locale-encoded like 'System.IO.hPutStr'/'hGetContents',
+  -- never truncated to Latin-1.
+  let cp =
+        (proc path args)
+          { Process.cwd = mcwd
+          , Process.env = menv
+          }
+      staged = case input of
+        Nothing -> Process.NoInput
+        Just (IODataText s) -> Process.TextInput s
+        Just (IODataBinary b) -> Process.BinaryInput b
+  (exitcode, captured) <- Process.captureProcess cp staged
+  -- The output mode determines the decoding; each branch reads,
+  -- forces, releases, reports and returns on its own so the types
+  -- line up.
+  case iomode of
+    IODataModeText -> do
+      out <- readFile (Process.capturedOutPath captured)
+      errors <- readFile (Process.capturedErrPath captured)
+      length out `seq` length errors `seq` return ()
+      Process.capturedRelease captured
+      unless (exitcode == ExitSuccess) $
+        debug verbosity $
+          path
+            ++ " returned "
+            ++ show exitcode
+            ++ if null errors
+              then ""
+              else " with error message:\n" ++ errors
+      return (out, errors, exitcode)
+    IODataModeBinary -> do
+      out <- BS.readFile (Process.capturedOutPath captured)
+      errors <- readFile (Process.capturedErrPath captured)
+      BS.length out `seq` length errors `seq` return ()
+      Process.capturedRelease captured
+      unless (exitcode == ExitSuccess) $
+        debug verbosity $
+          path
+            ++ " returned "
+            ++ show exitcode
+            ++ if null errors
+              then ""
+              else " with error message:\n" ++ errors
+      return (out, errors, exitcode)
+#else
 rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ do
   let cp =
         (proc path args)
@@ -1227,7 +1293,9 @@ rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ 
     flip Exception.finally (hClose inh >> hClose outh >> hClose errh) $ do
       -- output mode depends on what the caller wants
       -- but the errors are always assumed to be text (in the current locale)
+#ifndef __MHS__
       hSetBinaryMode errh False
+#endif
 
       -- fork off a couple threads to pull on the stderr and stdout
       -- so if the process writes to stderr we do not block.
@@ -1273,6 +1341,8 @@ rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ 
     reportOutputIOError (Left exc) = case fromException exc of
       Just ioe -> throwIO (ioeSetFileName ioe ("output of " ++ path))
       Nothing -> throwIO exc
+#endif
+{- FOURMOLU_ENABLE -}
 
 -- | Ignore SIGPIPE in a subcomputation.
 ignoreSigPipe :: IO () -> IO ()

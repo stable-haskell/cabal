@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE PatternSynonyms #-}
 
@@ -83,6 +84,7 @@ import Distribution.Utils.Path
   )
 import Distribution.Version
 
+import Distribution.Compat.Internal.TempFile (openTempFile)
 import System.Directory
   ( canonicalizePath
   , doesDirectoryExist
@@ -96,7 +98,6 @@ import System.IO
   , hClose
   , hGetEncoding
   , hSetEncoding
-  , openTempFile
   )
 import System.IO.Unsafe (unsafePerformIO)
 
@@ -107,6 +108,7 @@ import Data.Time.Clock.POSIX (getCurrentTime)
 import Data.Time.LocalTime (getCurrentTimeZone, localDay)
 import Distribution.Simple.PackageDescription (readGenericPackageDescription)
 import Distribution.Types.GenericPackageDescription (GenericPackageDescription)
+#ifndef __MHS__
 import GHC.Conc.Sync (getNumProcessors)
 import GHC.IO.Encoding
   ( TextEncoding (TextEncoding)
@@ -116,6 +118,7 @@ import GHC.IO.Encoding.Failure
   ( CodingFailureMode (TransliterateCodingFailure)
   , recoverEncode
   )
+#endif
 import qualified System.Directory as Dir
 import qualified System.IO.Error as IOError
 
@@ -224,7 +227,11 @@ logDirChange l (Just d) m = do
 -- The number of processors is not going to change during the duration of the
 -- program, so unsafePerformIO is safe here.
 numberOfProcessors :: Int
+#ifdef __MHS__
+numberOfProcessors = 1
+#else
 numberOfProcessors = unsafePerformIO getNumProcessors
+#endif
 {-# NOINLINE numberOfProcessors #-}
 
 -- | Determine the number of jobs to use given the value of the '-j' flag.
@@ -368,6 +375,11 @@ existsAndIsMoreRecentThan a b = do
 -- error. This function will ignore file handles that have a Unicode encoding
 -- set. It's a no-op for versions of `base` less than 4.4.
 relaxEncodingErrors :: Handle -> IO ()
+#ifdef __MHS__
+-- MicroHS provides no 'GHC.IO.Encoding' API; handles are always UTF-8, so
+-- there is nothing to relax.
+relaxEncodingErrors _ = return ()
+#else
 relaxEncodingErrors handle = do
   maybeEncoding <- hGetEncoding handle
   case maybeEncoding of
@@ -377,6 +389,7 @@ relaxEncodingErrors handle = do
            in hSetEncoding handle (TextEncoding name decoder (fmap relax encoder))
     _ ->
       return ()
+#endif
 
 -- | Like 'tryFindPackageDesc', but with error specific to add-source deps.
 tryReadAddSourcePackageDesc

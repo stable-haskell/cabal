@@ -464,7 +464,7 @@ preferReallyEasyGoalChoices = go
 -- instance of the same package+version are built by different toolchains and
 -- land in different stores, so they don't collide the way two same-machine
 -- instances would.
-type EnforceSIR = Reader (Map (Machine, Qualifier, PI PN) QPN)
+type EnforceSIR a = Reader (Map (Machine, Qualifier, PI PN) QPN) a
 
 -- | Enforce the single instance restriction
 --

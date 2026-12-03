@@ -23,6 +23,11 @@ source-repository head
   location: https://github.com/haskell/cabal/
   subdir:   Cabal-syntax
 
+flag mhs
+  description: MicroHs build (uses -mhs package variants for array/binary/pretty)
+  default:     False
+  manual:      True
+
 library
   default-language: GHC2021
   -- Disabling ImportQualifiedPost, otherwise fourmolu jumps ahead to apply it everywhere
@@ -30,9 +35,7 @@ library
   hs-source-dirs: src
 
   build-depends:
-    , array      >= 0.4.0.1  && < 0.6
     , base       >= 4.18     && < 5
-    , binary     >= 0.8.1    && < 0.9
     , bytestring >= 0.10.4.0 && < 0.13
     , containers >= 0.5.2    && < 0.9
     , deepseq    >= 1.4      && < 1.7
@@ -40,12 +43,22 @@ library
     , filepath   >= 1.4.301  && < 1.6
     , mtl        >= 2.1      && < 2.4
     , parsec     >= 3.1.13.0 && < 3.2
-    , pretty     >= 1.1.1    && < 1.2
     , text       >= 2.0.2    && < 2.2
     , time       >= 1.4.0.1  && < 1.17
     -- transformers-0.4.0.0 doesn't have record syntax e.g. for Identity
     -- See also https://github.com/ekmett/transformers-compat/issues/35
     , transformers (>= 0.3      && < 0.4) || (>=0.4.1.0 && <0.7)
+
+  if flag(mhs)
+    build-depends:
+      array-mhs        >= 0.5.8 && < 0.6,
+      ghc-compat       ^>= 0.5.11,
+      mhs-compat-shims ^>= 0.1
+  else
+    build-depends:
+      array      >= 0.4.0.1 && < 0.6,
+      binary     >= 0.8.1   && < 0.9,
+      pretty     >= 1.1.1   && < 1.2
 
   ghc-options:
     -Wall

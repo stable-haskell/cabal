@@ -1,3 +1,5 @@
+{-# LANGUAGE CPP #-}
+
 -- |
 -- Module      :  Distribution.Client.GZipUtils
 -- Copyright   :  (c) Dmitry Astapov 2010
@@ -16,12 +18,24 @@ module Distribution.Client.GZipUtils
 import Distribution.Client.Compat.Prelude
 import Prelude ()
 
+#ifdef __MHS__
+import qualified Codec.Compression.GZip as GZip
+import qualified Data.ByteString.Lazy as BS
+#else
 import Codec.Compression.Zlib.Internal
 import Control.Exception (throw)
 import Control.Monad.ST.Lazy (ST, runST)
 import qualified Data.ByteString as Strict
 import Data.ByteString.Lazy.Internal as BS (ByteString (Chunk, Empty))
+#endif
 
+#ifdef __MHS__
+-- | Decompress streams with the gzip magic bytes and pass other data through.
+maybeDecompress :: BS.ByteString -> BS.ByteString
+maybeDecompress bytes
+  | BS.take 2 bytes == BS.pack [0x1f, 0x8b] = GZip.decompress bytes
+  | otherwise = bytes
+#else
 -- | Attempts to decompress the `bytes' under the assumption that
 -- "data format" error at the very beginning of the stream means
 -- that it is already decompressed. Caller should make sanity checks
@@ -63,3 +77,4 @@ maybeDecompress bytes = runST (go bytes decompressor)
     uncons :: ByteString -> (Strict.ByteString, ByteString)
     uncons Empty = (Strict.empty, Empty)
     uncons (Chunk c cs) = (c, cs)
+#endif

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DuplicateRecordFields #-}
@@ -27,13 +28,13 @@ module Distribution.Simple.SetupHooks.HooksMain
   ) where
 
 -- base
+
 import Control.Monad
   ( (>=>)
   )
 import Control.Monad.IO.Class
   ( liftIO
   )
-import GHC.Exception
 import System.Environment
   ( getArgs
   )
@@ -54,11 +55,13 @@ import Data.ByteString.Lazy as LBS
 -- containers
 import qualified Data.Map as Map
 
+#ifndef __MHS__
 -- process
 import System.Process.CommunicationHandle
   ( openCommunicationHandleRead
   , openCommunicationHandleWrite
   )
+#endif
 
 -- transformers
 import Control.Monad.Trans.Except
@@ -106,6 +109,7 @@ import Distribution.Verbosity
 import qualified Distribution.Verbosity as Verbosity
   ( normal
   )
+import Prelude ()
 
 --------------------------------------------------------------------------------
 -- Hooks version
@@ -124,13 +128,19 @@ data HooksVersion = HooksVersion
 -- | The version of the Hooks API built into this version of the Cabal library.
 --
 -- Used for handshake before beginning inter-process communication.
+{- FOURMOLU_DISABLE -}
 hooksVersion :: HooksVersion
 hooksVersion =
   HooksVersion
     { hooksAPIVersion = cabalVersion
-    , cabalABIHash = structureHash $ Proxy @CabalABI
-    , hooksABIHash = structureHash $ Proxy @HooksABI
+    , cabalABIHash = structureHash (Proxy :: Proxy CabalABI)
+#ifndef __MHS__
+    , hooksABIHash = structureHash (Proxy :: Proxy HooksABI)
+#else
+    , hooksABIHash = structureHash (Proxy :: Proxy CabalABI)
+#endif
     }
+{- FOURMOLU_ENABLE -}
 
 -- | Tracks the parts of the Cabal API relevant to its binary interface.
 data CabalABI = CabalABI
@@ -156,7 +166,9 @@ data HooksABI = HooksABI
   }
   deriving stock (Generic)
 
+#ifndef __MHS__
 deriving anyclass instance Structured HooksABI
+#endif
 
 --------------------------------------------------------------------------------
 -- Error types (internal)
@@ -199,11 +211,11 @@ setupHooksExeExceptionCode = \case
 setupHooksExeExceptionMessage :: SetupHooksExeException -> String
 setupHooksExeExceptionMessage = \case
   NoHookType ->
-    "Missing argument to Hooks executable.\n\
-    \Expected two arguments: communication handle and hook type."
+    "Missing argument to Hooks executable.\n"
+      ++ "Expected two arguments: communication handle and hook type."
   NoHandle Nothing ->
-    "Missing argument to Hooks executable.\n\
-    \Expected two arguments: communication handle and hook type."
+    "Missing argument to Hooks executable.\n"
+      ++ "Expected two arguments: communication handle and hook type."
   NoHandle (Just h) ->
     "Invalid handle reference passed to Hooks executable: '" ++ h ++ "'."
   BadHooksExeArgs hookName reason ->
@@ -220,21 +232,21 @@ badHooksExeArgsMessage hookName = \case
   UnknownHookType knownHookNames ->
     "Unknown hook type "
       ++ hookName
-      ++ ".\n\
-         \Known hook types are: "
+      ++ ".\n"
+      ++ "Known hook types are: "
       ++ show knownHookNames
       ++ "."
   CouldNotDecodeInput _bytes offset err ->
     "Failed to decode the input to the "
       ++ hookName
-      ++ " hook.\n\
-         \Decoding failed at position "
+      ++ " hook.\n"
+      ++ "Decoding failed at position "
       ++ show offset
       ++ " with error: "
       ++ err
-      ++ ".\n\
-         \This could be due to a mismatch between the Cabal version of cabal-install\
-         \ and of the hooks executable."
+      ++ ".\n"
+      ++ "This could be due to a mismatch between the Cabal version of cabal-install"
+      ++ " and of the hooks executable."
   NoDynDepsCmd rId ->
     unlines
       [ "Unexpected rule " <> show rId <> " in the " <> hookName <> " hook."
@@ -242,7 +254,6 @@ badHooksExeArgsMessage hookName = \case
       ]
 
 instance Exception (VerboseException SetupHooksExeException) where
-  displayException :: VerboseException SetupHooksExeException -> String
   displayException (VerboseException stack timestamp verb err) =
     withOutputMarker
       verb
@@ -276,6 +287,10 @@ hooksExeVerbosity = mkVerbosity defaultVerbosityHandles Verbosity.normal
 -- The hook reads binary-encoded data from the input handle, runs the
 -- requested hook, and writes the binary-encoded result to the output handle.
 hooksMain :: SetupHooks -> IO ()
+#ifdef __MHS__
+hooksMain _ =
+  error "Distribution.Simple.SetupHooks.HooksMain: build-type 'Hooks' is not supported in this MHS build of Cabal."
+#else
 hooksMain setupHooks = runHooksM $ do
   ((hRead, hWrite), hookName) <- getHooksMainArgs
   case lookup hookName allHookHandlers of
@@ -290,6 +305,7 @@ hooksMain setupHooks = runHooksM $ do
   where
     allHookHandlers = [(hookName h, hookHandler h) | h <- hookHandlers]
 
+{- FOURMOLU_DISABLE -}
     -- Get the communication handles and the name of the hook to run
     getHooksMainArgs :: HooksM ((Handle, Handle), String)
     getHooksMainArgs =
@@ -305,6 +321,7 @@ hooksMain setupHooks = runHooksM $ do
             (_, Nothing) ->
               throwE $ NoHandle (Just $ "hook output communication handle '" ++ outputFdRef ++ "'")
         _ -> throwE $ NoHandle Nothing
+{- FOURMOLU_ENABLE -}
 
 type HooksM = ExceptT SetupHooksExeException IO
 
@@ -398,3 +415,4 @@ hookHandlers =
      in HookHandler hookName $ \h (SetupHooks{installHooks = InstallHooks{..}}) ->
           runHookHandle h hookName $ maybe noHook (liftIO .) installComponentHook
   ]
+#endif

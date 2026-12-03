@@ -216,7 +216,7 @@ build_setupHooks
       par_strat <-
         toFlag <$> case buildUseSemaphore flags of
           Flag sem_name -> case numJobs of
-            Flag{} -> do
+            Flag _ -> do
               warn verbosity "Ignoring -j due to --semaphore"
               return $ UseSem sem_name
             NoFlag -> return $ UseSem sem_name
@@ -468,7 +468,7 @@ buildComponent
   lbi0
   suffixHandlers
   comp@( CTest
-          test@TestSuite{testInterface = TestSuiteLibV09{}}
+          test@TestSuite{testInterface = TestSuiteLibV09 _ _}
         )
   clbi -- This ComponentLocalBuildInfo corresponds to a detailed
   -- test suite and not a real component. It should not
@@ -593,14 +593,14 @@ buildComponent
               exe' = exe{buildInfo = addExtraCSources ebi extras}
           buildExe verbosity numJobs pkg_descr lbi exe' clbi
           return Nothing
-        CTest test@TestSuite{testInterface = TestSuiteExeV10{}} -> do
+        CTest test@TestSuite{testInterface = TestSuiteExeV10 _ _} -> do
           let exe = testSuiteExeV10AsExe test
           (genDir, generatedExtras) <- generateCode (map Text.unpack $ testCodeGenerators test) (testName test) pkg_descr (testBuildInfo test) lbi clbi verbosity
           let ebi = buildInfo exe
               exe' = exe{buildInfo = addSrcDir (addExtraOtherModules (addExtraCSources ebi extras) generatedExtras) genDir} -- todo extend hssrcdirs
           buildExe verbosity numJobs pkg_descr lbi exe' clbi
           return Nothing
-        CBench bm@Benchmark{benchmarkInterface = BenchmarkExeV10{}} -> do
+        CBench bm@Benchmark{benchmarkInterface = BenchmarkExeV10 _ _} -> do
           let exe = benchmarkExeV10asExe bm
           let ebi = buildInfo exe
               exe' = exe{buildInfo = addExtraCSources ebi extras}
@@ -711,7 +711,7 @@ replComponent
   lbi0
   suffixHandlers
   comp@( CTest
-          test@TestSuite{testInterface = TestSuiteLibV09{}}
+          test@TestSuite{testInterface = TestSuiteLibV09 _ _}
         )
   clbi
   distPref = do
@@ -747,12 +747,12 @@ replComponent
           let ebi = buildInfo exe
               exe' = exe{buildInfo = ebi{cSources = cSources ebi ++ extras}}
           replExe verbHandles replFlags pkg_descr lbi exe' clbi
-        CTest test@TestSuite{testInterface = TestSuiteExeV10{}} -> do
+        CTest test@TestSuite{testInterface = TestSuiteExeV10 _ _} -> do
           let exe = testSuiteExeV10AsExe test
           let ebi = buildInfo exe
               exe' = exe{buildInfo = ebi{cSources = cSources ebi ++ extras}}
           replExe verbHandles replFlags pkg_descr lbi exe' clbi
-        CBench bm@Benchmark{benchmarkInterface = BenchmarkExeV10{}} -> do
+        CBench bm@Benchmark{benchmarkInterface = BenchmarkExeV10 _ _} -> do
           let exe = benchmarkExeV10asExe bm
           let ebi = buildInfo exe
               exe' = exe{buildInfo = ebi{cSources = cSources ebi ++ extras}}

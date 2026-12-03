@@ -94,8 +94,8 @@ import Distribution.PackageDescription.Parsec
   ( parseGenericPackageDescriptionMaybe
   )
 
-import qualified Data.ByteString.Lazy as BS
 import qualified Data.Map as Map
+import qualified Distribution.Client.Compat.ByteString.Lazy as BS
 import Distribution.Client.Errors
 import qualified Distribution.Client.GZipUtils as GZipUtils
 import qualified Distribution.Compat.CharParsing as P

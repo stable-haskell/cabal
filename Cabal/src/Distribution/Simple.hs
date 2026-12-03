@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -153,6 +154,10 @@ defaultMainWithSetupHooks setupHooks =
   getArgs >>= defaultMainWithSetupHooksArgs setupHooks defaultVerbosityHandles
 
 defaultMainWithSetupHooksArgs :: SetupHooks -> VerbosityHandles -> [String] -> IO ()
+#ifdef __MHS__
+defaultMainWithSetupHooksArgs _ _ _ =
+  error "build-type: Hooks is not supported in this MHS build of Cabal."
+#else
 defaultMainWithSetupHooksArgs setupHooks verbHandles =
   defaultMainHelper $
     simpleUserHooks
@@ -274,6 +279,7 @@ defaultMainWithSetupHooksArgs setupHooks verbHandles =
           lbi
           (allSuffixHandlers hooks)
           flags
+#endif
 
 -- | A customizable version of 'defaultMain'.
 defaultMainWithHooks :: UserHooks -> IO ()

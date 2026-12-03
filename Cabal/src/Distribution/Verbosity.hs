@@ -96,7 +96,6 @@ import qualified Distribution.Compat.CharParsing as P
 import Distribution.Utils.Structured
 import System.IO (Handle, stderr, stdout)
 import qualified Text.PrettyPrint as PP
-import qualified Type.Reflection as Typeable
 
 -- | Rich verbosity, used for the Cabal library interface.
 data Verbosity = Verbosity
@@ -178,13 +177,13 @@ instance Structured VerbosityHandles where
       [
         ( "VerbosityHandles"
         ,
-          [ nominalStructure $ Proxy @Handle
-          , nominalStructure $ Proxy @Handle
+          [ nominalStructure (Proxy :: Proxy Handle)
+          , nominalStructure (Proxy :: Proxy Handle)
           ]
         )
       ]
     where
-      tr = Typeable.SomeTypeRep $ Typeable.typeRep @VerbosityHandles
+      tr = typeRep (Proxy :: Proxy VerbosityHandles)
 
 instance NFData Verbosity
 instance Structured Verbosity

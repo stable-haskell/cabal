@@ -11,11 +11,11 @@ module Test.Cabal.Run
 import Distribution.Simple.Program.Run
 
 import Control.Concurrent.Async
+import Distribution.Compat.Process
 import System.Directory
 import System.Exit
 import System.FilePath
 import System.IO
-import System.Process
 
 -- | The result of invoking the command line.
 data Result = Result

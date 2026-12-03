@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE PatternSynonyms #-}
@@ -264,9 +265,14 @@ import Distribution.Version
   , orLaterVersion
   )
 
+#ifdef __MHS__
+import Control.Exception (try)
+#else
 import Control.Exception (AssertionFailed, assert, try)
+#endif
 import Data.Monoid (Any (..))
 import Distribution.Client.Types
+import Distribution.Compat.Process (createProcess, env, proc, waitForProcess)
 import System.Directory
   ( doesFileExist
   , withCurrentDirectory
@@ -286,7 +292,6 @@ import System.IO
   , stderr
   , stdout
   )
-import System.Process (createProcess, env, proc, waitForProcess)
 
 -- | Entry point
 --
@@ -326,6 +331,9 @@ main args = do
 
 -- | Check whether assertions are enabled and print a warning in that case.
 warnIfAssertionsAreEnabled :: IO ()
+#ifdef __MHS__
+warnIfAssertionsAreEnabled = return ()
+#else
 warnIfAssertionsAreEnabled =
   assert False (return ())
     `catch` (\(_e :: AssertionFailed) -> hPutStrLn stderr assertionsEnabledMsg)
@@ -336,6 +344,7 @@ warnIfAssertionsAreEnabled =
 
     assertionsEnabledMsg =
       "Warning: this is a debug build of cabal-install with assertions enabled."
+#endif
 
 -- | Core worker, similar to 'defaultMainHelper' in Cabal/Distribution.Simple
 --
@@ -1571,16 +1580,23 @@ userConfigAction ucflags extraArgs globalFlags = do
 
 -- | Used as an entry point when cabal-install needs to invoke itself
 -- as a setup script. This can happen e.g. when doing parallel builds.
+{- FOURMOLU_DISABLE -}
 actAsSetupAction :: ActAsSetupFlags -> [String] -> Action
 actAsSetupAction actAsSetupFlags args _globalFlags =
   let bt = fromFlag (actAsSetupBuildType actAsSetupFlags)
    in case bt of
         Simple -> Simple.defaultMainArgs args
         Configure ->
+#ifdef __MHS__
+          -- MicroHs does not support build-type Hooks (SetupHooks);
+          -- run the legacy autoconf hooks instead.
+          Simple.defaultMainWithHooksArgs Simple.autoconfUserHooks args
+#else
           Simple.defaultMainWithSetupHooksArgs
             Simple.autoconfSetupHooks
             defaultVerbosityHandles
             args
+#endif
         Make -> unsupportedBuildType
         Hooks -> unsupportedBuildType
         Custom -> unsupportedBuildType
@@ -1589,6 +1605,7 @@ actAsSetupAction actAsSetupFlags args _globalFlags =
     unsupportedBuildType = do
       warn verbosity "act-as-setup accepts --build-type=Simple|Configure, case-sensitively."
       dieNoWrap verbosity "act-as-setup doesn't accept --build-type=Make|Hooks|Custom."
+{- FOURMOLU_ENABLE -}
 
 manpageAction :: [CommandSpec action] -> ManpageFlags -> [String] -> Action
 manpageAction commands flags extraArgs _ = do

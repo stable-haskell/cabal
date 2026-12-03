@@ -1,3 +1,15 @@
+{-# LANGUAGE CPP #-}
+
+#ifdef __MHS__
+module Distribution.Client.Security.HTTP (HttpLib, transportAdapter) where
+
+import Distribution.Client.HttpUtils (HttpTransport)
+import Distribution.Verbosity (Verbosity)
+import Hackage.Security.Client (HttpLib, unsupportedRepositoryMessage)
+
+transportAdapter :: Verbosity -> IO HttpTransport -> HttpLib
+transportAdapter _ _ = error unsupportedRepositoryMessage
+#else
 -- | Implementation of 'HttpLib' using cabal-install's own 'HttpTransport'
 module Distribution.Client.Security.HTTP (HttpLib, transportAdapter) where
 
@@ -195,3 +207,4 @@ wrapCustomEx act =
     HC.handleChecked (\(ex :: IOException) -> go ex) act
   where
     go ex = HC.throwChecked (HC.SomeRemoteError ex)
+#endif
