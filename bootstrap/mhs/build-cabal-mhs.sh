@@ -244,7 +244,7 @@ EOF
     Text.PrettyPrint Text.PrettyPrint.HughesPJ Text.EditDistance \
     Network.URI \
     Control.Exception.Safe Data.ByteString.Base16 System.Semaphore \
-    GHC.IO.Encoding GHC.ResponseFile GHC.Stack \
+    GHC.Clock GHC.IO.Encoding GHC.ResponseFile GHC.Stack \
     Data.Text.Encoding Data.Text.Encoding.Error Data.Text.Internal.Encoding.Utf8 Data.Text.Lazy.Encoding \
     Distribution.Compat.MhsInstances \
     Distribution.Compat.Internal.MhsPosix \

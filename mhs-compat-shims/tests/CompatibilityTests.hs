@@ -18,6 +18,7 @@ import Data.ByteString.Lazy qualified as LBS
 import Data.List (isInfixOf)
 import Data.Text qualified as Text
 import Data.Text.Lazy qualified as LazyText
+import GHC.Clock qualified as Clock
 import Hackage.Security.Client qualified as Sec
 
 check :: String -> Bool -> IO ()
@@ -28,6 +29,7 @@ main = do
   testBinary
   testTar
   testGzip
+  testClock
   check "SHA256 of abc" $
     Base16.encode (SHA256.hashlazy "abc")
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -89,3 +91,8 @@ testGzip = do
   case result of
     Left (_ :: IOError) -> pure ()
     Right _ -> fail "gzip accepted a truncated stream"
+
+testClock :: IO ()
+testClock = do
+  t <- Clock.getMonotonicTime
+  check "monotonic clock is non-negative" (t >= 0)
