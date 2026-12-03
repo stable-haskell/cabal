@@ -511,7 +511,9 @@ index 59af89d..d3f1a7e 100644
    -- * Low level conversions
    -- ** Copying ByteStrings
    copy,
-@@ -159,6 +162,7 @@ import qualified Data.List as P
+@@ -158,8 +158,9 @@ import qualified Data.List as P
+ import qualified Data.List as P
+
  import Control.Exception (evaluate)
  import Control.Monad.Fail
  import Data.Bits.Base
@@ -519,7 +521,10 @@ index 59af89d..d3f1a7e 100644
  import Data.ByteString.Internal
  import Data.Function (($!))
  import Data.List.NonEmpty (NonEmpty, fromList)
-@@ -632,3 +636,34 @@ instance Read ByteString where
+@@ -634,6 +634,39 @@ instance Read ByteString where
+ instance Read ByteString where
+   readPrec =
+     parens
      ( do L.String s <- lexP     -- Looks for "foo"
           return (fromString s)
      )
@@ -569,7 +574,10 @@ index 3a1b2c4..7e8d9f1 100644
          --readInt64,
          --readInt32,
          --readInt16,
-@@ -486,3 +486,7 @@ hPutStrLn h ps
+@@ -486,6 +486,10 @@ hPutStrLn :: Handle -> ByteString -> IO ()
+ hPutStrLn h ps
+     | B.length ps < 1024 = B.hPut h (ps `B.snoc` 0x0a)
+     | otherwise        = B.hPut h ps >> B.hPut h (B.singleton 0x0a) -- don't copy
 
  putStrLn :: ByteString -> IO ()
  putStrLn = hPutStrLn stdout
@@ -577,4 +585,3 @@ index 3a1b2c4..7e8d9f1 100644
 +-- | 'Data.ByteString.readInt' on 'Char' 'ByteString's (same representation).
 +readInt :: ByteString -> Maybe (Int, ByteString)
 +readInt = B.readInt
- 
