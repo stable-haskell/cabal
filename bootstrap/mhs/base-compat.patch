@@ -454,3 +454,47 @@ diff --git a/Data/STRef.hs b/Data/STRef.hs
  newSTRef :: forall s a . a -> ST s (STRef s a)
  newSTRef a = ST (R <$> newIORef a)
  
+diff --git a/Data/Ord.hs b/Data/Ord.hs
+index e66913d..0a6ffbf 100644
+--- a/Data/Ord.hs
++++ b/Data/Ord.hs
+@@ -9,6 +9,7 @@ import Data.Bounded
+ import Data.Eq
+ import Data.Functor
+ import Data.Ordering_Type
++import Data.Proxy
+ import Data.Records
+ import {-# SOURCE #-} Data.Typeable
+ import Text.Show
+@@ -81,3 +82,8 @@ instance Bounded a => Bounded (Down a) where
+ 
+ instance Functor Down where
+   fmap f (Down a) = Down (f a)
++
++-- `Ord (Proxy a)` lives here rather than in Data.Proxy: Data.Records
++-- imports Data.Proxy and Data.Ord imports Data.Records.
++instance Ord (Proxy a) where
++  compare _ _ = EQ
+diff --git a/Data/Proxy.hs b/Data/Proxy.hs
+index ff3f3d7..f087a5d 100644
+--- a/Data/Proxy.hs
++++ b/Data/Proxy.hs
+@@ -2,6 +2,7 @@ module Data.Proxy(module Data.Proxy) where
+ import qualified Prelude()              -- do not import Prelude
+ import Primitives
+ import Data.Bool_Type
++import Data.Bounded
+ import Data.Eq
+ import Data.Functor
+ import {-# SOURCE #-} Data.Typeable
+@@ -16,5 +17,9 @@ instance Show (Proxy a) where
+ instance Eq (Proxy a) where
+   _ == _  =  True
+ 
++instance Bounded (Proxy a) where
++  minBound = Proxy
++  maxBound = Proxy
++
+ instance Functor Proxy where
+   fmap _ Proxy = Proxy
+ 
