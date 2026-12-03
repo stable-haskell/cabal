@@ -410,14 +410,16 @@ installAction flags@NixStyleFlags{extraFlags, configFlags, installFlags, project
   let
     -- NB: flattened nested record patterns (MicroHs rejects @..{..}@
     -- nested inside @ProjectConfig{..}@).
+    -- The @..._@ names avoid shadowing the record selectors, which are
+    -- still used as functions below.
     ProjectConfig
-      { projectConfigBuildOnly
-      , projectConfigShared
+      { projectConfigBuildOnly = projectConfigBuildOnly_
+      , projectConfigShared = projectConfigShared_
       , projectConfigLocalPackages
       } = config
     ProjectConfigBuildOnly
       { projectConfigLogsDir
-      } = projectConfigBuildOnly
+      } = projectConfigBuildOnly_
     ProjectConfigShared
       { projectConfigHcFlavor
       , projectConfigHcPath
@@ -425,7 +427,7 @@ installAction flags@NixStyleFlags{extraFlags, configFlags, installFlags, project
       , projectConfigStoreDir
       , projectConfigProgPathExtra
       , projectConfigPackageDBs
-      } = projectConfigShared
+      } = projectConfigShared_
     PackageConfig
       { packageConfigProgramPaths
       , packageConfigProgramArgs
