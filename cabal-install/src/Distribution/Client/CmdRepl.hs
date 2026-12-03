@@ -320,7 +320,7 @@ replAction flags targetStrings globalFlags =
     targetedRepl flags targetCtx ctx resolvedTargets
 
 resolveProjectTarget :: NixStyleFlags ReplFlags -> [String] -> TargetResolver
-resolveProjectTarget flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetStrings ctx userTargetSelectors = do
+resolveProjectTarget flags@NixStyleFlags{extraFlags = replFlags} targetStrings ctx userTargetSelectors = do
   case userTargetSelectors of
     [] -> do
       -- If in the project context with no selectors then for a target we:
@@ -345,6 +345,7 @@ resolveProjectTarget flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetStrin
                 RenderReplTargetProblem [render (reportProjectNoTarget projectFile (map Text.unpack pkgs))]
     _ -> return (ctxMulti, userTargetSelectors)
   where
+    ReplFlags{..} = replFlags
     verbosity = cfgVerbosity normal flags
     ctxMulti@(_, isMulti) = (ctx, isMultiReplEnabled replUseMulti ctx)
     retargetNotice newTarget =
@@ -352,7 +353,8 @@ resolveProjectTarget flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetStrin
         "No target specified, using " ++ newTarget ++ " as the target for the REPL."
 
 resolveGlobalTarget :: NixStyleFlags ReplFlags -> [String] -> TargetResolver
-resolveGlobalTarget flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetStrings ctx userTargetSelectors = do
+resolveGlobalTarget flags@NixStyleFlags{extraFlags = replFlags} targetStrings ctx userTargetSelectors = do
+  let ReplFlags{..} = replFlags
   let projectRoot = distProjectRootDirectory $ distDirLayout ctx
 
   -- In the global context, construct a fake package which can be used to start
@@ -382,7 +384,7 @@ resolveGlobalTarget flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetString
     return ((updatedCtx, isMultiReplEnabled replUseMulti updatedCtx), [fakeSelector])
 
 resolveScriptTarget :: FilePath -> L.Executable -> NixStyleFlags ReplFlags -> [String] -> TargetResolver
-resolveScriptTarget scriptPath scriptExecutable flags@NixStyleFlags{extraFlags = ReplFlags{..}} targetStrings ctx userTargetSelectors = do
+resolveScriptTarget scriptPath scriptExecutable flags@NixStyleFlags{extraFlags = replFlags} targetStrings ctx userTargetSelectors = do
   -- For the script context, no special behaviour.
   do
     unless (length targetStrings == 1) $
@@ -396,6 +398,7 @@ resolveScriptTarget scriptPath scriptExecutable flags@NixStyleFlags{extraFlags =
     updatedCtx <- updateContextAndWriteProjectFile ctx scriptPath scriptExecutable
     return ((updatedCtx, isMultiReplEnabled replUseMulti updatedCtx), userTargetSelectors)
   where
+    ReplFlags{..} = replFlags
     verbosity = cfgVerbosity normal flags
 
 -- If multi-repl is used, we need a Cabal recent enough to handle it.  We need
@@ -412,11 +415,12 @@ isMultiReplEnabled replUseMulti ctx =
 -- context, adjust the REPL behaviour for the target.
 targetedRepl :: NixStyleFlags ReplFlags -> TargetsAction ResolvedTargets ()
 targetedRepl
-  flags@NixStyleFlags{extraFlags = replFlags@ReplFlags{..}, configFlags}
+  flags@NixStyleFlags{extraFlags = replFlags, configFlags}
   targetCtx
   ctx
   ((baseCtx, multiReplEnabled), targetSelectors) = do
-    let withReplEnabled =
+    let ReplFlags{..} = replFlags
+        withReplEnabled =
           isJust $ flagToMaybe $ replWithRepl configureReplOptions
 
         addConstraintWhen cond constraint base_ctx =
