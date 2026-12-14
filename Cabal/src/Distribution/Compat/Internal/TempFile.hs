@@ -72,7 +72,9 @@ openTempFileWith open dir template = do
   pid <- getTempPid
   let findTemp = do
         (counter, _) <- atomicModifyIORef'_ tempDirectoryCounter (+ 1)
-        let path = dir </> template ++ "-" ++ show pid ++ show counter
+        let (prefix, suffix) = break (== '.') template
+            stem = if null prefix then "tmp" else prefix
+            path = dir </> stem ++ "-" ++ show pid ++ show counter ++ suffix
         -- Atomically create the file: O_CREAT|O_EXCL fails if anything
         -- (a regular file, a directory, or a live or dangling symlink)
         -- already exists at the path, closing both the check-then-open
