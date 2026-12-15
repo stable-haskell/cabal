@@ -11,6 +11,7 @@
 #define MHS_SPAWN_H
 
 int mhs_spawn(const char *prog, char *const *argv,
+              const char *cwd,
               const char *std_in, int std_in_fd,
               const char *std_out, int std_out_fd,
               const char *std_err, int std_err_fd,

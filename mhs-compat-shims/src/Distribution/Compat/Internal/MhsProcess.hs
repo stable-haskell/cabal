@@ -101,7 +101,7 @@ data MhsChild = MhsChild
 
 foreign import ccall "mhs_spawn.h mhs_spawn"
   c_mhs_spawn
-    :: CString -> Ptr CString -> CString -> CInt -> CString -> CInt -> CString -> CInt -> Ptr CString -> IO CInt
+    :: CString -> Ptr CString -> CString -> CString -> CInt -> CString -> CInt -> CString -> CInt -> Ptr CString -> IO CInt
 foreign import ccall "mhs_spawn.h mhs_wait_exited"
   c_mhs_wait_exited
     :: CInt -> Ptr CInt -> IO CInt
@@ -184,7 +184,7 @@ withEnvp (Just pairs) io =
         withCStrings ss $ \css -> f (cs : css)
 
 mhsSpawn prog args mcwd menv redirIn redirOut redirErr temps copies =
-  withMhsCwd mcwd $
+  withMaybeCString mcwd $ \ccwd ->
     withEnvp menv $ \cenvp ->
       withCAString prog $ \cprog ->
         withArgv (prog : args) $ \cargv ->
@@ -194,9 +194,12 @@ mhsSpawn prog args mcwd menv redirIn redirOut redirErr temps copies =
                 pid <-
                   throwErrnoIfMinus1
                     "mhsSpawn"
-                    (c_mhs_spawn cprog cargv cIn fdIn cOut fdOut cErr fdErr cenvp)
+                    (c_mhs_spawn cprog cargv ccwd cIn fdIn cOut fdOut cErr fdErr cenvp)
                 st <- newIORef Nothing
                 pure (MhsChild (fromIntegral pid) st temps copies)
+  where
+    withMaybeCString Nothing io = io nullPtr
+    withMaybeCString (Just s) io = withCAString s io
 
 -- | Single non-blocking reap probe.
 mhsProbe :: MhsChild -> IO (Maybe ExitCode)

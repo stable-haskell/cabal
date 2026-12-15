@@ -20,9 +20,10 @@
 -- * The @close_fds@, @create_group@, @detach_console@,
 --   @create_new_console@, @new_session@, @child_group@, @child_user@
 --   and @use_process_jobs@ fields of 'CreateProcess' are accepted but
---   ignored. The @cwd@ field temporarily changes the working directory
---   during spawn, so concurrent spawns with different directories can
---   interfere. The @env@ field is passed directly to the child.
+--   ignored. The @cwd@ field is applied in the child process only
+--   (via @posix_spawn_file_actions_addchdir_np@ or @fork@/@chdir@),
+--   so concurrent spawns with different directories do not interfere.
+--   The @env@ field is passed directly to the child.
 -- * @UseHandle@ accepts the standard streams, 'Handle's created by
 --   'newStagedInput' (or registered by an internal pipe stream), and
 --   ordinary file 'Handle's (redirected via a temporary file that is
