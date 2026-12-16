@@ -662,28 +662,29 @@ setupWrapper verbosity options mpkg cmd getCommonFlags getFlags getExtraArgs wra
   let
     verbHandles = verbosityHandles verbosity
     extraArgs = getExtraArgs version
-    -- Shared dispatch for the out-of-library methods: run the
-    -- command through the selected setup method and reconstruct the
-    -- phase result.  'SelfExecMethod' (MHS) and 'ExternalMethod'
-    -- differ only in the method itself.
+    -- Reconstruct the empty phase result for out-of-library setup
+    -- methods; giving this its own polymorphic signature lets both GHC
+    -- and MicroHs refine 'r' across the GADT branches without
+    -- ScopedTypeVariables.
+    emptyWrapperResult :: SetupRunnerArgs f r -> r
+    emptyWrapperResult NotInLibrary = ()
+    emptyWrapperResult (InLibraryArgs libArgs) =
+      case libArgs of
+        InLibraryConfigureArgs {} -> Nothing
+        InLibraryPostConfigureArgs sPhase _ ->
+          case sPhase of
+            SBuildPhase    -> []
+            SHaddockPhase  -> []
+            SReplPhase     -> []
+            SCopyPhase     -> ()
+            SRegisterPhase -> ()
+            STestPhase     -> ()
+            SBenchPhase    -> ()
     runViaMethod method = do
       let extSetup = setup{setupMethod = method}
       runSetupCommand verbosity extSetup
         cmd getCommonFlags flags extraArgs NotInLibrary
-      return $ case wrapperArgs of
-       NotInLibrary -> ()
-       InLibraryArgs libArgs ->
-         case libArgs of
-           InLibraryConfigureArgs {} -> Nothing
-           InLibraryPostConfigureArgs sPhase _ ->
-             case sPhase of
-               SBuildPhase    -> []
-               SHaddockPhase  -> []
-               SReplPhase     -> []
-               SCopyPhase     -> ()
-               SRegisterPhase -> ()
-               STestPhase     -> ()
-               SBenchPhase    -> ()
+      return (emptyWrapperResult wrapperArgs)
   case setupMethod setup of
 #ifdef __MHS__
     SelfExecMethod -> runViaMethod SelfExecMethod
