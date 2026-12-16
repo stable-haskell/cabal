@@ -326,7 +326,6 @@ instance Show RuleBinary where
 -- Prefer using this smart constructor instead of v'Rule' whenever possible.
 --
 -- See also 'dynamicRule' which adds support for dynamic dependencies.
-#ifndef __MHS__
 staticRule
   :: forall arg
    . Typeable arg
@@ -337,6 +336,7 @@ staticRule
   -> NE.NonEmpty Location
   -- ^ rule results
   -> Rule
+#ifndef __MHS__
 staticRule cmd dep res =
   Rule
     { ruleCommands =
@@ -348,16 +348,6 @@ staticRule cmd dep res =
     , results = res
     }
 #else
-staticRule
-  :: forall arg
-   . Typeable arg
-  => Command arg (IO ())
-  -- ^ command to execute the rule
-  -> [Dependency]
-  -- ^ static dependencies of the rule
-  -> NE.NonEmpty Location
-  -- ^ rule results
-  -> Rule
 staticRule _ _ _ =
   error "staticRule: build-type 'Hooks' is not supported in this MHS build of Cabal."
 #endif
@@ -372,7 +362,6 @@ staticRule _ _ _ =
 -- Prefer using this smart constructor instead of v'Rule' whenever possible.
 --
 -- Use 'staticRule' if you do not have any dynamic dependencies.
-#ifndef __MHS__
 dynamicRule
   :: forall depsArg depsRes arg
    . (Typeable depsArg, Typeable depsRes, Typeable arg)
@@ -390,6 +379,7 @@ dynamicRule
   -> NE.NonEmpty Location
   -- ^ rule results
   -> Rule
+#ifndef __MHS__
 dynamicRule dict depsCmd action dep res =
   Rule
     { ruleCommands =
@@ -403,23 +393,6 @@ dynamicRule dict depsCmd action dep res =
     , results = res
     }
 #else
-dynamicRule
-  :: forall depsArg depsRes arg
-   . (Typeable depsArg, Typeable depsRes, Typeable arg)
-  => StaticPtr (Dict (Binary depsRes, Show depsRes, Eq depsRes))
-  -- ^ evidence that the result of the dynamic dependency command
-  -- is serialisable
-  -> Command depsArg (IO ([Dependency], depsRes))
-  -- ^ dynamic dependency computation, returning dynamic dependencies
-  -- and an additional piece of data to be consumed by the main rule command
-  -> Command arg (depsRes -> IO ())
-  -- ^ main rule command; takes in the piece of data returned by the dyn-deps
-  -- command
-  -> [Dependency]
-  -- ^ static dependencies of the rule
-  -> NE.NonEmpty Location
-  -- ^ rule results
-  -> Rule
 dynamicRule _ _ _ _ _ =
   error "dynamicRule: build-type 'Hooks' is not supported in this MHS build of Cabal."
 #endif

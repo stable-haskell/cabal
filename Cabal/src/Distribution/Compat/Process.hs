@@ -1,6 +1,6 @@
 {-# LANGUAGE CPP #-}
 
-#if defined(__MHS__) || defined(MHS)
+#if defined(__MHS__)
 -- | Portability seam for process operations.
 --
 -- Under GHC this module re-exports "System.Process" (plus the 'proc'
@@ -9,11 +9,11 @@
 -- @posix_spawnp@, reaped with @waitpid@/@WNOHANG@ polled with
 -- 'threadDelay', and terminated with @kill@; see
 -- "Distribution.Compat.Internal.MhsProcess".  'CreatePipe' streams
--- fall back to temporary files because MHS 'Handle's cannot be built
--- on top of file descriptors.
+-- are rejected because MHS 'Handle's cannot be built on top of file
+-- descriptors.
 --
--- MicroHs defines @__MHS__@ itself; a manual @-DMHS@ flag is accepted
--- as well.  Either macro selects this branch.
+-- MicroHs defines @__MHS__@ itself; this branch selects on that
+-- compiler-defined macro only.
 --
 -- Limitations of the MHS branch, relative to @process@:
 --

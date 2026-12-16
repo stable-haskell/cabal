@@ -53,8 +53,22 @@ instance NFData URIAuth where
 
 -- | Show renders the URI in string form (as @network-uri@ does),
 -- not record syntax: error messages and cache paths rely on this.
+-- Like upstream, a password in the userinfo is redacted to @...@:
+-- 'Show' is used in the ordinary "Downloading ..." notice and is
+-- persisted in project-plan output, so credentials must not leak
+-- there.  Use 'uriToString' with @id@ to preserve the password.
 instance Show URI where
-  showsPrec _ u = showString (uriToString id u "")
+  showsPrec _ u = showString (uriToString defaultUserInfoMap u "")
+
+-- | Upstream @network-uri@ password suppression for 'Show'.
+defaultUserInfoMap :: String -> String
+defaultUserInfoMap uinf = user ++ newpass
+  where
+    (user, pass) = break (== ':') uinf
+    newpass =
+      if null pass || pass == "@" || pass == ":@"
+        then pass
+        else ":...@"
 
 instance Show URIAuth where
   showsPrec _ (URIAuth user reg port) =
@@ -72,15 +86,18 @@ nullURIAuth = URIAuth "" "" ""
 isUnreserved :: Char -> Bool
 isUnreserved c = isAlphaNum c || c `elem` ("-_.~" :: String)
 
--- | Render a URI. The first argument escapes @path@, @query@ and
--- @fragment@ (all call sites in the repo pass @id@).
+-- | Render a URI. The first argument maps the userinfo (as in
+-- upstream @network-uri@): 'Show' passes a password-redacting map,
+-- while call sites that need the real credentials pass @id@.
+-- Path, query and fragment are rendered unchanged.
 uriToString :: (String -> String) -> URI -> String -> String
-uriToString esc (URI scheme auth path query frag) rest =
-  scheme ++ authStr ++ esc path ++ esc query ++ esc frag ++ rest
+uriToString userInfoMap (URI scheme auth path query frag) rest =
+  scheme ++ authStr ++ path ++ query ++ frag ++ rest
   where
     authStr = case auth of
       Nothing -> ""
-      Just (URIAuth user reg port) -> "//" ++ user ++ reg ++ port
+      Just (URIAuth user reg port) ->
+        "//" ++ (if null user then "" else userInfoMap user) ++ reg ++ port
 
 -- | Parse an absolute URI (a scheme is required).
 parseURI :: String -> Maybe URI

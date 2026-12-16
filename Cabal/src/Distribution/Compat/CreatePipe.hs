@@ -1,25 +1,10 @@
-{-# LANGUAGE CPP #-}
-
-#if defined(__MHS__) || defined(MHS)
 module Distribution.Compat.CreatePipe
   {-# DEPRECATED "Use System.Process from package process directly" #-}
   (createPipe) where
 
-import Distribution.Compat.Internal.MhsProcess (mhsCreatePipe)
-import System.IO (Handle)
-
--- | A 'CreatePipe' replacement based on temporary files: MHS
--- 'Handle's cannot be built on top of file descriptors, so each pipe
--- is a temporary file with a read 'Handle' and a write 'Handle'
--- opened on it.  See "Distribution.Compat.Internal.MhsProcess" for
--- the semantic limits of this fallback.
-createPipe :: IO (Handle, Handle)
-createPipe = mhsCreatePipe
-
-#else
-module Distribution.Compat.CreatePipe
-  {-# DEPRECATED "Use System.Process from package process directly" #-}
-  (createPipe) where
-
+-- | Uniformly re-export 'Distribution.Compat.Process.createPipe'.
+-- Under @__MHS__@ that definition deliberately rejects 'CreatePipe':
+-- MHS 'Handle's cannot be built on top of file descriptors and
+-- temporary files cannot emulate blocking pipes, so capture paths
+-- own the stage\/spawn\/wait\/read order instead.
 import Distribution.Compat.Process (createPipe)
-#endif

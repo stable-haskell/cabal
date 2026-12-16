@@ -662,57 +662,33 @@ setupWrapper verbosity options mpkg cmd getCommonFlags getFlags getExtraArgs wra
   let
     verbHandles = verbosityHandles verbosity
     extraArgs = getExtraArgs version
+    -- Shared dispatch for the out-of-library methods: run the
+    -- command through the selected setup method and reconstruct the
+    -- phase result.  'SelfExecMethod' (MHS) and 'ExternalMethod'
+    -- differ only in the method itself.
+    runViaMethod method = do
+      let extSetup = setup{setupMethod = method}
+      runSetupCommand verbosity extSetup
+        cmd getCommonFlags flags extraArgs NotInLibrary
+      return $ case wrapperArgs of
+       NotInLibrary -> ()
+       InLibraryArgs libArgs ->
+         case libArgs of
+           InLibraryConfigureArgs {} -> Nothing
+           InLibraryPostConfigureArgs sPhase _ ->
+             case sPhase of
+               SBuildPhase    -> []
+               SHaddockPhase  -> []
+               SReplPhase     -> []
+               SCopyPhase     -> ()
+               SRegisterPhase -> ()
+               STestPhase     -> ()
+               SBenchPhase    -> ()
   case setupMethod setup of
 #ifdef __MHS__
-    SelfExecMethod -> do
-      let extSetup = Setup
-            { setupMethod = SelfExecMethod
-            , setupScriptOptions = setupScriptOptions setup
-            , setupVersion = setupVersion setup
-            , setupBuildType = setupBuildType setup
-            , setupPackage = setupPackage setup
-            }
-      runSetupCommand verbosity extSetup
-        cmd getCommonFlags flags extraArgs NotInLibrary
-      return $ case wrapperArgs of
-       NotInLibrary -> ()
-       InLibraryArgs libArgs ->
-         case libArgs of
-           InLibraryConfigureArgs {} -> Nothing
-           InLibraryPostConfigureArgs sPhase _ ->
-             case sPhase of
-               SBuildPhase    -> []
-               SHaddockPhase  -> []
-               SReplPhase     -> []
-               SCopyPhase     -> ()
-               SRegisterPhase -> ()
-               STestPhase     -> ()
-               SBenchPhase    -> ()
+    SelfExecMethod -> runViaMethod SelfExecMethod
 #endif
-    ExternalMethod path -> do
-      let extSetup = Setup
-            { setupMethod = ExternalMethod path
-            , setupScriptOptions = setupScriptOptions setup
-            , setupVersion = setupVersion setup
-            , setupBuildType = setupBuildType setup
-            , setupPackage = setupPackage setup
-            }
-      runSetupCommand verbosity extSetup
-        cmd getCommonFlags flags extraArgs NotInLibrary
-      return $ case wrapperArgs of
-       NotInLibrary -> ()
-       InLibraryArgs libArgs ->
-         case libArgs of
-           InLibraryConfigureArgs {} -> Nothing
-           InLibraryPostConfigureArgs sPhase _ ->
-             case sPhase of
-               SBuildPhase    -> []
-               SHaddockPhase  -> []
-               SReplPhase     -> []
-               SCopyPhase     -> ()
-               SRegisterPhase -> ()
-               STestPhase     -> ()
-               SBenchPhase    -> ()
+    ExternalMethod path -> runViaMethod (ExternalMethod path)
     LibraryMethod libArgs ->
       case libArgs of
         InLibraryConfigureArgs elabSharedConfig elabReadyPkg@(ReadyPackage elabPkg) ipiTVar -> do

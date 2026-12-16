@@ -16,7 +16,7 @@ import Prelude ()
 #ifdef __MHS__
 import Data.Time (UTCTime, diffUTCTime, getCurrentTime)
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, posixDayLength, posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
-import Distribution.Compat.Internal.MhsPosix (mhsPathMtime, mhsSetMtime)
+import Distribution.Compat.Internal.MhsPosix (mhsPathMtimeNs, mhsSetMtimeNs)
 #else
 import Data.Time (diffUTCTime, getCurrentTime)
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime, posixDayLength, utcTimeToPOSIXSeconds)
@@ -25,10 +25,18 @@ import System.Directory (getModificationTime, setModificationTime)
 
 #ifdef __MHS__
 getModificationTime :: FilePath -> IO UTCTime
-getModificationTime = fmap (posixSecondsToUTCTime . fromIntegral) . mhsPathMtime
+getModificationTime fp = do
+  (secs, nsec) <- mhsPathMtimeNs fp
+  -- Preserve subsecond precision: whole-second timestamps can miss
+  -- changes made within the same second (FileMonitor compares
+  -- 'ModTime' values for equality before re-hashing).
+  pure $ posixSecondsToUTCTime (fromIntegral secs + fromIntegral nsec / 1000000000)
 
 setModificationTime :: FilePath -> UTCTime -> IO ()
-setModificationTime fp t = mhsSetMtime fp (floor (utcTimeToPOSIXSeconds t))
+setModificationTime fp t =
+  let p = utcTimeToPOSIXSeconds t
+      secs = floor p
+   in mhsSetMtimeNs fp secs (floor ((p - fromIntegral secs) * 1000000000))
 #endif
 
 -- | File's modification time, represented

@@ -25,6 +25,11 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#if !defined(_WIN32)
+#include <errno.h>
+#include <sys/file.h> /* flock */
+#include <unistd.h>   /* fileno */
+#endif
 
 /* MicroHs runtime symbols (src/runtime/bfile.c). */
 struct mhs_bfile_mets {
@@ -61,21 +66,32 @@ mhs_handle_is_text(void *p)
   return ((struct mhs_bfile_mets *)p)->getb == getb_utf8;
 }
 
-int
-mhs_handle_seek(void *p, int whence, int64_t offset)
+/* The stdio FILE of the raw file layer under a MicroHs BFILE
+ * handle, unwrapping the UTF-8 transducer layer if present. */
+static FILE *
+mhs_handle_file(void *p)
 {
   struct mhs_bfile_mets *bp = (struct mhs_bfile_mets *)p;
   if (!bp)
-    return -1;
+    return NULL;
   if (bp->getb == getb_utf8) {
-    struct mhs_bfile_utf8 *u = (struct mhs_bfile_utf8 *)bp;
-    u->unget = -1;
-    u->npend = 0;
-    bp = u->bfile;
+    bp = ((struct mhs_bfile_utf8 *)bp)->bfile;
   }
   if (!bp || bp->getb != getb_file)
-    return -1;
-  FILE *f = ((struct mhs_bfile_file *)bp)->file;
+    return NULL;
+  return ((struct mhs_bfile_file *)bp)->file;
+}
+
+int
+mhs_handle_seek(void *p, int whence, int64_t offset)
+{
+  struct mhs_bfile_mets *top = (struct mhs_bfile_mets *)p;
+  if (top && top->getb == getb_utf8) {
+    struct mhs_bfile_utf8 *u = (struct mhs_bfile_utf8 *)top;
+    u->unget = -1;
+    u->npend = 0;
+  }
+  FILE *f = mhs_handle_file(p);
   if (!f)
     return -1;
   int c_whence = SEEK_SET;
@@ -89,6 +105,64 @@ mhs_handle_seek(void *p, int whence, int64_t offset)
   return fseeko(f, (off_t)offset, c_whence);
 #endif
 }
+
+#if defined(_WIN32)
+int
+mhs_handle_flock(void *p, int exclusive, int nonblocking)
+{
+  (void)p; (void)exclusive; (void)nonblocking;
+  return -1;
+}
+
+int
+mhs_handle_funlock(void *p)
+{
+  (void)p;
+  return -1;
+}
+#else
+int
+mhs_handle_flock(void *p, int exclusive, int nonblocking)
+{
+  FILE *f = mhs_handle_file(p);
+  if (!f) {
+    errno = EBADF;
+    return -1;
+  }
+  int fd = fileno(f);
+  if (fd < 0)
+    return -1;
+  int op = (exclusive ? LOCK_EX : LOCK_SH) | (nonblocking ? LOCK_NB : 0);
+  for (;;) {
+    if (flock(fd, op) == 0)
+      return 0;
+    if (errno == EINTR && !nonblocking)
+      continue;
+    if (nonblocking && (errno == EWOULDBLOCK || errno == EAGAIN))
+      return 1;
+    return -1;
+  }
+}
+
+int
+mhs_handle_funlock(void *p)
+{
+  FILE *f = mhs_handle_file(p);
+  if (!f) {
+    errno = EBADF;
+    return -1;
+  }
+  int fd = fileno(f);
+  if (fd < 0)
+    return -1;
+  for (;;) {
+    if (flock(fd, LOCK_UN) == 0)
+      return 0;
+    if (errno != EINTR)
+      return -1;
+  }
+}
+#endif
 #else
 int
 mhs_handle_is_text(void *p)
@@ -103,6 +177,20 @@ mhs_handle_seek(void *p, int whence, int64_t offset)
   (void)p;
   (void)whence;
   (void)offset;
+  return -1;
+}
+
+int
+mhs_handle_flock(void *p, int exclusive, int nonblocking)
+{
+  (void)p; (void)exclusive; (void)nonblocking;
+  return -1;
+}
+
+int
+mhs_handle_funlock(void *p)
+{
+  (void)p;
   return -1;
 }
 #endif

@@ -103,19 +103,11 @@ import Network.URI
   , uriToString
   )
 import Numeric (showHex)
-#ifdef __MHS__
 import System.Directory
   ( canonicalizePath
   , doesFileExist
   , renameFile
   )
-#else
-import System.Directory
-  ( canonicalizePath
-  , doesFileExist
-  , renameFile
-  )
-#endif
 import System.FilePath
   ( takeDirectory
   , takeFileName

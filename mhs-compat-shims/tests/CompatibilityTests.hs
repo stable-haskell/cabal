@@ -21,6 +21,7 @@ import Data.Text.Lazy qualified as LazyText
 import GHC.Clock qualified as Clock
 import GHC.Environment qualified as Env
 import Hackage.Security.Client qualified as Sec
+import Network.URI qualified as URI
 
 check :: String -> Bool -> IO ()
 check name passed = unless passed (fail name)
@@ -32,6 +33,7 @@ main = do
   testGzip
   testClock
   testEnvironment
+  testURI
   check "SHA256 of abc" $
     Base16.encode (SHA256.hashlazy "abc")
       == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -103,3 +105,25 @@ testEnvironment :: IO ()
 testEnvironment = do
   args <- Env.getFullArgs
   check "full args is a list" (length args >= 0)
+
+testURI :: IO ()
+testURI = do
+  let url = "http://user:secret@example.com:8080/path?q=1#frag"
+  case URI.parseURI url of
+    Nothing -> fail "URI parses"
+    Just uri -> do
+      -- Show redacts the password like upstream network-uri.
+      check "Show URI redacts password" $
+        show uri == "http://user:...@example.com:8080/path?q=1#frag"
+      -- uriToString id preserves credentials (real fetch path).
+      check "uriToString id preserves userinfo" $
+        URI.uriToString id uri "" == url
+      -- The callback transforms userinfo, not path/query/fragment.
+      check "uriToString maps userinfo only" $
+        URI.uriToString (const "REDACTED@") uri ""
+          == "http://REDACTED@example.com:8080/path?q=1#frag"
+  case URI.parseURI "http://user@example.com/path" of
+    Nothing -> fail "URI without password parses"
+    Just uri ->
+      check "Show URI without password is unchanged" $
+        show uri == "http://user@example.com/path"

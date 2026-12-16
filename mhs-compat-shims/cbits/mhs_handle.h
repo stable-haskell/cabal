@@ -17,4 +17,13 @@ int mhs_handle_is_text(void *p);
  * Returns 0 on success, -1 on failure. */
 int mhs_handle_seek(void *p, int whence, int64_t offset);
 
+/* Take an exclusive flock(2) on the underlying file of a MicroHs
+ * BFILE handle.  Returns 0 on success, 1 when a nonblocking request
+ * would block, and -1 with errno set on failure. */
+int mhs_handle_flock(void *p, int exclusive, int nonblocking);
+
+/* Release the flock(2) on the underlying file of a MicroHs BFILE
+ * handle.  Returns 0 on success, -1 with errno set on failure. */
+int mhs_handle_funlock(void *p);
+
 #endif

@@ -55,10 +55,16 @@ int mhs_terminate(int pid)
 
 #if defined(__APPLE__)
 #define _DARWIN_C_SOURCE
+#elif defined(__FreeBSD__)
+/* Use FreeBSD's default visibility (__BSD_VISIBLE): defining
+ * _POSIX_C_SOURCE would hide posix_spawn_file_actions_addchdir_np,
+ * which FreeBSD declares as a BSD extension. */
 #elif !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
 #endif
+#if !defined(__FreeBSD__) && !defined(__APPLE__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
+#endif
 
 #include <errno.h>
 #include <fcntl.h>
@@ -73,11 +79,15 @@ int mhs_terminate(int pid)
 #include <AvailabilityMacros.h>
 #endif
 
+#if defined(__FreeBSD__)
+#include <sys/param.h> /* __FreeBSD_version */
+#endif
+
 #if defined(__APPLE__) && defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && __MAC_OS_X_VERSION_MIN_REQUIRED >= 260000
 #define MHS_SPAWN_ADDCHDIR(fa, dir) posix_spawn_file_actions_addchdir((fa), (dir))
 #elif defined(__APPLE__) || \
     (defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 29))) || \
-    defined(__FreeBSD__)
+    (defined(__FreeBSD__) && defined(__FreeBSD_version) && __FreeBSD_version >= 1301000)
 #define MHS_SPAWN_ADDCHDIR(fa, dir) posix_spawn_file_actions_addchdir_np((fa), (dir))
 #endif
 

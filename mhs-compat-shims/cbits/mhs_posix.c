@@ -42,6 +42,13 @@ int mhs_path_mtime(const char *path, long *mtime_sec)
   return -1;
 }
 
+int mhs_path_mtime_ns(const char *path, long *mtime_sec, long *mtime_nsec)
+{
+  (void) path; (void) mtime_sec; (void) mtime_nsec;
+  errno = ENOSYS;
+  return -1;
+}
+
 int mhs_create_exclusive(const char *path, int mode)
 {
   (void) path; (void) mode;
@@ -56,9 +63,22 @@ int mhs_set_mtime(const char *path, long mtime_sec)
   return -1;
 }
 
+int mhs_set_mtime_ns(const char *path, long mtime_sec, long mtime_nsec)
+{
+  (void) path; (void) mtime_sec; (void) mtime_nsec;
+  errno = ENOSYS;
+  return -1;
+}
+
 #else /* POSIX */
 
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE
+#elif defined(__FreeBSD__)
+/* Default visibility: exposes st_mtimespec (see mhs_path_mtime_ns). */
+#elif !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
+#endif
 
 #include <errno.h>
 #include <fcntl.h>
@@ -124,12 +144,36 @@ mhs_path_mode(const char *path, long *mode)
 int
 mhs_path_mtime(const char *path, long *mtime_sec)
 {
+  long nsec_unused;
+
+  if (mhs_path_mtime_ns(path, mtime_sec, &nsec_unused) != 0) {
+    return -1;
+  }
+  return 0;
+}
+
+/* Fetch the modification time of @path@ with subsecond precision:
+ * whole seconds and nanoseconds since the POSIX epoch.  Whole-second
+ * timestamps can miss changes made within the same second (see
+ * Distribution.Compat.Time / FileMonitor), so callers that compare
+ * modification times must use this finer-grained form.
+ * Returns 0 on success, -1 with errno set.
+ */
+int
+mhs_path_mtime_ns(const char *path, long *mtime_sec, long *mtime_nsec)
+{
   struct stat st;
 
   if (stat(path, &st) != 0) {
     return -1;
   }
-  *mtime_sec = (long) st.st_mtime;
+#if defined(__APPLE__) || defined(__FreeBSD__)
+  *mtime_sec = (long) st.st_mtimespec.tv_sec;
+  *mtime_nsec = (long) st.st_mtimespec.tv_nsec;
+#else
+  *mtime_sec = (long) st.st_mtim.tv_sec;
+  *mtime_nsec = (long) st.st_mtim.tv_nsec;
+#endif
   return 0;
 }
 
@@ -140,11 +184,23 @@ mhs_path_mtime(const char *path, long *mtime_sec)
 int
 mhs_set_mtime(const char *path, long mtime_sec)
 {
-  struct utimbuf times;
+  return mhs_set_mtime_ns(path, mtime_sec, 0);
+}
 
-  times.actime = (time_t) mtime_sec;
-  times.modtime = (time_t) mtime_sec;
-  return utime(path, &times);
+/* Set the access and modification times of @path@ to @mtime_sec@
+ * seconds plus @mtime_nsec@ nanoseconds since the POSIX epoch.
+ * Returns 0 on success, -1 with errno set.
+ */
+int
+mhs_set_mtime_ns(const char *path, long mtime_sec, long mtime_nsec)
+{
+  struct timespec times[2];
+
+  times[0].tv_sec = (time_t) mtime_sec;
+  times[0].tv_nsec = (long) mtime_nsec;
+  times[1].tv_sec = (time_t) mtime_sec;
+  times[1].tv_nsec = (long) mtime_nsec;
+  return utimensat(AT_FDCWD, path, times, 0);
 }
 
 /* Atomically create a regular file, failing if the path already exists

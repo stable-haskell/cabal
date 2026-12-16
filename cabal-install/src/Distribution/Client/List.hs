@@ -116,15 +116,9 @@ import Data.Maybe
   )
 import qualified Data.Text as Text
 import Data.Tree as Tree
-#ifdef __MHS__
 import System.Directory
   ( doesDirectoryExist
   )
-#else
-import System.Directory
-  ( doesDirectoryExist
-  )
-#endif
 import Text.PrettyPrint
   ( Doc
   , char

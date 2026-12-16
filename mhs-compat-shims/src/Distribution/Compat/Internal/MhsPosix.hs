@@ -14,7 +14,9 @@ module Distribution.Compat.Internal.MhsPosix
   , mhsPathKind
   , mhsPathMode
   , mhsPathMtime
+  , mhsPathMtimeNs
   , mhsSetMtime
+  , mhsSetMtimeNs
   , mhsChmod
   , mhsCreateExclusive
   ) where
@@ -43,8 +45,12 @@ foreign import ccall "mhs_posix.h mhs_path_mode" c_path_mode
   :: CString -> Ptr CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_path_mtime" c_path_mtime
   :: CString -> Ptr CLong -> IO CInt
+foreign import ccall "mhs_posix.h mhs_path_mtime_ns" c_path_mtime_ns
+  :: CString -> Ptr CLong -> Ptr CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_set_mtime" c_setMtime
   :: CString -> CLong -> IO CInt
+foreign import ccall "mhs_posix.h mhs_set_mtime_ns" c_setMtime_ns
+  :: CString -> CLong -> CLong -> IO CInt
 foreign import ccall "mhs_posix.h mhs_create_exclusive" c_createExclusive
   :: CString -> CInt -> IO CInt
 foreign import ccall "mhs_posix.h chmod" c_chmod
@@ -85,11 +91,32 @@ mhsPathMtime fp =
       throwErrnoIfMinus1_ "mhsPathMtime" (c_path_mtime cfp pmtime)
       fromIntegral <$> peek pmtime
 
+-- | File modification time with subsecond precision: whole seconds
+-- and nanoseconds since the POSIX epoch.  Whole-second timestamps
+-- can miss changes within the same second, so timestamp comparisons
+-- should use this form.
+mhsPathMtimeNs :: FilePath -> IO (Integer, Integer)
+mhsPathMtimeNs fp =
+  withCAString fp $ \cfp ->
+    alloca $ \psec ->
+      alloca $ \pnsec -> do
+        throwErrnoIfMinus1_ "mhsPathMtimeNs" (c_path_mtime_ns cfp psec pnsec)
+        secs <- fromIntegral <$> peek psec
+        nsec <- fromIntegral <$> peek pnsec
+        pure (secs, nsec)
+
 -- | Set access and modification times to whole seconds since the POSIX epoch.
 mhsSetMtime :: FilePath -> Integer -> IO ()
 mhsSetMtime fp secs =
   withCAString fp $ \cfp ->
     throwErrnoIfMinus1_ "mhsSetMtime" (c_setMtime cfp (fromIntegral secs))
+
+-- | Set access and modification times to seconds plus nanoseconds
+-- since the POSIX epoch.
+mhsSetMtimeNs :: FilePath -> Integer -> Integer -> IO ()
+mhsSetMtimeNs fp secs nsec =
+  withCAString fp $ \cfp ->
+    throwErrnoIfMinus1_ "mhsSetMtimeNs" (c_setMtime_ns cfp (fromIntegral secs) (fromIntegral nsec))
 
 -- | Set raw permission bits, as for @chmod@.
 mhsChmod :: FilePath -> Int -> IO ()
@@ -117,12 +144,15 @@ mhsCreateExclusive fp mode =
 -- GHC fallback: reimplement the same interface on top of
 -- "System.Directory" for direct users of this module.
 import Data.Bits ((.&.), (.|.))
+import Data.Time.Clock.POSIX (posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
 import System.Directory
   ( Permissions (..)
   , doesDirectoryExist
   , doesFileExist
+  , getModificationTime
   , getPermissions
   , pathIsSymbolicLink
+  , setModificationTime
   , setPermissions
   )
 
@@ -158,9 +188,28 @@ mhsPathMode fp = do
       .|. (if writable p then 0o222 else 0)
       .|. (if executable p then 0o111 else 0)
 
--- | Placeholder for GHC builds (unused; GHC calls 'System.Directory.getModificationTime').
+-- | File modification time in whole seconds since the POSIX epoch.
 mhsPathMtime :: FilePath -> IO Integer
-mhsPathMtime _ = pure 0
+mhsPathMtime fp = fst <$> mhsPathMtimeNs fp
+
+-- | File modification time as seconds plus nanoseconds.
+mhsPathMtimeNs :: FilePath -> IO (Integer, Integer)
+mhsPathMtimeNs fp = do
+  t <- getModificationTime fp
+  let p = utcTimeToPOSIXSeconds t
+      secs = floor p
+  pure (secs, floor ((p - fromIntegral secs) * 1000000000))
+
+-- | Set access and modification times to whole seconds since the POSIX epoch.
+mhsSetMtime :: FilePath -> Integer -> IO ()
+mhsSetMtime fp secs = mhsSetMtimeNs fp secs 0
+
+-- | Set access and modification times to seconds plus nanoseconds.
+mhsSetMtimeNs :: FilePath -> Integer -> Integer -> IO ()
+mhsSetMtimeNs fp secs nsec =
+  setModificationTime fp $
+    posixSecondsToUTCTime $
+      fromIntegral secs + fromIntegral nsec / 1000000000
 
 -- | Set permission bits (owner bits only, as for 'setPermissions').
 mhsChmod :: FilePath -> Int -> IO ()

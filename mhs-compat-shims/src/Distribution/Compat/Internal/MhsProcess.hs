@@ -10,18 +10,16 @@
 -- termination via @kill(2)@, and waiting via @waitpid(2)@ with
 -- @WNOHANG@ polled with 'threadDelay'.
 --
--- Pipes ('CreatePipe' streams) fall back to temporary files: the
--- child is redirected to a pre-created temporary file and the parent
--- communicates through 'Handle's opened on that file.  This keeps
--- unidirectional, write-then-wait-then-read protocols working, but it
--- cannot reproduce the blocking/streaming semantics of real pipes;
--- see the note on 'mhsCreatePipe'.
+-- Pipes ('CreatePipe' streams) are rejected by
+-- "Distribution.Compat.Process": temporary files cannot reproduce
+-- the blocking/streaming semantics of real pipes, so capture paths
+-- own the stage\/spawn\/wait\/read order instead.
 --
 -- The imports used here are available both in GHC @base@ and in the
 -- MicroHs base libraries (plus the @filepath@ package, which the MHS
 -- build installs), so this module compiles unchanged on both sides.
--- It is shared plumbing for "Distribution.Compat.Process" and
--- "Distribution.Compat.CreatePipe"; it is not part of the public API.
+-- It is shared plumbing for "Distribution.Compat.Process"; it is not
+-- part of the public API.
 {- FOURMOLU_DISABLE -}
 module Distribution.Compat.Internal.MhsProcess
   ( MhsRedirect (..)
@@ -39,8 +37,6 @@ module Distribution.Compat.Internal.MhsProcess
   , mhsTempFile
   , mhsRegisterTemp
   , mhsLookupTemp
-  , mhsCreatePipe
-  , withMhsCwd
 #ifdef __MHS__
   , hIsTextMode
   , readBytes
@@ -66,9 +62,9 @@ import Foreign.Marshal.Alloc (alloca, allocaBytes, free)
 import Foreign.Marshal.Array (withArray0)
 import Foreign.Ptr (Ptr, nullPtr)
 import Foreign.Storable (peek, pokeElemOff, sizeOf)
-import System.Directory (getCurrentDirectory, getTemporaryDirectory, removeFile, setCurrentDirectory)
+import System.Directory (getTemporaryDirectory, removeFile)
 import System.Exit (ExitCode (..))
-import System.IO (BufferMode (..), Handle, IOMode (..), hClose, hGetContents, hSetBuffering, openFile)
+import System.IO (Handle, IOMode (..), hClose, hGetContents, openFile)
 #ifdef __MHS__
 import System.IO (hPutStr)
 #endif
@@ -137,18 +133,6 @@ withArgv args io =
     )
   where
     ptrSize = sizeOf (nullPtr :: CString)
-
--- | Run an action in a different working directory, restoring the
--- previous one afterwards.  Like process creation itself this is not
--- safe against concurrent spawns with different directories from
--- other threads.
-withMhsCwd :: Maybe FilePath -> IO a -> IO a
-withMhsCwd Nothing io = io
-withMhsCwd (Just dir) io =
-  bracket
-    getCurrentDirectory
-    setCurrentDirectory
-    (const (setCurrentDirectory dir >> io))
 
 -- | Spawn a child with @posix_spawnp@ (so @prog@ is looked up along
 -- @PATH@), wiring its standard streams as directed.  @temps@ lists
@@ -537,9 +521,9 @@ mhsTempFile = do
         if created then pure path else findTemp
   findTemp
 
--- | Registry remembering which temporary file backs each pipe
--- 'Handle' handed out by 'mhsCreatePipe' or stream setup, so a later
--- @UseHandle@ of such a handle can be redirected to the same file.
+-- | Registry remembering which temporary file backs each staged
+-- input 'Handle', so a later @UseHandle@ of such a handle can be
+-- redirected to the same file.
 -- Entries are never removed; the number of live entries is bounded by
 -- the number of pipes created, which is small in practice.
 {-# NOINLINE tempRegistry #-}
@@ -553,26 +537,3 @@ mhsRegisterTemp h path = modifyIORef tempRegistry ((h, path) :)
 -- | Look up the temporary file backing a 'Handle', if any.
 mhsLookupTemp :: Handle -> IO (Maybe FilePath)
 mhsLookupTemp h = lookup h <$> readIORef tempRegistry
-
--- | A 'CreatePipe' replacement for builds without file-descriptor to
--- 'Handle' conversion: a single temporary file with a read 'Handle'
--- and a write 'Handle' opened on it.
---
--- Note the semantic limits of this fallback.  A regular file has no
--- blocking or end-of-stream signalling: a reader that reaches the
--- current end of the file observes end-of-file even when the writer
--- has more to come, so concurrent streaming protocols (writing input
--- while lazily reading output before the child has exited) may observe
--- truncated output.  The reliable pattern is to write the input,
--- close it, wait for the child, and only then read the output, which
--- is exactly how MicroHs' own @System.Process.readProcess@ uses
--- temporary files.
-mhsCreatePipe :: IO (Handle, Handle)
-mhsCreatePipe = do
-  path <- mhsTempFile
-  rh <- openFile path ReadMode
-  wh <- openFile path WriteMode
-  hSetBuffering wh NoBuffering
-  mhsRegisterTemp rh path
-  mhsRegisterTemp wh path
-  pure (rh, wh)
