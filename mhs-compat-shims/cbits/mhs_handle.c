@@ -19,6 +19,9 @@
  * On non-MHS toolchains (and when @__MHS__@ is unset) this compiles
  * to a stub that is never called.
  */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include "mhs_handle.h"
 
 #ifdef __MHS__
@@ -27,6 +30,7 @@
 #include <stdio.h>
 #if !defined(_WIN32)
 #include <errno.h>
+#include <fcntl.h>    /* fcntl, F_OFD_SETLK / F_OFD_SETLKW on Linux */
 #include <sys/file.h> /* flock */
 #include <unistd.h>   /* fileno */
 #endif
@@ -132,6 +136,28 @@ mhs_handle_flock(void *p, int exclusive, int nonblocking)
   int fd = fileno(f);
   if (fd < 0)
     return -1;
+#if defined(__linux__) && defined(F_OFD_SETLK) && defined(F_OFD_SETLKW)
+  /* Match GHC.IO.Handle.Lock.LinuxOFD so cabal-mhs and GHC-built cabal
+   * contend on the same lock table when sharing a store directory. */
+  struct flock fl;
+  fl.l_type = (short)(exclusive ? F_WRLCK : F_RDLCK);
+  fl.l_whence = SEEK_SET;
+  fl.l_start = 0;
+  fl.l_len = 0;
+  fl.l_pid = 0;
+  int cmd = nonblocking ? F_OFD_SETLK : F_OFD_SETLKW;
+  for (;;) {
+    if (fcntl(fd, cmd, &fl) == 0)
+      return 0;
+    if (errno == EINTR && !nonblocking)
+      continue;
+    if (nonblocking && (errno == EACCES || errno == EAGAIN))
+      return 1;
+    if (errno == EINVAL)
+      break; /* kernel lacks OFD locks; fall back to flock(2) */
+    return -1;
+  }
+#endif
   int op = (exclusive ? LOCK_EX : LOCK_SH) | (nonblocking ? LOCK_NB : 0);
   for (;;) {
     if (flock(fd, op) == 0)
@@ -155,6 +181,23 @@ mhs_handle_funlock(void *p)
   int fd = fileno(f);
   if (fd < 0)
     return -1;
+#if defined(__linux__) && defined(F_OFD_SETLK)
+  struct flock fl;
+  fl.l_type = F_UNLCK;
+  fl.l_whence = SEEK_SET;
+  fl.l_start = 0;
+  fl.l_len = 0;
+  fl.l_pid = 0;
+  for (;;) {
+    if (fcntl(fd, F_OFD_SETLK, &fl) == 0)
+      return 0;
+    if (errno == EINTR)
+      continue;
+    if (errno == EINVAL)
+      break;
+    return -1;
+  }
+#endif
   for (;;) {
     if (flock(fd, LOCK_UN) == 0)
       return 0;
