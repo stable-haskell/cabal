@@ -474,7 +474,7 @@ rebuildTargets
           makeBuildOutcome :: ElaboratedConfiguredPackage -> (WithMachine UnitId, BuildOutcome)
           makeBuildOutcome
             elab@ElaboratedConfiguredPackage
-              { elabPkgSourceId = PackageIdentifier{pkgName, pkgVersion}
+              { elabPkgSourceId
               } =
               ( nodeKey elab
               , Left
@@ -484,6 +484,10 @@ rebuildTargets
                       }
                   )
               )
+              where
+                -- NB: flattened nested record pattern (MicroHs rejects
+                -- @PackageIdentifier{..}@ nested inside @ElaboratedConfiguredPackage{..}@).
+                PackageIdentifier{pkgName, pkgVersion} = elabPkgSourceId
           makeError :: PackageName -> Version -> String
           makeError n v =
             "--offline was specified, hence refusing to download the package: "

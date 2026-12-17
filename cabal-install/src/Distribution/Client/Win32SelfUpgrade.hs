@@ -50,7 +50,7 @@ import Prelude ()
 import qualified System.Win32 as Win32
 import System.Win32 (DWORD, BOOL, HANDLE, LPCTSTR)
 import Foreign.Ptr (Ptr, nullPtr)
-import System.Process (runProcess)
+import Distribution.Compat.Process (runProcess)
 import System.Directory (canonicalizePath)
 import System.FilePath (takeBaseName, replaceBaseName, equalFilePath)
 

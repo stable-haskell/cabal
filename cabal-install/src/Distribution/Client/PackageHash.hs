@@ -225,7 +225,7 @@ renderPackageHashInputs
     , pkgHashDirectDeps
     , pkgHashPkgConfigDeps
     , pkgHashOtherConfig =
-      PackageHashConfigInputs{..}
+      otherConfig
     } =
     -- The purpose of this somewhat laboured rendering (e.g. why not just
     -- use show?) is so that existing package hashes do not change
@@ -318,6 +318,7 @@ renderPackageHashInputs
           ]
             ++ Map.foldrWithKey (\prog args acc -> opt (prog ++ "-options") [] unwords args : acc) [] pkgHashProgramArgs
     where
+      PackageHashConfigInputs{..} = otherConfig
       entry key format value = Just (key ++ ": " ++ format value)
       mentry key format value = fmap (\v -> key ++ ": " ++ format v) value
       opt key def format value

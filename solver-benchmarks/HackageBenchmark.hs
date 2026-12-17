@@ -33,7 +33,7 @@ import System.Exit (ExitCode(..), exitWith, exitFailure)
 import System.FilePath ((</>))
 import System.IO ( BufferMode(LineBuffering), hPutStrLn, hSetBuffering, stderr
                  , stdout)
-import System.Process ( StdStream(CreatePipe), CreateProcess(..), callProcess
+import Distribution.Compat.Process ( StdStream(CreatePipe), CreateProcess(..), callProcess
                       , createProcess, readProcess, shell, waitForProcess, proc, readCreateProcessWithExitCode )
 import Text.Printf (printf)
 

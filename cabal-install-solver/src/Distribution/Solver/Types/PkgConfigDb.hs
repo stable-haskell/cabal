@@ -1,3 +1,5 @@
+{-# LANGUAGE CPP #-}
+
 -- |
 -- Module      :  Distribution.Solver.Types.PkgConfigDb
 -- Copyright   :  (c) Iñaki García Etxebarria 2016
@@ -25,7 +27,9 @@ import           Data.ByteString          (ByteString)
 import qualified Data.ByteString.Lazy     as LBS
 import qualified Data.Map                 as M
 import qualified Data.Text                as T
+#ifndef __MHS__
 import qualified Data.Text.Encoding       as T
+#endif
 import qualified Data.Text.Encoding.Error as T
 import           System.FilePath          (splitSearchPath)
 

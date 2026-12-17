@@ -1,4 +1,9 @@
 {-# LANGUAGE CPP #-}
+#ifdef __MHS__
+module Distribution.Client.Compat.Tar (extractTarGzFile, createTarGzFile) where
+
+import Codec.Archive.Tar (createTarGzFile, extractTarGzFile)
+#else
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 {- FOURMOLU_DISABLE -}
@@ -84,3 +89,4 @@ createTarGzFile tar base dir =
 #endif
 
 {- FOURMOLU_ENABLE -}
+#endif

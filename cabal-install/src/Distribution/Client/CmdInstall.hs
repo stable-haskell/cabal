@@ -408,27 +408,31 @@ installAction flags@NixStyleFlags{extraFlags, configFlags, installFlags, project
   -- See #8637 and later #7297, #8909, #7236.
 
   let
+    -- NB: flattened nested record patterns (MicroHs rejects @..{..}@
+    -- nested inside @ProjectConfig{..}@).
+    -- The @..._@ names avoid shadowing the record selectors, which are
+    -- still used as functions below.
     ProjectConfig
-      { projectConfigBuildOnly =
-        ProjectConfigBuildOnly
-          { projectConfigLogsDir
-          }
-      , projectConfigShared =
-        ProjectConfigShared
-          { projectConfigHcFlavor
-          , projectConfigHcPath
-          , projectConfigHcPkg
-          , projectConfigStoreDir
-          , projectConfigProgPathExtra
-          , projectConfigPackageDBs
-          }
-      , projectConfigLocalPackages =
-        PackageConfig
-          { packageConfigProgramPaths
-          , packageConfigProgramArgs
-          , packageConfigProgramPathExtra
-          }
+      { projectConfigBuildOnly = projectConfigBuildOnly_
+      , projectConfigShared = projectConfigShared_
+      , projectConfigLocalPackages
       } = config
+    ProjectConfigBuildOnly
+      { projectConfigLogsDir
+      } = projectConfigBuildOnly_
+    ProjectConfigShared
+      { projectConfigHcFlavor
+      , projectConfigHcPath
+      , projectConfigHcPkg
+      , projectConfigStoreDir
+      , projectConfigProgPathExtra
+      , projectConfigPackageDBs
+      } = projectConfigShared_
+    PackageConfig
+      { packageConfigProgramPaths
+      , packageConfigProgramArgs
+      , packageConfigProgramPathExtra
+      } = projectConfigLocalPackages
 
     hcFlavor = flagToMaybe projectConfigHcFlavor
     hcPath = flagToMaybe projectConfigHcPath
@@ -1097,12 +1101,9 @@ environmentFileToSpecifiers
   -> ([PackageSpecifier a], [(PackageName, GhcEnvironmentFileEntry FilePath)])
 environmentFileToSpecifiers ipi = foldMap $ \case
   (GhcEnvFilePackageId unitId)
-    | Just
-        InstalledPackageInfo
-          { sourcePackageId = PackageIdentifier{..}
-          , installedUnitId
-          } <-
+    | Just InstalledPackageInfo{sourcePackageId, installedUnitId} <-
         PI.lookupUnitId ipi unitId
+    , let PackageIdentifier{..} = sourcePackageId
     , let pkgSpec =
             NamedPackage
               pkgName

@@ -223,12 +223,12 @@ import qualified Distribution.Client.Tar as Tar
 import Control.Exception (handle)
 import Control.Monad.Trans (liftIO)
 import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as LBS
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 import qualified Data.Text.Encoding as Text
+import qualified Distribution.Client.Compat.ByteString.Lazy as LBS
 
 import Network.URI
   ( URI (..)
@@ -412,17 +412,20 @@ resolveBuildTimeSettings
   CabalDirLayout
     { cabalLogsDirectory
     }
-  ProjectConfig
-    { projectConfigShared =
+  projectConfig =
+    BuildTimeSettings{..}
+    where
+      -- NB: flattened nested record pattern (MicroHs rejects
+      -- @ProjectConfigShared{..}@ nested inside @ProjectConfig{..}@).
+      ProjectConfig
+        { projectConfigShared
+        , projectConfigBuildOnly
+        } = projectConfig
       ProjectConfigShared
         { projectConfigRemoteRepos
         , projectConfigLocalNoIndexRepos
         , projectConfigProgPathExtra
-        }
-    , projectConfigBuildOnly
-    } =
-    BuildTimeSettings{..}
-    where
+        } = projectConfigShared
       buildSettingDryRun = fromFlag projectConfigDryRun
       buildSettingOnlyDeps = fromFlag projectConfigOnlyDeps
       buildSettingOnlyDownload = fromFlag projectConfigOnlyDownload
