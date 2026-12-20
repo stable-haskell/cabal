@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE ImplicitParams #-}
 
 module Distribution.Compat.Stack
@@ -11,6 +12,23 @@ module Distribution.Compat.Stack
   ) where
 
 import GHC.Stack
+
+#ifdef __MHS__
+
+-- MicroHs has no implicit call-stack parameter.
+type WithCallStack a = a
+
+withLexicalCallStack :: (a -> IO b) -> a -> IO b
+withLexicalCallStack = id
+
+-- | Give the *parent* of the person who invoked this;
+-- so it's most suitable for being called from a utility function.
+-- You probably want to call this using 'withFrozenCallStack'; otherwise
+-- it's not very useful.
+parentSrcLocPrefix :: WithCallStack String
+parentSrcLocPrefix = ""
+
+#else
 
 type WithCallStack a = HasCallStack => a
 
@@ -33,3 +51,5 @@ withLexicalCallStack :: (a -> WithCallStack (IO b)) -> WithCallStack (a -> IO b)
 withLexicalCallStack f =
   let stk = ?callStack
    in \x -> let ?callStack = stk in f x
+
+#endif

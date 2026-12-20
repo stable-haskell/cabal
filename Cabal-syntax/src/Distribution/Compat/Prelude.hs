@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE Trustworthy #-}
 
 -- | This module does two things:
@@ -5,6 +6,8 @@
 -- * Acts as a compatibility layer, like @base-compat@.
 --
 -- * Provides commonly used imports.
+{- FOURMOLU_DISABLE -}
+{- FOURMOLU_DISABLE -}
 module Distribution.Compat.Prelude
   ( -- * Prelude
 
@@ -22,7 +25,11 @@ module Distribution.Compat.Prelude
   , Generically (..)
   , NFData (..)
   , Binary (..)
+#ifdef __MHS__
+  , Structured (..)
+#else
   , Structured
+#endif
   , Alternative (..)
   , MonadPlus (..)
   , IsString (..)
@@ -64,26 +71,32 @@ module Distribution.Compat.Prelude
     -- * Data.List.NonEmpty
   , NonEmpty ((:|))
   , nonEmpty
+#ifndef __MHS__
   , foldl1
   , foldr1
+#endif
   , head
   , tail
   , last
   , init
 
     -- * Data.Foldable
+#ifdef __MHS__
+  , Foldable (..)
+#else
   , Foldable
   , foldMap
   , foldr
   , null
   , length
-  , find
   , foldl'
+  , toList
+#endif
+  , find
   , traverse_
   , for_
   , any
   , all
-  , toList
 
     -- * Data.Traversable
   , Traversable
@@ -173,6 +186,8 @@ module Distribution.Compat.Prelude
   , traceM
   , traceShowM
   ) where
+{- FOURMOLU_ENABLE -}
+{- FOURMOLU_ENABLE -}
 
 -- We also could hide few partial function
 {- FOURMOLU_DISABLE -}
@@ -187,6 +202,10 @@ import Prelude                       as BasePrelude hiding
     , Foldable(..)
     )
 {- FOURMOLU_ENABLE -}
+#ifdef __MHS__
+import Data.Foldable (Foldable (..), all, any, find, for_, traverse_)
+import Data.Traversable (Traversable (..), for)
+#else
 import Data.Foldable as BasePrelude (elem, foldl, maximum, minimum, product, sum)
 
 -- AMP
@@ -204,6 +223,7 @@ import Data.Foldable
 import Data.Traversable (Traversable (sequenceA, traverse), for)
 
 import qualified Data.Foldable1
+#endif
 
 -- Extra exports
 import Control.Applicative (Alternative (..), Const (..))
@@ -237,14 +257,30 @@ import qualified Text.PrettyPrint as Disp
 
 import Distribution.Compat.Exception
 import Distribution.Compat.NonEmptySet (NonEmptySet)
+#ifdef __MHS__
+import Distribution.Utils.Structured (Structured (..))
+#else
 import Distribution.Utils.Structured (Structured)
+#endif
 
 import qualified Debug.Trace
+
+#ifdef __MHS__
+-- | Re-export the MicroHs compatibility instances (see
+-- 'Distribution.Compat.MhsInstances') so that every module importing
+-- this 'Prelude' can derive 'Data' over sets and maps.
+import Distribution.Compat.MhsInstances ()
+#endif
 
 -- | New name for 'Text.PrettyPrint.<>'
 (<<>>) :: Disp.Doc -> Disp.Doc -> Disp.Doc
 (<<>>) = (Disp.<>)
 
+#ifdef __MHS__
+default Foldable ([])
+default Traversable ([])
+default IsString (String)
+#else
 {-# INLINE foldr1 #-}
 foldr1 :: (a -> a -> a) -> NonEmpty a -> a
 foldr1 = Data.Foldable1.foldr1
@@ -252,6 +288,7 @@ foldr1 = Data.Foldable1.foldr1
 {-# INLINE foldl1 #-}
 foldl1 :: (a -> a -> a) -> NonEmpty a -> a
 foldl1 = Data.Foldable1.foldl1
+#endif
 
 -------------------------------------------------------------------------------
 -- Trace
@@ -273,9 +310,9 @@ traceShow = Debug.Trace.traceShow
 {-# DEPRECATED traceShow "Don't leave me in the code" #-}
 
 traceM :: Applicative f => String -> f ()
-traceM = Debug.Trace.traceM
+traceM s = Debug.Trace.trace s (pure ())
 {-# DEPRECATED traceM "Don't leave me in the code" #-}
 
 traceShowM :: (Show a, Applicative f) => a -> f ()
-traceShowM = Debug.Trace.traceShowM
+traceShowM x = Debug.Trace.trace (show x) (pure ())
 {-# DEPRECATED traceShowM "Don't leave me in the code" #-}

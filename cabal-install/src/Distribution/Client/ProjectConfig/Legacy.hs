@@ -963,14 +963,7 @@ convertToLegacyProjectConfig
 
 convertToLegacySharedConfig :: ProjectConfig -> LegacySharedConfig
 convertToLegacySharedConfig
-  ProjectConfig
-    { projectConfigBuildOnly = ProjectConfigBuildOnly{..}
-    , projectConfigShared = ProjectConfigShared{..}
-    , projectConfigAllPackages =
-      PackageConfig
-        { packageConfigDocumentation
-        }
-    } =
+  projectConfig =
     LegacySharedConfig
       { legacyGlobalFlags = globalFlags
       , legacyConfigureShFlags = configFlags
@@ -982,6 +975,14 @@ convertToLegacySharedConfig
       , legacyInplaceBuilds = projectConfigInplaceBuilds
       }
     where
+      ProjectConfig
+        { projectConfigBuildOnly
+        , projectConfigShared
+        , projectConfigAllPackages
+        } = projectConfig
+      ProjectConfigBuildOnly{..} = projectConfigBuildOnly
+      ProjectConfigShared{..} = projectConfigShared
+      PackageConfig{packageConfigDocumentation} = projectConfigAllPackages
       globalFlags =
         GlobalFlags
           { globalVersion = mempty
@@ -1085,9 +1086,7 @@ convertToLegacySharedConfig
 
 convertToLegacyAllPackageConfig :: ProjectConfig -> LegacyPackageConfig
 convertToLegacyAllPackageConfig
-  ProjectConfig
-    { projectConfigShared = ProjectConfigShared{..}
-    } =
+  projectConfig =
     LegacyPackageConfig
       { legacyConfigureFlags = configFlags
       , legacyInstallPkgFlags = mempty
@@ -1098,6 +1097,8 @@ convertToLegacyAllPackageConfig
       , legacyBuildProgramArgs = mempty
       }
     where
+      ProjectConfig{projectConfigShared} = projectConfig
+      ProjectConfigShared{..} = projectConfigShared
       commonFlags =
         mempty
 

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DuplicateRecordFields #-}
@@ -113,6 +114,7 @@ import Distribution.Utils.Structured
   , structuredEncodeFile
   )
 
+import Distribution.Compat.Time (getModificationTime)
 import qualified Distribution.Types.BuildInfo.Lens as BI (buildInfo)
 import Distribution.Types.LocalBuildConfig as LBC
 import Distribution.Types.TargetInfo
@@ -130,7 +132,7 @@ import Data.Monoid (Ap (..))
 import qualified Data.Set as Set
 import qualified Data.Text as Text
 
-import System.Directory (doesFileExist, getModificationTime)
+import System.Directory (doesFileExist)
 import qualified System.FilePath as FilePath
 
 --------------------------------------------------------------------------------
@@ -534,20 +536,20 @@ emptyComponentDiff :: ComponentName -> ComponentDiff
 emptyComponentDiff name = ComponentDiff $
   case name of
     CLibName{} -> CLib emptyLibrary
-    CFLibName{} -> CFLib emptyForeignLib
-    CExeName{} -> CExe emptyExecutable
-    CTestName{} -> CTest emptyTestSuite
-    CBenchName{} -> CBench emptyBenchmark
+    CFLibName _ -> CFLib emptyForeignLib
+    CExeName _ -> CExe emptyExecutable
+    CTestName _ -> CTest emptyTestSuite
+    CBenchName _ -> CBench emptyBenchmark
 
 buildInfoComponentDiff :: ComponentName -> BuildInfo -> ComponentDiff
 buildInfoComponentDiff name bi = ComponentDiff $
   BI.buildInfo .~ bi $
     case name of
       CLibName{} -> CLib emptyLibrary
-      CFLibName{} -> CFLib emptyForeignLib
-      CExeName{} -> CExe emptyExecutable
-      CTestName{} -> CTest emptyTestSuite
-      CBenchName{} -> CBench emptyBenchmark
+      CFLibName _ -> CFLib emptyForeignLib
+      CExeName _ -> CExe emptyExecutable
+      CTestName _ -> CTest emptyTestSuite
+      CBenchName _ -> CBench emptyBenchmark
 
 applyLibraryDiff :: Verbosity -> Library -> LibraryDiff -> IO Library
 applyLibraryDiff verbosity lib diff =
@@ -856,10 +858,13 @@ executeRules =
 
 -- | Like 'executeRules', except it can be used when communicating with
 -- an external hooks executable.
+{- FOURMOLU_DISABLE -}
 executeRulesUserOrSystem
   :: forall userOrSystem
    . ( Binary (RuleData userOrSystem)
+#ifndef __MHS__
      , Structured (RuleData userOrSystem)
+#endif
      , Eq (RuleData userOrSystem)
      )
   => SScope userOrSystem
@@ -870,6 +875,9 @@ executeRulesUserOrSystem
   -> TargetInfo
   -> Map RuleId (RuleData userOrSystem)
   -> IO ()
+{- FOURMOLU_ENABLE -}
+{- FOURMOLU_DISABLE -}
+#ifndef __MHS__
 executeRulesUserOrSystem scope runDepsCmdData runCmdData verbosity lbi tgtInfo allRules = do
   -- Load the rule cache from the previous build.
   -- Used to detect when rule definitions have changed.
@@ -1126,6 +1134,12 @@ pprNotDemandedRuleReasons
             case miss_files of
               [_] -> ("", "is", "It")
               _ -> ("s", "are", "They")
+#else
+-- MicroHs stub: Hooks execution is unsupported in the MHS build (no
+-- DataKinds promotion: the scope index is erased).
+executeRulesUserOrSystem _ _ _ _ _ _ _ = error "Distribution.Simple.SetupHooks.Internal: build-type 'Hooks' is not supported in this MHS build of Cabal."
+#endif
+{- FOURMOLU_ENABLE -}
 
 directRuleDependencyMaybe :: Rule.Dependency -> Maybe RuleId
 directRuleDependencyMaybe (RuleDependency dep) = Just $ outputOfRule dep
@@ -1250,9 +1264,9 @@ hookedBuildInfoComponentDiff_maybe (mb_mainlib, exes) comp_nm =
     CExeName exe_nm ->
       let mb_exe = lookup exe_nm exes
        in return . ComponentDiff . CExe . buildInfoExecutableDiff <$> mb_exe
-    CFLibName{} -> Nothing
-    CTestName{} -> Nothing
-    CBenchName{} -> Nothing
+    CFLibName _ -> Nothing
+    CTestName _ -> Nothing
+    CBenchName _ -> Nothing
 
 buildInfoLibraryDiff :: BuildInfo -> LibraryDiff
 buildInfoLibraryDiff bi = emptyLibrary{libBuildInfo = bi}
@@ -1266,6 +1280,45 @@ buildInfoExecutableDiff bi = emptyExecutable{buildInfo = bi}
 deriving newtype instance Binary ComponentDiff
 deriving newtype instance Structured ComponentDiff
 
+#ifdef __MHS__
+instance Binary PreConfPackageInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfPackageInputs
+instance Binary PreConfPackageOutputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfPackageOutputs
+
+instance Binary PostConfPackageInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PostConfPackageInputs
+
+instance Binary PreConfComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfComponentInputs
+instance Binary PreConfComponentOutputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreConfComponentOutputs
+
+instance Binary PreBuildComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PreBuildComponentInputs
+
+instance Binary PostBuildComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured PostBuildComponentInputs
+
+instance Binary InstallComponentInputs where
+  put _ = error "SetupHooks Binary unsupported under MicroHs"
+  get = error "SetupHooks Binary unsupported under MicroHs"
+instance Structured InstallComponentInputs
+#else
 instance Binary PreConfPackageInputs
 instance Structured PreConfPackageInputs
 instance Binary PreConfPackageOutputs
@@ -1287,5 +1340,6 @@ instance Structured PostBuildComponentInputs
 
 instance Binary InstallComponentInputs
 instance Structured InstallComponentInputs
+#endif
 
 --------------------------------------------------------------------------------

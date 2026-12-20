@@ -120,13 +120,13 @@ import qualified Codec.Compression.GZip as GZip
 import Control.Exception
 import qualified Data.ByteString.Char8 as BSS
 import Data.ByteString.Lazy (ByteString)
-import qualified Data.ByteString.Lazy as BS
 import Data.Either
   ( rights
   )
 import Data.List (stripPrefix)
 import qualified Data.Map as Map
 import qualified Data.Set as Set
+import qualified Distribution.Client.Compat.ByteString.Lazy as BS
 import Distribution.Client.GZipUtils (maybeDecompress)
 import Distribution.Client.Utils
   ( byteStringToFilePath
@@ -870,23 +870,21 @@ withIndexEntries _ (RepoIndex repoCtxt repo@RepoSecure{}) callback _ =
         , cacheEntry <- toCacheEntries dirEntry indexEntry
         ]
   where
-    toCacheEntries
-      :: Sec.DirectoryEntry
-      -> Sec.Some Sec.IndexEntry
-      -> [IndexCacheEntry]
-    toCacheEntries dirEntry (Sec.Some sie) =
-      case Sec.indexEntryPathParsed sie of
-        Nothing -> [] -- skip unrecognized file
-        Just (Sec.IndexPkgMetadata _pkgId) -> [] -- skip metadata
-        Just (Sec.IndexPkgCabal pkgId) ->
-          force
-            [CachePackageId pkgId blockNo timestamp]
-        Just (Sec.IndexPkgPrefs _pkgName) ->
-          force
-            [ CachePreference dep blockNo timestamp
-            | dep <- parsePreferredVersions (Sec.indexEntryContent sie)
-            ]
+    toCacheEntries dirEntry (Sec.Some sie) = entries
       where
+        entries :: [IndexCacheEntry]
+        entries =
+          case Sec.indexEntryPathParsed sie of
+            Nothing -> [] -- skip unrecognized file
+            Just (Sec.IndexPkgMetadata _pkgId) -> [] -- skip metadata
+            Just (Sec.IndexPkgCabal pkgId) ->
+              force
+                [CachePackageId pkgId blockNo timestamp]
+            Just (Sec.IndexPkgPrefs _pkgName) ->
+              force
+                [ CachePreference dep blockNo timestamp
+                | dep <- parsePreferredVersions (Sec.indexEntryContent sie)
+                ]
         blockNo = Sec.directoryEntryBlockNo dirEntry
         timestamp =
           epochTimeToTimestamp $
@@ -1019,7 +1017,7 @@ withIndexEntries verbosity (RepoIndex _repoCtxt (RepoLocalNoIndex (LocalRepo nam
               _ -> pure Nothing
 withIndexEntries verbosity index callback _ = do
   -- non-secure repositories
-  withFile (indexFile index) ReadMode $ \h -> do
+  withBinaryFile (indexFile index) ReadMode $ \h -> do
     bs <- maybeDecompress `fmap` BS.hGetContents h
     pkgsOrPrefs <- lazySequence $ parsePackageIndex verbosity bs
     callback $ map toCache (catMaybes pkgsOrPrefs)
@@ -1384,8 +1382,10 @@ cacheEntryTimestamp (CachePackageId _ _ ts) = ts
 ----------------------------------------------------------------------------
 -- new binary 01-index.cache format
 
+{- FOURMOLU_DISABLE -}
 instance Binary Cache
 instance Binary IndexCacheEntry
+{- FOURMOLU_ENABLE -}
 instance Binary NoIndexCache
 
 instance Structured Cache

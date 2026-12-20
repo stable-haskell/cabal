@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE TypeFamilies #-}
 
 -- |
@@ -180,6 +181,20 @@ data GenericPlanPackage ipkg srcpkg
 -- 'IsNode's sharing a common key type. The shared key is spelled @'Key' ipkg@.
 type IsGraph ipkg srcpkg = (IsNode ipkg, IsNode srcpkg, Key ipkg ~ Key srcpkg)
 
+-- | 'Pretty' for the shared key of a plan graph. MicroHs does not rewrite
+-- instance goals using the @Key ipkg ~ Key srcpkg@ equality from 'IsGraph',
+-- so pretty-printing a @srcpkg@ node key needs a @Pretty (Key srcpkg)@
+-- constraint as well. GHC sees that second constraint as redundant, so it is
+-- only required under MicroHs. 'ShowPlanKey' is the same idea for
+-- 'Graph.fromDistinctList', which needs @Show (Key a)@.
+#ifdef __MHS__
+type PrettyPlanKey ipkg srcpkg = (Pretty (Key ipkg), Pretty (Key srcpkg))
+type ShowPlanKey ipkg srcpkg = (Show (Key ipkg), Show (Key srcpkg))
+#else
+type PrettyPlanKey ipkg srcpkg = (Pretty (Key ipkg))
+type ShowPlanKey ipkg srcpkg = (Show (Key ipkg))
+#endif
+
 instance IsGraph ipkg srcpkg => IsNode (GenericPlanPackage ipkg srcpkg) where
   type Key (GenericPlanPackage ipkg srcpkg) = Key ipkg
   nodeKey (PreExisting ipkg) = nodeKey ipkg
@@ -225,7 +240,10 @@ instance
   configuredId (Configured spkg) = configuredId spkg
   configuredId (Installed spkg) = configuredId spkg
 
-displayGenericPlanPackage :: (IsGraph ipkg srcpkg, Pretty (Key ipkg)) => GenericPlanPackage ipkg srcpkg -> String
+displayGenericPlanPackage
+  :: (IsGraph ipkg srcpkg, PrettyPlanKey ipkg srcpkg)
+  => GenericPlanPackage ipkg srcpkg
+  -> String
 displayGenericPlanPackage (PreExisting pkg) = "PreExisting " ++ prettyShow (nodeKey pkg)
 displayGenericPlanPackage (Configured pkg) = "Configured " ++ prettyShow (nodeKey pkg)
 displayGenericPlanPackage (Installed pkg) = "Installed " ++ prettyShow (nodeKey pkg)
@@ -265,7 +283,7 @@ type InstallPlan =
 -- | Smart constructor that deals with caching the 'Graph' representation.
 mkInstallPlan
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => String
   -> Graph (GenericPlanPackage ipkg srcpkg)
@@ -347,7 +365,7 @@ showInstallPlan
    . ( IsGraph ipkg srcpkg
      , Package ipkg
      , Package srcpkg
-     , Pretty (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => GenericInstallPlan ipkg srcpkg
   -> String
@@ -372,7 +390,7 @@ showPlanPackageTag (Installed _) = "Installed"
 -- | Build an installation plan from a valid set of resolved packages.
 new
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => IndependentGoals
   -> Graph (GenericPlanPackage ipkg srcpkg)
@@ -407,8 +425,8 @@ keysSet = Graph.keysSet . planGraph
 -- installing the package itself, as when doing development.
 remove
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
-     , Show (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
+     , ShowPlanKey ipkg srcpkg
      )
   => (GenericPlanPackage ipkg srcpkg -> Bool)
   -> GenericInstallPlan ipkg srcpkg
@@ -423,8 +441,15 @@ remove shouldRemove plan =
 -- | Change a number of packages in the 'Configured' state to the 'Installed'
 -- state.
 --
--- To preserve invariants, the package must have all of its dependencies
--- already installed too (that is 'PreExisting' or 'Installed').
+-- A package is installed only when every dependency is already installed
+-- ('PreExisting' or 'Installed'). Dependencies are visited first, so a
+-- dependency selected by @shouldBeInstalled@ is installed before the packages
+-- that need it. A dependency that is still configured — a setup or build-tool
+-- package that is not in its own store — blocks reuse of this package. The
+-- package stays 'Configured' and is built. Skipping here, rather than
+-- asserting, keeps the invariant that a completed package does not depend on
+-- an unfinished one (see Note [Store reuse and cross-machine dependencies]
+-- in "Distribution.Client.Store").
 installed
   :: IsGraph ipkg srcpkg
   => (srcpkg -> Bool)
@@ -439,11 +464,12 @@ installed shouldBeInstalled installPlan =
     , shouldBeInstalled pkg
     ]
   where
-    markInstalled plan pkg =
-      assert (all isInstalled (directDeps plan (nodeKey pkg))) $
-        plan
-          { planGraph = Graph.insert (Installed pkg) (planGraph plan)
-          }
+    markInstalled plan pkg
+      | all isInstalled (directDeps plan (nodeKey pkg)) =
+          plan
+            { planGraph = Graph.insert (Installed pkg) (planGraph plan)
+            }
+      | otherwise = plan
 
 -- | Lookup a package in the plan.
 lookup
@@ -524,8 +550,8 @@ reverseDependencyClosure plan =
 
 fromSolverInstallPlan
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
-     , Show (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
+     , ShowPlanKey ipkg srcpkg
      )
   => ( (SolverId -> [GenericPlanPackage ipkg srcpkg])
        -> SolverInstallPlan.SolverPlanPackage
@@ -567,8 +593,8 @@ fromSolverInstallPlan f plan =
 
 fromSolverInstallPlanWithProgress
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
-     , Show (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
+     , ShowPlanKey ipkg srcpkg
      )
   => ( (SolverId -> [GenericPlanPackage ipkg srcpkg])
        -> SolverInstallPlan.SolverPlanPackage
@@ -731,7 +757,7 @@ isInstalled _ = False
 -- process), along with the updated 'Processing' state.
 completed
   :: forall ipkg srcpkg
-   . (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+   . (IsGraph ipkg srcpkg, PrettyPlanKey ipkg srcpkg)
   => GenericInstallPlan ipkg srcpkg
   -> Processing (Key ipkg)
   -> Key ipkg
@@ -767,7 +793,7 @@ completed plan (Processing processingSet completedSet failedSet) pkgid =
     asReadyPackage pkg = internalError "completed" $ "not in configured state: " ++ displayGenericPlanPackage pkg
 
 failed
-  :: (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+  :: (IsGraph ipkg srcpkg, PrettyPlanKey ipkg srcpkg)
   => GenericInstallPlan ipkg srcpkg
   -> Processing (Key ipkg)
   -> Key ipkg
@@ -878,7 +904,7 @@ processingInvariant plan (Processing processingSet completedSet failedSet) =
 -- source packages in the dependency graph, albeit not necessarily exactly the
 -- same ordering as that produced by 'reverseTopologicalOrder'.
 executionOrder
-  :: (IsGraph ipkg srcpkg, Pretty (Key ipkg))
+  :: (IsGraph ipkg srcpkg, PrettyPlanKey ipkg srcpkg)
   => GenericInstallPlan ipkg srcpkg
   -> [GenericReadyPackage srcpkg]
 executionOrder plan =
@@ -928,7 +954,7 @@ execute
   :: forall m ipkg srcpkg result failure
    . ( IsGraph ipkg srcpkg
      , Monad m
-     , Pretty (Key srcpkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => JobControl m (Key ipkg, Either failure result)
   -> Bool
@@ -1025,7 +1051,7 @@ execute jobCtl keepGoing depFailure plan installPkg =
 -- * if the result is @False@ use 'problems' to get a detailed list.
 valid
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => String
   -> Graph (GenericPlanPackage ipkg srcpkg)
@@ -1044,7 +1070,7 @@ data PlanProblem ipkg srcpkg
 
 showPlanProblem
   :: ( IsGraph ipkg srcpkg
-     , Pretty (Key ipkg)
+     , PrettyPlanKey ipkg srcpkg
      )
   => PlanProblem ipkg srcpkg
   -> String

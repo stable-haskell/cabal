@@ -253,17 +253,59 @@ import Data.Kind
 import Data.Time.Clock.POSIX (POSIXTime, getPOSIXTime)
 import qualified Data.Version as DV
 import Distribution.Compat.Process (proc)
+import Distribution.Compat.Time (getModificationTime)
 import Foreign.C.Error (Errno (..), ePIPE)
 import qualified GHC.IO.Exception as GHC
-import GHC.IO.Handle.Lock (LockMode (..), hLock, hTryLock, hUnlock)
 import GHC.Stack (HasCallStack)
+#ifndef __MHS__
+import GHC.IO.Handle.Lock (LockMode (..), hLock, hTryLock, hUnlock)
+#else
+-- MicroHs ships no GHC.IO.Handle.Lock, so locking goes through the
+-- POSIX flock(2) helper in mhs_handle.c on the handle's underlying
+-- file descriptor.  These locks protect package-database
+-- initialisation and store publication, so they must really exclude.
+import Control.Concurrent (threadDelay)
+import Foreign.C.Error (throwErrnoIfMinus1_)
+import Foreign.C.Types (CInt)
+import Foreign.Ptr (Ptr)
+import System.IO.Internal (BFILE, withHandleAny)
+
+foreign import ccall "mhs_handle.h mhs_handle_flock" c_mhsHandleFlock
+  :: Ptr BFILE -> CInt -> CInt -> IO CInt
+foreign import ccall "mhs_handle.h mhs_handle_funlock" c_mhsHandleFunlock
+  :: Ptr BFILE -> IO CInt
+
+data LockMode = ExclusiveLock deriving (Eq, Show)
+
+-- Retry nonblocking flock with threadDelay so a waiter yields to MicroHs's
+-- cooperative scheduler instead of blocking the thread that holds the lock.
+hLock :: Handle -> LockMode -> IO ()
+hLock h mode = go
+  where
+    go = do
+      ok <- hTryLock h mode
+      if ok then pure () else threadDelay 10000 >> go
+
+hTryLock :: Handle -> LockMode -> IO Bool
+hTryLock h _ = do
+  hFlush h
+  r <- withHandleAny h $ \p -> c_mhsHandleFlock p 1 1
+  case r of
+    0 -> pure True
+    1 -> pure False
+    _ -> throwErrnoIfMinus1_ "hTryLock" (pure r) >> pure True
+
+hUnlock :: Handle -> IO ()
+hUnlock h =
+  withHandleAny h $ \p ->
+    throwErrnoIfMinus1_ "hUnlock" (c_mhsHandleFunlock p)
+#endif
 import Numeric (showFFloat)
 import System.Directory
   ( Permissions (executable)
   , createDirectory
   , doesDirectoryExist
   , doesFileExist
-  , getModificationTime
   , getPermissions
   , getTemporaryDirectory
   , listDirectory
@@ -285,6 +327,7 @@ import System.FilePath as FilePath
   , stripExtension
   , takeDirectory
   )
+{- FOURMOLU_DISABLE -}
 import System.IO
   ( BufferMode (..)
   , Handle
@@ -294,19 +337,22 @@ import System.IO
   , hGetContents
   , hPutStr
   , hPutStrLn
+#ifndef __MHS__
   , hSetBinaryMode
+#endif
   , hSetBuffering
   , openFile
   , stderr
   , stdin
   , stdout
   )
+{- FOURMOLU_ENABLE -}
+import qualified Distribution.Compat.Process as Process
 import System.IO.Error
 import System.IO.Unsafe
   ( unsafeInterleaveIO
   )
 import qualified System.Info as SI
-import qualified System.Process as Process
 import qualified Text.PrettyPrint as Disp
 
 #ifdef GIT_REV
@@ -1014,7 +1060,7 @@ compatWithCreateProcess
 compatWithCreateProcess verbosity cp action =
   Exception.bracket
     create
-    Process.cleanupProcess
+    cleanup
     (\(m_in, m_out, m_err, ph) -> action m_in m_out m_err ph)
   where
     -- The 'process' documentation for 'createProcess'/'withCreateProcess'
@@ -1030,12 +1076,42 @@ compatWithCreateProcess verbosity cp action =
     -- To avoid this, we copy the implementation of 'withCreateProcess' in terms
     -- of 'withCreateProcess_', but with special logic to avoid closing the
     -- verbosity handles.
+    --
+    -- Under @__MHS__@ the output 'Handle's must additionally stay
+    -- open until cleanup completes: child output to a regular-file
+    -- 'UseHandle' (e.g. the external Setup build log, passed as both
+    -- stdout and stderr) is staged in a temporary file and copied
+    -- back into the handle when the child is reaped, inside
+    -- 'Process.cleanupProcess'.  Closing right after spawn would
+    -- copy back into a closed handle and lose the log.  Shared
+    -- stdout\/stderr handles are closed once, after copyback.
+#ifdef __MHS__
     create =
       Process.createProcess_ "createProcess" cp
-        `Exception.finally` do
-          maybeClose (Process.std_in cp)
-          maybeClose (Process.std_out cp)
-          maybeClose (Process.std_err cp)
+        `Exception.onException` closeStdHandles
+    cleanup tup =
+      Process.cleanupProcess tup
+        `Exception.finally` closeStdHandles
+#else
+    create =
+      Process.createProcess_ "createProcess" cp
+        `Exception.finally` closeStdHandles
+    cleanup = Process.cleanupProcess
+#endif
+
+    -- Close each distinct 'UseHandle' stream once (stdout and stderr
+    -- may share one handle, e.g. the Setup build log).
+    closeStdHandles = traverse_ maybeClose dedupStdStreams
+      where
+        dedupStdStreams =
+          go [Process.std_in cp, Process.std_out cp, Process.std_err cp]
+          where
+            go [] = []
+            go (s@(Process.UseHandle h) : ss) =
+              s : go [x | x <- ss, not (sameHandle x h)]
+            go (s : ss) = s : go ss
+            sameHandle (Process.UseHandle h') h = h' == h
+            sameHandle _ _ = False
 
     maybeClose :: Process.StdStream -> IO ()
     maybeClose (Process.UseHandle hdl)
@@ -1212,6 +1288,57 @@ rawSystemStdInOut
   -- ^ iodata mode, acts as proxy
   -> IO (mode, String, ExitCode)
   -- ^ output, errors, exit
+{- FOURMOLU_DISABLE -}
+#ifdef __MHS__
+rawSystemStdInOut verbosity path args mcwd menv input iomode = withFrozenCallStack $ do
+  -- MHS: temporary files cannot emulate blocking pipes, so capture
+  -- sequentially (stage input, spawn, wait, read outputs) instead of
+  -- streaming.  Complete by construction; never silently truncates.
+  -- Text is locale-encoded like 'System.IO.hPutStr'/'hGetContents',
+  -- never truncated to Latin-1.
+  let cp =
+        (proc path args)
+          { Process.cwd = mcwd
+          , Process.env = menv
+          }
+      staged = case input of
+        Nothing -> Process.NoInput
+        Just (IODataText s) -> Process.TextInput s
+        Just (IODataBinary b) -> Process.BinaryInput b
+  (exitcode, captured) <- Process.captureProcess cp staged
+  -- The output mode determines the decoding; each branch reads,
+  -- forces, releases, reports and returns on its own so the types
+  -- line up.
+  case iomode of
+    IODataModeText -> do
+      out <- readFile (Process.capturedOutPath captured)
+      errors <- readFile (Process.capturedErrPath captured)
+      length out `seq` length errors `seq` return ()
+      Process.capturedRelease captured
+      unless (exitcode == ExitSuccess) $
+        debug verbosity $
+          path
+            ++ " returned "
+            ++ show exitcode
+            ++ if null errors
+              then ""
+              else " with error message:\n" ++ errors
+      return (out, errors, exitcode)
+    IODataModeBinary -> do
+      out <- BS.readFile (Process.capturedOutPath captured)
+      errors <- readFile (Process.capturedErrPath captured)
+      BS.length out `seq` length errors `seq` return ()
+      Process.capturedRelease captured
+      unless (exitcode == ExitSuccess) $
+        debug verbosity $
+          path
+            ++ " returned "
+            ++ show exitcode
+            ++ if null errors
+              then ""
+              else " with error message:\n" ++ errors
+      return (out, errors, exitcode)
+#else
 rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ do
   let cp =
         (proc path args)
@@ -1227,7 +1354,9 @@ rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ 
     flip Exception.finally (hClose inh >> hClose outh >> hClose errh) $ do
       -- output mode depends on what the caller wants
       -- but the errors are always assumed to be text (in the current locale)
+#ifndef __MHS__
       hSetBinaryMode errh False
+#endif
 
       -- fork off a couple threads to pull on the stderr and stdout
       -- so if the process writes to stderr we do not block.
@@ -1273,6 +1402,8 @@ rawSystemStdInOut verbosity path args mcwd menv input _ = withFrozenCallStack $ 
     reportOutputIOError (Left exc) = case fromException exc of
       Just ioe -> throwIO (ioeSetFileName ioe ("output of " ++ path))
       Nothing -> throwIO exc
+#endif
+{- FOURMOLU_ENABLE -}
 
 -- | Ignore SIGPIPE in a subcomputation.
 ignoreSigPipe :: IO () -> IO ()

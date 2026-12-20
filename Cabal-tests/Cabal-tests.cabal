@@ -32,7 +32,9 @@ test-suite unit-tests
     Test.Laws
     UnitTests.Distribution.CabalSpecVersion
     UnitTests.Distribution.Compat.CopyFile
+    UnitTests.Distribution.Compat.Directory
     UnitTests.Distribution.Compat.Graph
+    UnitTests.Distribution.Compat.Prelude
     UnitTests.Distribution.Compat.Time
     UnitTests.Distribution.Described
     UnitTests.Distribution.PackageDescription.Check
@@ -69,7 +71,6 @@ test-suite unit-tests
     , directory           >=1.2.7
     , filepath
     , pretty
-    , process
     , QuickCheck          >=2.14  && <2.20
     , tasty               >=1.2.3 && <1.6
     , tasty-hunit
@@ -78,7 +79,9 @@ test-suite unit-tests
     , text
 
   if !os(windows)
-    build-depends: unix
+    build-depends:
+      , process
+      , unix
 
   ghc-options:      -Wall
   default-language: GHC2021
@@ -135,7 +138,6 @@ test-suite custom-setup-tests
     , Cabal-syntax
     , directory
     , filepath
-    , process
     , text
 
   default-language: GHC2021

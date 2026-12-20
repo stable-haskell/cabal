@@ -91,11 +91,11 @@ import qualified System.FilePath.Posix as FilePath.Posix
   )
 import System.IO
   ( hClose
-  , openTempFile
   )
 
 import Control.Monad (forM)
 import Distribution.Client.Errors
+import Distribution.Compat.Internal.TempFile (openTempFile)
 import qualified Hackage.Security.Client as Sec
 import qualified Hackage.Security.Util.Checked as Sec
 import qualified Hackage.Security.Util.Path as Sec

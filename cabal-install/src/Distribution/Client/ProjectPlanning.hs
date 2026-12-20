@@ -73,6 +73,7 @@ module Distribution.Client.ProjectPlanning
     -- * Utils required for building
   , pkgHasEphemeralBuildTargets
   , elabBuildTargetWholeComponents
+  , determineCoverageFor
   , configureCompiler
   , configureToolchains
   , projectPackageDbsFor
@@ -105,6 +106,7 @@ module Distribution.Client.ProjectPlanning
   ) where
 
 import Distribution.Client.Compat.Prelude
+import Distribution.Utils.LogProgress
 import Text.PrettyPrint
   ( colon
   , comma
@@ -167,7 +169,6 @@ import qualified Distribution.Client.InstallPlan as InstallPlan
 import qualified Distribution.Client.SolverInstallPlan as SolverInstallPlan
 
 import Distribution.CabalSpecVersion
-import Distribution.Utils.LogProgress
 import Distribution.Utils.NubList
 import Distribution.Utils.Path hiding
   ( (<.>)
@@ -177,10 +178,10 @@ import Distribution.Utils.Path hiding
 import qualified Hackage.Security.Client as Sec
 
 import Distribution.Solver.Types.ConstraintSource
+import Distribution.Solver.Types.GoalScope (Qualified (..), dispQPN)
 import Distribution.Solver.Types.InstSolverPackage
 import Distribution.Solver.Types.LabeledPackageConstraint
 import Distribution.Solver.Types.OptionalStanza
-import Distribution.Solver.Types.GoalScope (Qualified (..), dispQPN)
 import Distribution.Solver.Types.PkgConfigDb
 import Distribution.Solver.Types.Settings
 import Distribution.Solver.Types.SolverId
@@ -238,11 +239,15 @@ import qualified Distribution.PackageDescription as PD
 import qualified Distribution.PackageDescription.Configuration as PD
 import qualified Distribution.Simple.Configure as Cabal
 import qualified Distribution.Simple.GHC as GHC
+import Distribution.Simple.InstallDirs
+  ( InstallDirs (InstallDirs, datasubdir, libexecsubdir, libsubdir)
+  )
 import qualified Distribution.Simple.InstallDirs as InstallDirs
 import qualified Distribution.Simple.LocalBuildInfo as Cabal
 import qualified Distribution.Simple.Setup as Cabal
 import qualified Distribution.Solver.Types.ComponentDeps as CD
 
+import Distribution.Compat.Graph (IsNode (..))
 import qualified Distribution.Compat.Graph as Graph
 
 import Control.Exception (assert)
@@ -604,24 +609,27 @@ configureToolchains
   DistDirLayout
     { distProjectCacheFile
     }
-  ProjectConfig
-    { projectConfigShared =
-      ProjectConfigShared
-        { projectConfigHcFlavor
-        , projectConfigHcPath
-        , projectConfigHcPkg
-        , projectConfigBuildHcFlavor
-        , projectConfigBuildHcPath
-        , projectConfigBuildHcPkg
-        , projectConfigProgPathExtra
-        }
-    , projectConfigAllPackages
-    , projectConfigLocalPackages =
-      projectConfigLocalPackages@PackageConfig
-        { packageConfigProgramPathExtra = packageConfigProgramPathExtraLocal
-        }
-    , projectConfigMachinePackages
-    } = do
+  projectConfig = do
+    -- NB: flattened nested record patterns (MicroHs rejects @Shared{..}@
+    -- nested inside @ProjectConfig{..}@).
+    let ProjectConfig
+          { projectConfigShared
+          , projectConfigAllPackages
+          , projectConfigLocalPackages
+          , projectConfigMachinePackages
+          } = projectConfig
+        ProjectConfigShared
+          { projectConfigHcFlavor
+          , projectConfigHcPath
+          , projectConfigHcPkg
+          , projectConfigBuildHcFlavor
+          , projectConfigBuildHcPath
+          , projectConfigBuildHcPkg
+          , projectConfigProgPathExtra
+          } = projectConfigShared
+        PackageConfig
+          { packageConfigProgramPathExtra = packageConfigProgramPathExtraLocal
+          } = projectConfigLocalPackages
     progsearchpath <- liftIO getSystemSearchPath
 
     -- User-supplied program locations, per machine: the machine's own settings
@@ -1021,14 +1029,15 @@ rebuildInstallPlan
         -- each machine against that machine's compiler.
         liftIO $
           sequence_ $
-            mapWithMachine
-              ( \machine toolchain ->
-                  checkBadPerPackageCompilerPaths
-                    (machineProgramPaths machine)
-                    (configuredPrograms (toolchainProgramDb toolchain))
-                    (getMapMappend (projectConfigSpecificPackage projectConfig))
-              )
-              toolchains
+            toList $
+              mapWithMachine
+                ( \machine toolchain ->
+                    checkBadPerPackageCompilerPaths
+                      (machineProgramPaths machine)
+                      (configuredPrograms (toolchainProgramDb toolchain))
+                      (getMapMappend (projectConfigSpecificPackage projectConfig))
+                )
+                toolchains
 
         -- Without cross-compilation there is no build machine, so nothing
         -- uses the build-machine program settings. They do not fall back to
@@ -2295,6 +2304,7 @@ elaborateInstallPlan
                       , Just paths <- [Map.lookup (ann_id aid) exe_map1]
                       , path <- paths
                       ]
+                    elab_comp :: ElaboratedComponent
                     elab_comp = ElaboratedComponent{..}
 
                 -- 3. Construct a preliminary ElaboratedConfiguredPackage,
@@ -2533,6 +2543,7 @@ elaborateInstallPlan
             (elab0@ElaboratedConfiguredPackage{..}, elaborationWarnings) =
               elaborateSolverToCommon pkg
 
+            elab1, elab :: ElaboratedConfiguredPackage
             elab1 =
               elab0
                 { elabUnitId = newSimpleUnitId pkgInstalledId
@@ -2645,6 +2656,7 @@ elaborateInstallPlan
               ) =
           (elaboratedPackage, libraryWayWarnings toolchains perPkgOption elabMachine pkgid >> buildOptionsAdjustmentWarnings)
           where
+            elaboratedPackage :: ElaboratedConfiguredPackage
             elaboratedPackage = ElaboratedConfiguredPackage{..}
 
             -- The machine this package is elaborated for, and the toolchain that
@@ -4033,7 +4045,7 @@ instance Package PrunedPackage where
 instance HasUnitId PrunedPackage where
   installedUnitId (PrunedPackage elab _) = installedUnitId elab
 
-instance Graph.IsNode PrunedPackage where
+instance IsNode PrunedPackage where
   type Key PrunedPackage = WithMachine UnitId
   nodeKey (PrunedPackage elab _) = Graph.nodeKey elab
   nodeNeighbors (PrunedPackage _ deps) = deps
@@ -4732,15 +4744,16 @@ storePackageInstallDirs'
   machine
   toolchain
   unitid =
-    InstallDirs.InstallDirs{..}
+    InstallDirs{..}
     where
       -- Everything a machine installs is rooted at that machine's store
       -- directory, not at a directory of its own: one @lib@ holding a
       -- directory per unit, one @bin@, one package database beside them.
       -- A store laid out this way can be consumed directly by another build
-      -- system -- GHC's assembles its binary distribution by copying @lib/*@
-      -- and @package.conf.d/*@ out of it -- which per-unit roots do not
-      -- allow, as there is then no one directory holding all the libraries.
+      -- system -- GHC's assembles its binary distribution by copying the
+      -- contents of @lib@ and @package.conf.d@ out of it -- which per-unit
+      -- roots do not allow, as there is then no one directory holding all
+      -- the libraries.
       prefix = storeDirectory machine toolchain
       bindir = prefix </> "bin"
       libdir = prefix </> "lib" </> prettyShow unitid
@@ -4782,9 +4795,9 @@ computeInstallDirs storeDirLayout defaultInstallDirs elaboratedShared elab
       )
         { -- absoluteInstallDirs sets these as 'undefined' but we have
           -- to use them as "Setup.hs configure" args
-          InstallDirs.libsubdir = ""
-        , InstallDirs.libexecsubdir = ""
-        , InstallDirs.datasubdir = ""
+          libsubdir = ""
+        , libexecsubdir = ""
+        , datasubdir = ""
         }
   | otherwise =
       -- use special simplified install dirs

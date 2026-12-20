@@ -33,6 +33,7 @@
 --
 -- Technically, 'Structured' is not related to 'Binary', and may
 -- be useful in other uses.
+{- FOURMOLU_DISABLE -}
 module Distribution.Utils.Structured
   ( -- * Encoding and decoding
 
@@ -45,7 +46,11 @@ module Distribution.Utils.Structured
   , structuredDecodeFileOrFail
 
     -- * Structured class
+#ifdef __MHS__
+  , Structured (..)
+#else
   , Structured (structure)
+#endif
   , MD5
   , structureHash
   , structureBuilder
@@ -65,6 +70,7 @@ module Distribution.Utils.Structured
   , typeVersion
   , typeName
   ) where
+{- FOURMOLU_ENABLE -}
 
 import Data.Functor ((<&>))
 import Data.Int (Int16, Int32, Int64, Int8)
@@ -383,7 +389,11 @@ instance (GStructuredProd f, GStructuredProd g) => GStructuredProd (f :*: g) whe
 
 instance Structured ()
 instance Structured Bool
+#ifdef __MHS__
+instance Structured Ordering where structure = nominalStructure
+#else
 instance Structured Ordering
+#endif
 
 instance Structured Char where structure = nominalStructure
 instance Structured Int where structure = nominalStructure
@@ -405,7 +415,11 @@ instance Structured Float where structure = nominalStructure
 instance Structured Double where structure = nominalStructure
 
 instance Structured a => Structured (Maybe a)
+#ifdef __MHS__
+instance Structured a => Structured (Semigroup.Last a) where structure = containerStructure
+#else
 instance Structured a => Structured (Semigroup.Last a)
+#endif
 instance Structured a => Structured (Monoid.Last a)
 instance (Structured a, Structured b) => Structured (Either a b)
 instance Structured a => Structured (Ratio a) where structure = containerStructure
@@ -441,6 +455,9 @@ instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5) => Structured (a1, a2, a3, a4, a5) where
   structure Proxy = structure @(STuple5 a1 a2 a3 a4 a5) Proxy
 
+-- MicroHs's base Data.Typeable only defines Typeable for tuples up to
+-- 5-tuples; bootstrap/mhs/base-compat.patch adds the 6- and 7-tuple
+-- instances, so these are available under __MHS__ too.
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6) => Structured (STuple6 a1 a2 a3 a4 a5 a6)
 instance (Structured a1, Structured a2, Structured a3, Structured a4, Structured a5, Structured a6) => Structured (a1, a2, a3, a4, a5, a6) where
   structure Proxy = structure @(STuple6 a1 a2 a3 a4 a5 a6) Proxy
