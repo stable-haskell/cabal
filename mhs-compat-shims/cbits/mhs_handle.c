@@ -36,7 +36,7 @@
 #include <unistd.h>   /* fileno */
 #endif
 
-#if defined(WANT_OVERFLOW)
+#if defined(WANT_ASM)
 /* MicroHs >= 0.18.3.0: runtime exports representation-independent
  * bfile_fd / bfile_is_text and adds setfilesizeb / seekb to BFILE. */
 struct mhs_bfile_mets_018 {
