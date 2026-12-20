@@ -25,6 +25,7 @@
 #include "mhs_handle.h"
 
 #ifdef __MHS__
+#include "config.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -35,7 +36,58 @@
 #include <unistd.h>   /* fileno */
 #endif
 
-/* MicroHs runtime symbols (src/runtime/bfile.c). */
+#if defined(WANT_OVERFLOW)
+/* MicroHs >= 0.18.3.0: runtime exports representation-independent
+ * bfile_fd / bfile_is_text and adds setfilesizeb / seekb to BFILE. */
+struct mhs_bfile_mets_018 {
+  int (*getb)(void *);
+  void (*ungetb)(int, void *);
+  void (*putb)(int, void *);
+  void (*flushb)(void *);
+  void (*closeb)(void *);
+  size_t (*readb)(uint8_t *, size_t, void *);
+  size_t (*writeb)(const uint8_t *, size_t, void *);
+  int (*isattyb)(void *);
+  int64_t (*filesizeb)(void *);
+  int (*setfilesizeb)(int64_t, void *);
+  int64_t (*seekb)(int64_t, int, void *);
+};
+
+extern int bfile_fd(void *);
+extern int bfile_is_text(void *);
+
+int
+mhs_handle_is_text(void *p)
+{
+  return bfile_is_text(p);
+}
+
+#if !defined(_WIN32)
+static int
+mhs_handle_get_fd(void *p)
+{
+  int fd = bfile_fd(p);
+  if (fd < 0)
+    errno = EBADF;
+  return fd;
+}
+#endif
+
+int
+mhs_handle_seek(void *p, int whence, int64_t offset)
+{
+  struct mhs_bfile_mets_018 *bp = (struct mhs_bfile_mets_018 *)p;
+  if (!bp || !bp->seekb)
+    return -1;
+  int c_whence = SEEK_SET;
+  if (whence == 1)
+    c_whence = SEEK_CUR;
+  else if (whence == 2)
+    c_whence = SEEK_END;
+  return bp->seekb(offset, c_whence, p) >= 0 ? 0 : -1;
+}
+#else
+/* MicroHs 0.16.12.0 .. 0.17.x runtime symbols (src/runtime/bfile.c). */
 struct mhs_bfile_mets {
   int (*getb)(void *);
   void (*ungetb)(int, void *);
@@ -86,6 +138,19 @@ mhs_handle_file(void *p)
   return ((struct mhs_bfile_file *)bp)->file;
 }
 
+#if !defined(_WIN32)
+static int
+mhs_handle_get_fd(void *p)
+{
+  FILE *f = mhs_handle_file(p);
+  if (!f) {
+    errno = EBADF;
+    return -1;
+  }
+  return fileno(f);
+}
+#endif
+
 int
 mhs_handle_seek(void *p, int whence, int64_t offset)
 {
@@ -109,6 +174,7 @@ mhs_handle_seek(void *p, int whence, int64_t offset)
   return fseeko(f, (off_t)offset, c_whence);
 #endif
 }
+#endif
 
 #if defined(_WIN32)
 int
@@ -128,12 +194,7 @@ mhs_handle_funlock(void *p)
 int
 mhs_handle_flock(void *p, int exclusive, int nonblocking)
 {
-  FILE *f = mhs_handle_file(p);
-  if (!f) {
-    errno = EBADF;
-    return -1;
-  }
-  int fd = fileno(f);
+  int fd = mhs_handle_get_fd(p);
   if (fd < 0)
     return -1;
 #if defined(__linux__) && defined(F_OFD_SETLK) && defined(F_OFD_SETLKW)
@@ -173,12 +234,7 @@ mhs_handle_flock(void *p, int exclusive, int nonblocking)
 int
 mhs_handle_funlock(void *p)
 {
-  FILE *f = mhs_handle_file(p);
-  if (!f) {
-    errno = EBADF;
-    return -1;
-  }
-  int fd = fileno(f);
+  int fd = mhs_handle_get_fd(p);
   if (fd < 0)
     return -1;
 #if defined(__linux__) && defined(F_OFD_SETLK)
